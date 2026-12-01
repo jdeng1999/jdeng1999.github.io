@@ -80,49 +80,26 @@ const labels = {
   musicNow: t("terminal.musicNow"),
 };
 
-const accentNames =
-  locale === "es"
-    ? [
-        "rosa fuerte",
-        "rosa",
-        "naranja",
-        "ámbar",
-        "verde",
-        "verde azulado",
-        "cian",
-        "azul",
-        "morado",
-      ]
-    : [
-        "pink",
-        "rose",
-        "orange",
-        "amber",
-        "green",
-        "teal",
-        "cyan",
-        "blue",
-        "purple",
-      ];
+const accentNames = [
+  "pink",
+  "rose",
+  "orange",
+  "amber",
+  "green",
+  "teal",
+  "cyan",
+  "blue",
+  "purple",
+];
 
-const quotes =
-  locale === "es"
-    ? [
-        "Haz que funcione, haz que esté bien, haz que sea rápido. — Kent Beck",
-        "La simplicidad es un requisito para la fiabilidad. — Edsger W. Dijkstra",
-        "Los programas deben escribirse para que las personas los lean, y solo incidentalmente para que las máquinas los ejecuten. — Harold Abelson",
-        "La mejor forma de predecir el futuro es inventarlo. — Alan Kay",
-        "Hablar es barato. Enséñame el código. — Linus Torvalds",
-        "Primero resuelve el problema. Luego escribe el código. — John Johnson",
-      ]
-    : [
-        "Make it work, make it right, make it fast. — Kent Beck",
-        "Simplicity is prerequisite for reliability. — Edsger W. Dijkstra",
-        "Programs must be written for people to read, and only incidentally for machines to execute. — Harold Abelson",
-        "The best way to predict the future is to invent it. — Alan Kay",
-        "Talk is cheap. Show me the code. — Linus Torvalds",
-        "First, solve the problem. Then, write the code. — John Johnson",
-      ];
+const quotes = [
+  "Make it work, make it right, make it fast. — Kent Beck",
+  "Simplicity is prerequisite for reliability. — Edsger W. Dijkstra",
+  "Programs must be written for people to read, and only incidentally for machines to execute. — Harold Abelson",
+  "The best way to predict the future is to invent it. — Alan Kay",
+  "Talk is cheap. Show me the code. — Linus Torvalds",
+  "First, solve the problem. Then, write the code. — John Johnson",
+];
 
 const quickCommands = [
   { cmd: "help", icon: ">_" },
@@ -143,7 +120,7 @@ const payload = {
   website: SITE.website,
   timezone: SITE.timezone,
   locale,
-  prefix: locale === "es" ? "/es" : locale === "zh" ? "/zh" : "",
+  prefix: locale === "zh" ? "/zh" : "",
   stack: ["Astro 7", "Tailwind CSS 4", "TypeScript", "GitHub Pages"],
 };
 

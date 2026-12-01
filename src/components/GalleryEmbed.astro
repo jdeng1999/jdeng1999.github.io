@@ -27,7 +27,7 @@ type Props = {
 const { slug, limit = 6, showLink = true, cols = 3 } = Astro.props;
 
 const locale = Astro.currentLocale || "en";
-const prefix = locale === "es" ? "/es" : locale === "zh" ? "/zh" : "";
+const prefix = locale === "zh" ? "/zh" : "";
 // `/zh` reuses the English gallery folders and localizes the display title.
 const contentLocale = locale === "zh" ? "en" : locale;
 
@@ -38,13 +38,13 @@ const allGalleries = await getCollection(
   "galleries",
   ({ id }) =>
     id.startsWith(`${contentLocale}/`) ||
-    (locale === "en" && !id.startsWith("es/") && !id.startsWith("zh/"))
+    (locale === "en" && !id.startsWith("zh/"))
 );
 const entry = allGalleries.find(g => {
   // Normalize separators and strip extension to match purely the slug (excluding locale prefix)
   const normalized = g.id
     .replace(/\\/g, "/")
-    .replace(/^(?:en|es)\//, "")
+    .replace(/^(?:en|zh)\//, "")
     .replace(/\/index\.(md|mdx)$/, "")
     .replace(/\.(md|mdx)$/, "");
   return normalized === slug;
@@ -91,20 +91,8 @@ const gridClass = {
 
 {!entry ? (
   <div class="ge-error">
-    {locale === "es" ? (
-      <>
-        ⚠️ Galería <code>{slug}</code> no encontrada. Verifica que{" "}
-        <code>
-          src/data/galleries/{locale}/{slug}/index.md
-        </code>{" "}
-        exista.
-      </>
-    ) : (
-      <>
-        ⚠️ Gallery <code>{slug}</code> not found. Verify that{" "}
-        <code>src/data/galleries/{slug}/index.md</code> exists.
-      </>
-    )}
+    ⚠️ Gallery <code>{slug}</code> not found. Verify that{" "}
+    <code>src/data/galleries/{slug}/index.md</code> exists.
   </div>
 ) : (
   <figure class="gallery-embed not-prose" data-gallery-embed={slug}>
@@ -167,11 +155,7 @@ const gridClass = {
         ))}
       </ul>
     ) : (
-      <p class="ge-empty">
-        {locale === "es"
-          ? "Esta galería aún no tiene imágenes."
-          : "This gallery doesn't have any images yet."}
-      </p>
+      <p class="ge-empty">This gallery doesn't have any images yet.</p>
     )}
 
     {/* Footer: description + link to full gallery */}
@@ -181,7 +165,7 @@ const gridClass = {
       )}
       {showLink && (
         <a href={`${prefix}/galleries/${slug}`} class="ge-link">
-          {locale === "es" ? "Ver galería completa" : "View full gallery"}
+          View full gallery
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="14"

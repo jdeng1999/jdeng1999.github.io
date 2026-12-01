@@ -22,9 +22,9 @@ test("slugifyStr normalizes diacritics, versions, punctuation, and unicode", () 
 
 test("getReadingTime strips frontmatter/code and formats by locale", () => {
   assert.equal(getReadingTime(""), "< 1 min read");
-  assert.equal(getReadingTime("", "es"), "< 1 min de lectura");
+  assert.equal(getReadingTime("", "zh"), "< 1 分钟阅读");
   assert.equal(getReadingTime("word ".repeat(400)), "2 min read");
-  assert.equal(getReadingTime("palabra ".repeat(400), "es"), "2 min de lectura");
+  assert.equal(getReadingTime("字".repeat(400), "zh"), "2 分钟阅读");
 
   const withCode = `---
 title: Demo
@@ -39,19 +39,19 @@ Just a short \`inlineCode()\` paragraph here.`;
 });
 
 test("i18n helpers switch locale prefixes and match active routes", () => {
-  assert.equal(getTargetLanguageUrl("/", "es"), "/es");
-  assert.equal(getTargetLanguageUrl("/posts/hello", "es"), "/es/posts/hello");
-  assert.equal(getTargetLanguageUrl("/es", "en"), "/");
-  assert.equal(getTargetLanguageUrl("/es/posts/hello", "en"), "/posts/hello");
+  assert.equal(getTargetLanguageUrl("/", "zh"), "/zh");
+  assert.equal(getTargetLanguageUrl("/posts/hello", "zh"), "/zh/posts/hello");
+  assert.equal(getTargetLanguageUrl("/zh", "en"), "/");
+  assert.equal(getTargetLanguageUrl("/zh/posts/hello", "en"), "/posts/hello");
 
-  assert.equal(isActive("/es/posts/my-article/", "/posts"), true);
+  assert.equal(isActive("/zh/posts/my-article/", "/posts"), true);
   assert.equal(isActive("/archives/", "/posts"), false);
 });
 
 test("buildBreadcrumbItems translates segments and compacts pagination", () => {
   assert.deepEqual(buildBreadcrumbItems("/"), []);
-  assert.deepEqual(buildBreadcrumbItems("/es/posts/2", { locale: "es" }), [
-    { label: "Publicaciones #2", href: null },
+  assert.deepEqual(buildBreadcrumbItems("/zh/posts/2", { locale: "zh" }), [
+    { label: "文章 #2", href: null },
   ]);
   assert.deepEqual(buildBreadcrumbItems("/tags/astro-v7"), [
     { label: "Tags", href: "/tags/" },
@@ -69,7 +69,7 @@ test("getPath skips _-prefixed dirs and slugifies nested subdirectories", () => 
     "/draft-note"
   );
   assert.equal(
-    getPath("es/Web Dev/mi-post", "src/data/blog/es/Web Dev/mi-post.mdx", true),
+    getPath("zh/Web Dev/mi-post", "src/data/blog/zh/Web Dev/mi-post.mdx", true),
     "/posts/web-dev/mi-post"
   );
 });

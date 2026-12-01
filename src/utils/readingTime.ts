@@ -31,9 +31,6 @@ export function getReadingTime(
   const wordCount = latinText.split(" ").filter(Boolean).length;
   const minutes = Math.ceil(cjkCount / 350 + wordCount / wordsPerMinute);
 
-  if (locale === "es") {
-    return minutes < 1 ? "< 1 min de lectura" : `${minutes} min de lectura`;
-  }
   if (locale === "zh") {
     return minutes < 1 ? "< 1 分钟阅读" : `${minutes} 分钟阅读`;
   }

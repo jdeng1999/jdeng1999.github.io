@@ -13,10 +13,7 @@ export async function getStaticPaths() {
   const posts = await getCollection("blog").then(p =>
     p.filter(
       post =>
-        postFilter(post) &&
-        !post.data.ogImage &&
-        (post.id.startsWith("en/") ||
-          (!post.id.startsWith("es/") && !post.id.startsWith("zh/")))
+        postFilter(post) && !post.data.ogImage && !post.id.startsWith("zh/")
     )
   );
 

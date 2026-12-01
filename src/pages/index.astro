@@ -22,16 +22,16 @@ import { getReadingTime } from "@/utils/readingTime";
 
 const locale = Astro.currentLocale || "en";
 const t = useTranslations(locale);
-const introVariantIds: Array<"en" | "zh" | "es"> =
-  locale === "es"
-    ? ["es", "en"]
-    : [locale === "zh" ? "zh" : "en", locale === "zh" ? "en" : "zh"];
+const introVariantIds: Array<"en" | "zh"> = [
+  locale === "zh" ? "zh" : "en",
+  locale === "zh" ? "en" : "zh",
+];
 const introVariants = introVariantIds.map(id => ({
   id,
   t: useTranslations(id),
   active: id === locale,
 }));
-const prefix = locale === "es" ? "/es" : locale === "zh" ? "/zh" : "";
+const prefix = locale === "zh" ? "/zh" : "";
 const contentLocale = locale;
 
 const [blogPosts, galleryPosts] = await Promise.all([
@@ -98,65 +98,35 @@ const whatIDo =
           items: ["Docker 与 Linux", "Git 工作流", "构建与部署自动化"],
         },
       ]
-    : locale === "es"
-      ? [
-          {
-            title: "Ingeniería Backend",
-            icon: "server" as const,
-            items: [
-              "Java y Spring Boot",
-              "APIs REST y arquitectura limpia",
-              "MySQL, Redis y Maven",
-            ],
-          },
-          {
-            title: "Frontend e Interfaces",
-            icon: "layout" as const,
-            items: [
-              "Astro y Tailwind CSS",
-              "Diseño responsive y accesible",
-              "Detalles de interacción",
-            ],
-          },
-          {
-            title: "DevOps y Entrega",
-            icon: "terminal" as const,
-            items: [
-              "Docker y Linux",
-              "Flujos de trabajo con Git",
-              "Builds y despliegues automatizados",
-            ],
-          },
-        ]
-      : [
-          {
-            title: "Backend Engineering",
-            icon: "server" as const,
-            items: [
-              "Java & Spring Boot services",
-              "REST APIs & clean architecture",
-              "MySQL, Redis & Maven",
-            ],
-          },
-          {
-            title: "Frontend & Interfaces",
-            icon: "layout" as const,
-            items: [
-              "Astro & Tailwind CSS",
-              "Responsive, accessible layouts",
-              "Interaction details",
-            ],
-          },
-          {
-            title: "DevOps & Delivery",
-            icon: "terminal" as const,
-            items: [
-              "Docker & Linux",
-              "Git workflows",
-              "Build & deploy automation",
-            ],
-          },
-        ];
+    : [
+        {
+          title: "Backend Engineering",
+          icon: "server" as const,
+          items: [
+            "Java & Spring Boot services",
+            "REST APIs & clean architecture",
+            "MySQL, Redis & Maven",
+          ],
+        },
+        {
+          title: "Frontend & Interfaces",
+          icon: "layout" as const,
+          items: [
+            "Astro & Tailwind CSS",
+            "Responsive, accessible layouts",
+            "Interaction details",
+          ],
+        },
+        {
+          title: "DevOps & Delivery",
+          icon: "terminal" as const,
+          items: [
+            "Docker & Linux",
+            "Git workflows",
+            "Build & deploy automation",
+          ],
+        },
+      ];
 
 const whatIcons = {
   server: `<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h2M11 16.5h2"/>`,
@@ -352,13 +322,7 @@ const whatIcons = {
                 type="button"
                 class="featured-arrow"
                 data-featured-prev
-                aria-label={
-                  locale === "es"
-                    ? "Anterior"
-                    : locale === "zh"
-                      ? "上一篇"
-                      : "Previous"
-                }
+                aria-label={locale === "zh" ? "上一篇" : "Previous"}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -376,13 +340,7 @@ const whatIcons = {
                 type="button"
                 class="featured-arrow"
                 data-featured-next
-                aria-label={
-                  locale === "es"
-                    ? "Siguiente"
-                    : locale === "zh"
-                      ? "下一篇"
-                      : "Next"
-                }
+                aria-label={locale === "zh" ? "下一篇" : "Next"}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -482,13 +440,7 @@ const whatIcons = {
       class="scroll-cue"
       data-scroll-cue
       data-visible="false"
-      aria-label={
-        locale === "es"
-          ? "Ir a los artículos"
-          : locale === "zh"
-            ? "前往文章"
-            : "Scroll to articles"
-      }
+      aria-label={locale === "zh" ? "前往文章" : "Scroll to articles"}
     >
       <svg
         viewBox="0 0 24 24"

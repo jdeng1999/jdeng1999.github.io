@@ -14,12 +14,10 @@ import { useTranslations } from "@/i18n/utils";
 
 const locale = Astro.currentLocale || "en";
 const t = useTranslations(locale);
-const prefix = locale === "es" ? "/es" : locale === "zh" ? "/zh" : "";
-const contentLocale = locale;
+const prefix = locale === "zh" ? "/zh" : "";
 
 const isMatchingLocale = (id: string) =>
-  id.startsWith(`${contentLocale}/`) ||
-  (locale === "en" && !id.startsWith("es/") && !id.startsWith("zh/"));
+  locale === "zh" ? id.startsWith("zh/") : !id.startsWith("zh/");
 
 const [blogPosts, galleryPosts] = await Promise.all([
   getCollection(

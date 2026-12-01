@@ -61,12 +61,8 @@ const { noMarginTop = false, class: className, ...attrs } = Astro.props;
         <!-- Brand column -->
         <div class="footer-brand flex flex-col items-center gap-4 sm:items-start">
           <a
-            href={locale === "es" ? "/es" : locale === "zh" ? "/zh" : "/"}
-            aria-label={
-              locale === "es"
-                ? `Ir al inicio de ${SITE.title}`
-                : `Go to home of ${SITE.title}`
-            }
+            href={locale === "zh" ? "/zh" : "/"}
+            aria-label={`Go to home of ${SITE.title}`}
             class="group footer-home-link relative flex items-center gap-2 rounded-md"
           >
             <SiteLogo class="text-[1.7rem] opacity-90 transition-opacity duration-300 group-hover:opacity-100" />

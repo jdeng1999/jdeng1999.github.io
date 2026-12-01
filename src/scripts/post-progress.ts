@@ -149,10 +149,6 @@ export function initReadingPosition() {
         "Continue reading from where you left off?";
       const resumeBtnText = mainEl?.getAttribute("data-resume-btn") || "Resume";
 
-      const lang = document.documentElement.lang || "en";
-      const orText = lang === "es" ? "o" : "or";
-      const dismissLabel = lang === "es" ? "Descartar" : "Dismiss";
-
       toast = document.createElement("div");
       toast.className =
         "fixed top-6 left-1/2 -translate-x-1/2 z-100 flex items-center gap-3.5 rounded-full border border-accent/20 bg-background/85 px-5 py-2 shadow-2xl backdrop-blur-md transition-all duration-300 pointer-events-auto select-none opacity-0 -translate-y-4 scale-95 hover:border-accent/40";
@@ -174,11 +170,11 @@ export function initReadingPosition() {
             </button>
             <div class="flex items-center gap-0.5 opacity-60">
               <kbd class="toast-kbd text-[9px] scale-90">Y</kbd>
-              <span class="text-[9px] text-foreground/45">${orText}</span>
+              <span class="text-[9px] text-foreground/45">or</span>
               <kbd class="toast-kbd text-[9px] scale-90">↵</kbd>
             </div>
           </div>
-          <button class="p-1 hover:bg-foreground/5 rounded-full text-foreground/45 hover:text-foreground/70 transition-colors cursor-pointer" aria-label="${dismissLabel}" data-dismiss-btn>
+          <button class="p-1 hover:bg-foreground/5 rounded-full text-foreground/45 hover:text-foreground/70 transition-colors cursor-pointer" aria-label="Dismiss" data-dismiss-btn>
             <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>

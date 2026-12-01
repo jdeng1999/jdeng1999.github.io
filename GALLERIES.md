@@ -27,14 +27,14 @@
 
 ## Overview
 
-The Galleries feature allows publishing bilingual image collections accessible at `/galleries` (English) and `/es/galleries` (Spanish). Each gallery is a **folder** inside `src/data/galleries/{en,es}/<slug>/` containing:
+The Galleries feature allows publishing bilingual image collections accessible at `/galleries` (English) and `/zh/galleries` (Chinese). Each gallery is a **folder** inside `src/data/galleries/{en,zh}/<slug>/` containing:
 
 - An `index.md` (or `index.mdx`) file with the gallery metadata.
 - The image files directly in that folder.
 
 Images are processed by the **Astro Assets** pipeline (`astro:assets`) at build time, generating optimized responsive versions with `srcset`, lazy loading, and modern `AVIF` output.
 
-In addition to `/galleries` and `/es/galleries`, gallery entries can participate in the global mixed feed (`posts + galleries`) used by `/`, `/posts`, `/archives`, `/tags`, `/rss.xml`, and their `/es/*` counterparts.
+In addition to `/galleries` and `/zh/galleries`, gallery entries can participate in the global mixed feed (`posts + galleries`) used by `/`, `/posts`, `/archives`, `/tags`, `/rss.xml`, and their `/zh/*` counterparts.
 
 ---
 
@@ -49,17 +49,17 @@ In addition to `/galleries` and `/es/galleries`, gallery entries can participate
 | `src/components/GalleryEmbed.astro` | Component to embed galleries inside MDX posts |
 | `src/components/GalleryLightbox.astro` | Shared native `<dialog>` lightbox component with View Transitions cleanup |
 | `src/components/Card.astro` | Shared card for blog/gallery mixed feeds (adds gallery badge) |
-| `src/components/Header.astro` / `MobileMenu.astro` | Conditional nav links for `/galleries` and `/es/galleries` |
+| `src/components/Header.astro` / `MobileMenu.astro` | Conditional nav links for `/galleries` and `/zh/galleries` |
 | `src/assets/icons/IconGallery.svg` | Gallery icon used in header/cards/archive timeline |
 | `src/pages/galleries/index.astro` | English gallery listing `/galleries` |
 | `src/pages/galleries/[gallery].astro` | English gallery detail `/galleries/<slug>` |
-| `src/pages/es/galleries/index.astro` | Spanish gallery listing `/es/galleries` |
-| `src/pages/es/galleries/[gallery].astro` | Spanish gallery detail `/es/galleries/<slug>` |
-| `src/pages/index.astro` | Optional mixed feed on homepage (and `/es`) |
+| `src/pages/zh/galleries/index.astro` | Chinese gallery listing `/zh/galleries` |
+| `src/pages/zh/galleries/[gallery].astro` | Chinese gallery detail `/zh/galleries/<slug>` |
+| `src/pages/index.astro` | Optional mixed feed on homepage (and `/zh`) |
 | `src/pages/posts/index.astro` | Unified mixed post listing with inline Pagefind & tag filters |
 | `src/pages/archives/index.astro` | Optional mixed archive timeline |
 | `src/pages/tags/index.astro` & `src/pages/tags/[tag]/[...page].astro` | Optional mixed tag index & detail pagination |
-| `src/pages/rss.xml.ts` & `src/pages/es/rss.xml.ts` | Optional localized mixed RSS feeds |
+| `src/pages/rss.xml.ts` & `src/pages/zh/rss.xml.ts` | Optional localized mixed RSS feeds |
 | `src/layouts/PostDetails.astro` | Registers `GalleryEmbed` as a global MDX component |
 | `src/utils/gallery.ts` | Centralized `allGalleryImages` glob, `getGalleryImages`, `getFirstGalleryImage`, and `filenameToAlt` |
 | `src/utils/staticPaths.ts` | Shared `buildGalleryStaticPaths(locale)` helper |
@@ -68,7 +68,7 @@ In addition to `/galleries` and `/es/galleries`, gallery entries can participate
 | `src/utils/getUniqueTags.ts` | Shared tag extraction for mixed entries |
 | `src/utils/getPostsByTag.ts` | Shared tag filtering for mixed entries |
 | `src/utils/getPostsByGroupCondition.ts` | Shared archive grouping helper for mixed entries |
-| `src/data/galleries/{en,es}/` | Root directories for localized gallery content |
+| `src/data/galleries/{en,zh}/` | Root directories for localized gallery content |
 
 ---
 
@@ -84,9 +84,9 @@ src/data/galleries/
 │       ├── 01-first.jpg
 │       ├── 02-second.jpg
 │       └── 03-third.png
-└── es/
+└── zh/
     └── gallery-name/
-        ├── index.md          ← required metadata (Spanish)
+        ├── index.md          ← required metadata (Chinese)
         ├── 01-first.jpg
         ├── 02-second.jpg
         └── 03-third.png
@@ -94,8 +94,8 @@ src/data/galleries/
 
 ### Naming rules
 
-- The **folder** name after the locale directory becomes the URL slug: `gallery-name` → `/galleries/gallery-name` (and `/es/galleries/gallery-name`).
-- `getGallerySlug(id)` in `src/utils/contentEntry.ts` strips the leading `en/` or `es/` locale prefix and trailing `/index` segment.
+- The **folder** name after the locale directory becomes the URL slug: `gallery-name` → `/galleries/gallery-name` (and `/zh/galleries/gallery-name`).
+- getGallerySlug(id) in src/utils/contentEntry.ts strips the leading n/ or zh/ locale prefix and trailing /index segment.
 - The metadata file must be named **exactly** `index.md` or `index.mdx`.
 - Images are displayed **sorted alphabetically** by filename. Using a numeric prefix (`01-`, `02-`, …) is the recommended way to control the order.
 
@@ -225,7 +225,7 @@ export const SITE = {
 ```
 
 - `showGalleries = false`:
-  - `/galleries` and `/es/galleries` redirect to `/404`.
+  - `/galleries` and `/zh/galleries` redirect to `/404`.
   - `buildGalleryStaticPaths(locale)` returns `[]` (no gallery detail routes generated).
   - Gallery nav links are hidden and `@astrojs/sitemap` excludes `/galleries` URLs.
   - Mixed feeds ignore galleries even if `showGalleriesInIndex` is `true`.
@@ -243,11 +243,11 @@ Blog posts and galleries are unified across global listing surfaces when both fl
 
 ### Affected surfaces
 
-- `/` and `/es` (home feed)
-- `/posts` and `/es/posts` (unified mixed listing)
-- `/archives` and `/es/archives`
-- `/tags`, `/es/tags`, `/tags/<tag>`, and `/es/tags/<tag>`
-- `/rss.xml` and `/es/rss.xml`
+- `/` and `/zh` (home feed)
+- `/posts` and `/zh/posts` (unified mixed listing)
+- `/archives` and `/zh/archives`
+- `/tags`, `/zh/tags`, `/tags/<tag>`, and `/zh/tags/<tag>`
+- `/rss.xml` and `/zh/rss.xml`
 
 ### Implementation details
 
@@ -295,7 +295,7 @@ The component is registered globally in `src/layouts/PostDetails.astro` by passi
 
 ### Behavior with an invalid slug
 
-If `slug` does not match any entry in the `galleries` collection for the active locale, the component renders a localized warning message **instead of breaking the build** (e.g. `⚠️ Gallery my-gallery not found. Verify that src/data/galleries/my-gallery/index.md exists.` or `⚠️ Galería my-gallery no encontrada. Verifica que src/data/galleries/es/my-gallery/index.md exista.`).
+If `slug` does not match any entry in the `galleries` collection for the active locale, the component renders a localized warning message **instead of breaking the build** (e.g. `⚠️ Gallery my-gallery not found. Verify that src/data/galleries/my-gallery/index.md exists.` or `⚠️ Galería my-gallery no encontrada. Verifica que src/data/galleries/zh/my-gallery/index.md exista.`).
 
 ### Technical details
 
@@ -310,13 +310,13 @@ If `slug` does not match any entry in the `galleries` collection for the active 
 ```
 Build time
 ──────────────────────────────────────────────────────────────────────
-src/data/galleries/{en,es}/<slug>/
+src/data/galleries/{en,zh}/<slug>/
     index.md          ──► "galleries" collection (Astro Content)
     *.jpg / *.png     ──► src/utils/gallery.ts (import.meta.glob eager) ──► ImageMetadata[]
                          │
               ┌─────────────────────────┴──────────────────────────┐
               │                                                    │
-      /galleries & /es/galleries                          mixed feed (optional)
+      /galleries & /zh/galleries                          mixed feed (optional)
   (index.astro + staticPaths.ts +                      (enabled by both config flags)
        GalleryLightbox.astro)                                      │
               │                                      shared helpers (contentEntry +
@@ -325,7 +325,7 @@ src/data/galleries/{en,es}/<slug>/
               │                                                    │
               └─────────────────────────┬──────────────────────────┘
                          │
-          /, /posts, /archives, /tags, /rss.xml (+ /es/*)
+          /, /posts, /archives, /tags, /rss.xml (+ /zh/*)
 ```
 
 ---

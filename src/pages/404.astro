@@ -6,9 +6,12 @@ import LinkButton from "@/components/LinkButton.astro";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
 
-const locale = Astro.currentLocale || "en";
+const locale =
+  Astro.currentLocale ||
+  (Astro.url.pathname === "/zh" || Astro.url.pathname.startsWith("/zh/")
+    ? "zh"
+    : "en");
 const t = useTranslations(locale);
-const esT = useTranslations("es");
 ---
 
 <Layout title={`404 | ${SITE.title}`}>
@@ -21,18 +24,13 @@ const esT = useTranslations("es");
     <div class="mb-14 flex flex-col items-center justify-center">
       <h1 class="text-9xl font-bold text-accent">404</h1>
       <span aria-hidden="true">¯\_(ツ)_/¯</span>
-      <p
-        id="not-found-title"
-        class="mt-4 text-2xl sm:text-3xl"
-        data-es-title={esT("404.title")}
-      >
+      <p id="not-found-title" class="mt-4 text-2xl sm:text-3xl">
         {t("404.title")}
       </p>
       <LinkButton
         id="not-found-home"
-        href={locale === "es" ? "/es" : locale === "zh" ? "/zh" : "/"}
+        href={locale === "zh" ? "/zh" : "/"}
         class="my-6 text-lg underline decoration-dashed underline-offset-8"
-        data-es-back={esT("404.back")}
       >
         {t("404.back")}
       </LinkButton>
@@ -41,29 +39,3 @@ const esT = useTranslations("es");
 
   <Footer />
 </Layout>
-
-<script>
-  document.addEventListener("astro:page-load", () => {
-    const pathname = window.location.pathname;
-    if (
-      pathname === "/es" ||
-      pathname.startsWith("/es/") ||
-      pathname === "/zh" ||
-      pathname.startsWith("/zh/")
-    ) {
-      const titleEl = document.getElementById("not-found-title");
-      const homeLink = document.getElementById(
-        "not-found-home"
-      ) as HTMLAnchorElement | null;
-      if (titleEl) {
-        titleEl.textContent =
-          titleEl.getAttribute("data-es-title") || titleEl.textContent;
-      }
-      if (homeLink) {
-        homeLink.href = "/es";
-        homeLink.textContent =
-          homeLink.getAttribute("data-es-back") || homeLink.textContent;
-      }
-    }
-  });
-</script>

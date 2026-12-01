@@ -8,14 +8,11 @@ import getSortedPosts from "./getSortedPosts";
 import getUniqueTags from "./getUniqueTags";
 import postFilter from "./postFilter";
 
-type Locale = "en" | "es" | "zh";
+type Locale = "en" | "zh";
 
 const isMatchingLocale = (id: string, locale: Locale) => {
   if (locale === "zh") return id.startsWith("zh/");
-  return (
-    id.startsWith(`${locale}/`) ||
-    (locale === "en" && !id.startsWith("es/") && !id.startsWith("zh/"))
-  );
+  return !id.startsWith("zh/");
 };
 
 export async function buildPostStaticPaths(locale: Locale) {

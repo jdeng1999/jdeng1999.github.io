@@ -18,7 +18,7 @@ const { currentPath } = Astro.props;
 
 const locale = Astro.currentLocale || "en";
 const t = useTranslations(locale);
-const localePrefix = locale === "es" ? "/es" : locale === "zh" ? "/zh" : "";
+const localePrefix = locale === "zh" ? "/zh" : "";
 
 const { pathname } = Astro.url;
 const targetLocale = locale === "zh" ? "en" : "zh";
@@ -54,13 +54,7 @@ const accents = [
         <!-- Primary navigation links -->
         <nav
           class="mobile-nav-links"
-          aria-label={
-            locale === "es"
-              ? "Navegación principal"
-              : locale === "zh"
-                ? "主导航"
-                : "Main navigation"
-          }
+          aria-label={locale === "zh" ? "主导航" : "Main navigation"}
         >
           <!-- Posts -->
           <a
@@ -196,11 +190,7 @@ const accents = [
 
         <!-- Preferences section label -->
         <p class="mobile-section-label">
-          {locale === "es"
-            ? "Preferencias"
-            : locale === "zh"
-              ? "偏好设置"
-              : "Preferences"}
+          {locale === "zh" ? "偏好设置" : "Preferences"}
         </p>
 
         <!-- Theme, language, sound and shortcuts -->

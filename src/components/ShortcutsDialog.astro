@@ -524,18 +524,16 @@ const gotoHint = t("shortcuts.group.gotoHelp").replace("{g}", "G");
   const switchLanguage = () => {
     const isZh =
       location.pathname === "/zh" || location.pathname.startsWith("/zh/");
-    const path = location.pathname.replace(/^\/(?:es|zh)(?=\/|$)/, "") || "/";
+    const path = location.pathname.replace(/^\/zh(?=\/|$)/, "") || "/";
     const target = isZh ? path : `/zh${path === "/" ? "" : path}`;
     closeShortcuts();
     void navigate(target);
   };
 
   const goTo = (target: "home" | "posts" | "tags" | "galleries") => {
-    const isEs =
-      location.pathname === "/es" || location.pathname.startsWith("/es/");
     const isZh =
       location.pathname === "/zh" || location.pathname.startsWith("/zh/");
-    const prefix = isEs ? "/es" : isZh ? "/zh" : "";
+    const prefix = isZh ? "/zh" : "";
     const path = target === "home" ? prefix || "/" : `${prefix}/${target}`;
     closeShortcuts();
     void navigate(path);

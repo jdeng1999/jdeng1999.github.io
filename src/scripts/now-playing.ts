@@ -121,11 +121,7 @@ let mediaKeysCleanup: AbortController | null = null;
 const MUSIC_STATE_KEY = "jdeng:music-state";
 
 const localeOfPath = (pathname: string) =>
-  pathname === "/zh" || pathname.startsWith("/zh/")
-    ? "zh"
-    : pathname === "/es" || pathname.startsWith("/es/")
-      ? "es"
-      : "en";
+  pathname === "/zh" || pathname.startsWith("/zh/") ? "zh" : "en";
 
 type PlayMode = "order" | "repeat" | "shuffle";
 type StoredMusicState = {

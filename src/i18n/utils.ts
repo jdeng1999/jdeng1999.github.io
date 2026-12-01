@@ -14,19 +14,11 @@ export function getTargetLanguageUrl(pathname: string, targetLocale: string) {
   }
 
   // Strip existing locale prefix
-  if (
-    path.startsWith("/es/") ||
-    path === "/es" ||
-    path.startsWith("/zh/") ||
-    path === "/zh"
-  ) {
-    path = path.replace(/^\/(?:es|zh)(?=\/|$)/, "") || "/";
+  if (path.startsWith("/zh/") || path === "/zh") {
+    path = path.replace(/^\/zh(?=\/|$)/, "") || "/";
   }
 
   // Prepend new locale if not default
-  if (targetLocale === "es") {
-    return `/es${path === "/" ? "" : path}`;
-  }
   if (targetLocale === "zh") {
     return `/zh${path === "/" ? "" : path}`;
   }
@@ -35,7 +27,7 @@ export function getTargetLanguageUrl(pathname: string, targetLocale: string) {
 
 /**
  * Checks whether a navigation route is active given the current pathname and target route.
- * Handles trailing slashes, locale prefixes (/es/), and matches by exact path or root segment.
+ * Handles trailing slashes, locale prefixes (/zh/), and matches by exact path or root segment.
  */
 export function isActive(currentPath: string, targetPath: string): boolean {
   let normalizedCurrent =
@@ -43,8 +35,7 @@ export function isActive(currentPath: string, targetPath: string): boolean {
       ? currentPath.slice(0, -1)
       : currentPath;
 
-  normalizedCurrent =
-    normalizedCurrent.replace(/^\/(?:es|zh)(?=\/|$)/, "") || "/";
+  normalizedCurrent = normalizedCurrent.replace(/^\/zh(?=\/|$)/, "") || "/";
 
   const currentPathArray = normalizedCurrent.split("/").filter(p => p.trim());
   const targetPathArray = targetPath.split("/").filter(p => p.trim());

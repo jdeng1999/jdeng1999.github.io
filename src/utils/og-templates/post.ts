@@ -5,7 +5,7 @@ import loadOgFont from "../loadOgFont";
 
 export default async function postOgImage(post: CollectionEntry<"blog">) {
   const siteHostname = new URL(SITE.website).hostname;
-  const writtenBy = post.id.startsWith("es/") ? "Escrito por " : "Written by ";
+  const writtenBy = "Written by ";
 
   return satori(
     {

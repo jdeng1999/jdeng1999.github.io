@@ -26,7 +26,7 @@ type Props = {
 const { post, posts } = Astro.props;
 const locale = Astro.currentLocale || "en";
 const t = useTranslations(locale);
-const prefix = locale === "es" ? "/es" : locale === "zh" ? "/zh" : "";
+const prefix = locale === "zh" ? "/zh" : "";
 
 const {
   author,
@@ -249,11 +249,9 @@ const recommendedPost = rawRecommendedPost
               id="read-mode-btn"
               class="post-meta-item post-meta-action inline-flex cursor-pointer items-center gap-1.5 opacity-70 transition-colors duration-150 hover:opacity-100"
               title={
-                locale === "es"
-                  ? "Alternar Modo Lectura (Atajo: r)"
-                  : locale === "zh"
-                    ? "切换阅读模式（快捷键：r）"
-                    : "Toggle Reading Mode (Shortcut: r)"
+                locale === "zh"
+                  ? "切换阅读模式（快捷键：r）"
+                  : "Toggle Reading Mode (Shortcut: r)"
               }
               aria-label={t("post.readMode")}
             >
@@ -500,14 +498,14 @@ const recommendedPost = rawRecommendedPost
       <button
         id="reading-font-sans"
         class="cursor-pointer rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-background transition-colors hover:bg-accent/80"
-        title={locale === "es" ? "Tipografía Sans Serif" : "Sans Serif Font"}
+        title="Sans Serif Font"
       >
         Sans
       </button>
       <button
         id="reading-font-serif"
         class="cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground"
-        title={locale === "es" ? "Tipografía Serif" : "Serif Font"}
+        title="Serif Font"
       >
         Serif
       </button>
@@ -520,12 +518,8 @@ const recommendedPost = rawRecommendedPost
       <button
         id="reading-size-dec"
         class="cursor-pointer rounded-full p-1 text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground"
-        title={
-          locale === "es" ? "Disminuir tamaño de fuente" : "Decrease Font Size"
-        }
-        aria-label={
-          locale === "es" ? "Disminuir tamaño de fuente" : "Decrease Font Size"
-        }
+        title="Decrease Font Size"
+        aria-label="Decrease Font Size"
       >
         <svg
           class="size-4"
@@ -550,12 +544,8 @@ const recommendedPost = rawRecommendedPost
       <button
         id="reading-size-inc"
         class="cursor-pointer rounded-full p-1 text-foreground/60 transition-colors hover:bg-foreground/5 hover:text-foreground"
-        title={
-          locale === "es" ? "Aumentar tamaño de fuente" : "Increase Font Size"
-        }
-        aria-label={
-          locale === "es" ? "Aumentar tamaño de fuente" : "Increase Font Size"
-        }
+        title="Increase Font Size"
+        aria-label="Increase Font Size"
       >
         <svg
           class="size-4"
@@ -578,11 +568,7 @@ const recommendedPost = rawRecommendedPost
     <button
       id="reading-exit-btn"
       class="flex cursor-pointer items-center gap-1.5 rounded-full bg-foreground/10 px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-foreground/15"
-      title={
-        locale === "es"
-          ? "Salir de Modo Lectura (Atajo: r)"
-          : "Exit Reading Mode (Shortcut: r)"
-      }
+      title="Exit Reading Mode (Shortcut: r)"
     >
       <span>{t("post.exit")}</span>
       <kbd class="hidden rounded border border-foreground/20 bg-foreground/5 px-1.5 py-0.5 text-[9px] opacity-60 sm:inline-block">
@@ -609,7 +595,7 @@ const recommendedPost = rawRecommendedPost
 
   document.addEventListener("astro:page-load", () => {
     const pathname = window.location.pathname;
-    const isPostPage = pathname.match(/^\/((?:es|zh)\/)?posts\/.+/);
+    const isPostPage = pathname.match(/^\/((?:zh)\/)?posts\/.+/);
 
     if (!isPostPage) {
       cleanupReadingMode();

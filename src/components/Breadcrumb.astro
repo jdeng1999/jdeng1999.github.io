@@ -27,9 +27,8 @@ if (currentLabel && breadcrumbs.length > 0) {
 }
 
 const currentPageLabel =
-  breadcrumbs.at(-1)?.label ??
-  (locale === "es" ? "Inicio" : locale === "zh" ? "首页" : "Home");
-const prefix = locale === "es" ? "/es" : locale === "zh" ? "/zh" : "";
+  breadcrumbs.at(-1)?.label ?? (locale === "zh" ? "首页" : "Home");
+const prefix = locale === "zh" ? "/zh" : "";
 
 // Compile JSON-LD BreadcrumbList Schema for SEO
 const breadcrumbSchema = {
@@ -39,7 +38,7 @@ const breadcrumbSchema = {
     {
       "@type": "ListItem",
       position: 1,
-      name: locale === "es" ? "Inicio" : locale === "zh" ? "首页" : "Home",
+      name: locale === "zh" ? "首页" : "Home",
       item: new URL(prefix || "/", SITE.website).toString(),
     },
     ...breadcrumbs.map((item, index) => ({
@@ -54,13 +53,7 @@ const breadcrumbSchema = {
 
 <nav
   class:list={["app-layout mt-6 mb-2", { "overflow-hidden": withBackButton }]}
-  aria-label={
-    withBackButton
-      ? locale === "es"
-        ? "Navegación contextual"
-        : "Contextual navigation"
-      : "breadcrumb"
-  }
+  aria-label={withBackButton ? "Contextual navigation" : "breadcrumb"}
 >
   <script
     type="application/ld+json"
@@ -78,11 +71,7 @@ const breadcrumbSchema = {
         id="back-button"
         href={prefix || "/"}
         class="breadcrumb-bar back-btn group shrink-0 gap-2! text-foreground/90 transition-colors duration-200 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background font-firacode text-sm"
-        aria-label={
-          locale === "es"
-            ? `Volver a la página anterior. Contexto actual: ${currentPageLabel}`
-            : `Go back to the previous page. Current context: ${currentPageLabel}`
-        }
+        aria-label={`Go back to the previous page. Current context: ${currentPageLabel}`}
       >
         <IconChevronLeft class="size-4 opacity-70 transition-transform duration-200 group-hover:-translate-x-0.5 rtl:rotate-180 rtl:group-hover:translate-x-0.5" />
         <span aria-hidden="true" class="tracking-wide">
@@ -107,13 +96,11 @@ const breadcrumbSchema = {
             "breadcrumb-home",
             { "breadcrumb-link-soft": withBackButton },
           ]}
-          aria-label={
-            locale === "es" ? "Inicio" : locale === "zh" ? "首页" : "Home"
-          }
+          aria-label={locale === "zh" ? "首页" : "Home"}
         >
           <span aria-hidden="true">~</span>
           <span class="visually-hidden">
-            {locale === "es" ? "Inicio" : "Home"}
+            {locale === "zh" ? "首页" : "Home"}
           </span>
         </a>
       </li>
@@ -304,11 +291,7 @@ const breadcrumbSchema = {
 
   function getDefaultBackUrl() {
     const pathname = window.location.pathname;
-    return pathname === "/es" || pathname.startsWith("/es/")
-      ? "/es"
-      : pathname === "/zh" || pathname.startsWith("/zh/")
-        ? "/zh"
-        : "/";
+    return pathname === "/zh" || pathname.startsWith("/zh/") ? "/zh" : "/";
   }
 
   function toSafeBackPath(rawBackUrl: string | null, fallbackUrl: string) {

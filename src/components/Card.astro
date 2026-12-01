@@ -47,7 +47,7 @@ const modDatetime = "modDatetime" in data ? data.modDatetime : null;
 const tags = "tags" in data ? data.tags : [];
 const locale = Astro.currentLocale || "en";
 const title = getLocalizedTitle(String(id), data.title, locale);
-const prefix = locale === "es" ? "/es" : locale === "zh" ? "/zh" : "";
+const prefix = locale === "zh" ? "/zh" : "";
 const href = prefix + getEntryPath({ collection, id, filePath });
 const isGallery = collection === "galleries";
 const headingId = `${collection}-${slugifyStr(String(id))}-title`;
@@ -65,7 +65,7 @@ if (SITE.showCoverImages) {
       coverSrc = coverImage;
     } else {
       const gallerySlug = getGallerySlug(id);
-      const galleryLang = id.startsWith("es/") ? "es" : "en";
+      const galleryLang = "en";
       const firstImage = getFirstGalleryImage(gallerySlug, galleryLang);
       if (firstImage) {
         coverSrc = firstImage;

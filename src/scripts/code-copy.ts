@@ -126,16 +126,8 @@ function addLineNumbers(codeBlock: HTMLPreElement) {
 
 export function attachCopyButtons() {
   const lang = document.documentElement.lang || "en";
-  const copyLabel = lang.startsWith("zh")
-    ? "复制代码"
-    : lang.startsWith("es")
-      ? "Copiar código"
-      : "Copy code";
-  const copiedLabel = lang.startsWith("zh")
-    ? "已复制"
-    : lang.startsWith("es")
-      ? "Copiado"
-      : "Copied";
+  const copyLabel = lang.startsWith("zh") ? "复制代码" : "Copy code";
+  const copiedLabel = lang.startsWith("zh") ? "已复制" : "Copied";
 
   const copyIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>`;
   // Shifted 0.5px down inside the viewBox so its ink bounds are symmetric.

@@ -26,7 +26,7 @@ const { pathname } = Astro.url;
 
 const locale = Astro.currentLocale || "en";
 const t = useTranslations(locale);
-const localePrefix = locale === "es" ? "/es" : locale === "zh" ? "/zh" : "";
+const localePrefix = locale === "zh" ? "/zh" : "";
 const targetLocale = locale === "zh" ? "en" : "zh";
 const targetLanguageUrl = getTargetLanguageUrl(pathname, targetLocale);
 const langToggleTitle =
@@ -74,13 +74,7 @@ const accents = [
       <!-- Logo -->
       <a
         href={localePrefix || "/"}
-        aria-label={
-          locale === "es"
-            ? "Inicio de J. Deng"
-            : locale === "zh"
-              ? "J. Deng 首页"
-              : "J. Deng Home"
-        }
+        aria-label={locale === "zh" ? "J. Deng 首页" : "J. Deng Home"}
         class="site-brand group relative z-20 flex shrink-0 items-center gap-2 pe-1.5 text-[1.3rem] font-bold tracking-tight sm:text-[1.45rem] lg:min-w-[7.5rem] lg:pe-3 lg:text-[1.55rem]"
       >
         <SiteLogo class="text-[1.3rem] sm:text-[1.45rem] lg:text-[1.55rem]" />
@@ -214,13 +208,7 @@ const accents = [
             <button
               id="more-btn"
               class="nav-icon-btn relative"
-              aria-label={
-                locale === "es"
-                  ? "Más opciones"
-                  : locale === "zh"
-                    ? "更多选项"
-                    : "More options"
-              }
+              aria-label={locale === "zh" ? "更多选项" : "More options"}
               aria-haspopup="true"
               aria-expanded="false"
             >
@@ -255,22 +243,12 @@ const accents = [
               id="more-popover"
               class="more-popover hidden"
               role="dialog"
-              aria-label={
-                locale === "es"
-                  ? "Más opciones"
-                  : locale === "zh"
-                    ? "更多选项"
-                    : "More options"
-              }
+              aria-label={locale === "zh" ? "更多选项" : "More options"}
             >
               <!-- Section: Explore -->
               <div class="popover-section">
                 <p class="popover-section-label">
-                  {locale === "es"
-                    ? "Explorar"
-                    : locale === "zh"
-                      ? "浏览"
-                      : "Explore"}
+                  {locale === "zh" ? "浏览" : "Explore"}
                 </p>
                 <div class="popover-links">
                   <a
@@ -339,11 +317,7 @@ const accents = [
                   <!-- Section: Preferences -->
                   <div class="popover-section">
                     <p class="popover-section-label">
-                      {locale === "es"
-                        ? "Preferencias"
-                        : locale === "zh"
-                          ? "偏好设置"
-                          : "Preferences"}
+                      {locale === "zh" ? "偏好设置" : "Preferences"}
                     </p>
                     <div class="popover-links">
                       <!-- Accent color row -->

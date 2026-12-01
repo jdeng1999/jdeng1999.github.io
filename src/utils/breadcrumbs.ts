@@ -23,14 +23,6 @@ const decodeSegment = (value: string) => {
 };
 
 const translations: Record<string, Record<string, string>> = {
-  es: {
-    posts: "Publicaciones",
-    tags: "Etiquetas",
-    about: "Sobre mí",
-    search: "Buscar",
-    archives: "Archivo",
-    galleries: "Galerías",
-  },
   zh: {
     posts: "文章",
     tags: "标签",
@@ -63,7 +55,7 @@ export const formatPathSegmentLabel = (segment: string, locale?: string) => {
 
 export const getPathSegments = (pathname: string) => {
   const segments = normalizePathname(pathname).split("/").filter(Boolean);
-  if (segments[0] === "es" || segments[0] === "zh") {
+  if (segments[0] === "zh") {
     return segments.slice(1);
   }
   return segments;
@@ -73,7 +65,7 @@ const buildDefaultBreadcrumbItems = (
   segments: string[],
   locale?: string
 ): BreadcrumbItem[] => {
-  const prefix = locale === "es" ? "/es" : locale === "zh" ? "/zh" : "";
+  const prefix = locale === "zh" ? "/zh" : "";
   return segments.map((segment, index) => ({
     label: formatPathSegmentLabel(segment, locale),
     href:

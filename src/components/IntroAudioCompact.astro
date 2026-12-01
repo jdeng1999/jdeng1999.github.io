@@ -203,12 +203,7 @@ const isStream = streamOverride ?? /^https?:\/\//i.test(src);
 
     const updateVisibility = (state: IntroAudioState) => {
       const pathname = window.location.pathname;
-      const isHome =
-        pathname === "/" ||
-        pathname === "/index.html" ||
-        pathname === "/es" ||
-        pathname === "/es/" ||
-        pathname === "/es/index.html";
+      const isHome = pathname === "/" || pathname === "/index.html";
       wrap.classList.toggle(
         "is-visible",
         !isHome && (state.playing || state.hasStarted)

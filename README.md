@@ -11,7 +11,7 @@ Heavily customized version of the [AstroPaper](https://github.com/satnaing/astro
 > Visit **[devosfera.vercel.app](https://devosfera.vercel.app)** to see this template running in production on the creator's personal blog with custom advanced interactive extensions (interactive terminal, daily physics widgets, web audio synthesizers, and quizzes).
 >
 > 📖 To explore the complete architecture and design decisions behind this base template, read the deep-dive article:  
-> **[Introducing Astro Devosfera: Re-engineering the Developer Blog Experience](https://devosfera.vercel.app/posts/introducing-astro-devosfera)** _(also available in [Spanish](https://devosfera.vercel.app/es/posts/introducing-astro-devosfera))_.
+> **[Introducing Astro Devosfera: Re-engineering the Developer Blog Experience](https://devosfera.vercel.app/posts/introducing-astro-devosfera)**.
 
 > [!IMPORTANT]
 > **Social links and personal URLs are no longer hardcoded.**
@@ -66,7 +66,7 @@ Heavily customized version of the [AstroPaper](https://github.com/satnaing/astro
 
 ### Image galleries (`/galleries`)
 
-- Albums in `src/data/galleries/{en,es}/<slug>/`; images optimized at build-time (srcset, WebP, lazy)
+- Albums in `src/data/galleries/{en,zh}/<slug>/`; images optimized at build-time (srcset, WebP, lazy)
 - Native lightbox with `<dialog>`, redesigned fullscreen layout, keyboard navigation and edge-aware prev/next controls
 - `<GalleryEmbed>` to embed galleries inside MDX posts without importing
 - Controlled by `showGalleries` in `src/config.ts` (also gates gallery inclusion in mixed feeds) — see [GALLERIES.md](GALLERIES.md)
@@ -99,11 +99,11 @@ Heavily customized version of the [AstroPaper](https://github.com/satnaing/astro
 - Scroll-driven **Reading Progress Bar** and automatic **"Resume reading where you left off"** bookmark toast
 - Hybrid post navigation (chronological previous post + tag-scored **Recommended Read**)
 
-### Bilingual architecture (`en` / `es`)
+### Bilingual architecture (`en` / `zh`)
 
-- Complete English (`/`) and Spanish (`/es/*`) route tree with header and mobile language switcher (`EN` / `ES`)
-- Locale-organized content in `src/data/blog/{en,es}/` and `src/data/galleries/{en,es}/`
-- `hreflang` alternate links, localized Open Graph metadata, and dedicated RSS feeds (`/rss.xml` and `/es/rss.xml`)
+- Complete English (`/`) and Chinese (`/zh/*`) route tree with header and mobile language switcher (`EN` / `CN`)
+- Locale-organized content in `src/data/blog/{en,zh}/` and `src/data/galleries/{en,zh}/`
+- `hreflang` alternate links, localized Open Graph metadata, and dedicated RSS feeds (`/rss.xml` and `/zh/rss.xml`)
 
 ### Redesigned pages
 
@@ -128,11 +128,11 @@ Heavily customized version of the [AstroPaper](https://github.com/satnaing/astro
 │   ├── assets/            # Local fonts, SVG icons and logo
 │   ├── components/        # Reusable Astro components
 │   ├── data/
-│   │   ├── blog/          # Posts .md / .mdx by locale (en/, es/)
-│   │   └── galleries/     # Galleries by locale (en/<slug>/, es/<slug>/)
+│   │   ├── blog/          # Posts .md / .mdx by locale (en/, zh/)
+│   │   └── galleries/     # Galleries by locale (en/<slug>/, zh/<slug>/)
 │   ├── i18n/              # UI translation dictionaries and locale helpers
 │   ├── layouts/           # Root layout, PostDetails, AboutLayout
-│   ├── pages/             # Astro routes (/ and /es/*)
+│   ├── pages/             # Astro routes (/ and /zh/*)
 │   ├── scripts/           # Modular client-side TypeScript modules
 │   ├── styles/            # global.css, header.css, post-details.css, typography.css
 │   └── utils/             # Filters, static paths, OG with Satori, Shiki transformers
@@ -188,7 +188,7 @@ docker run -p 4321:80 devosfera-blog
 
 ## 📝 Creating content
 
-### Posts (`src/data/blog/{en,es}/`)
+### Posts (`src/data/blog/{en,zh}/`)
 
 Create a `.md` or `.mdx` file with the following frontmatter:
 
@@ -218,14 +218,14 @@ draft: false # hidden in production
 
 ---
 
-### Galleries (`src/data/galleries/{en,es}/`)
+### Galleries (`src/data/galleries/{en,zh}/`)
 
 Quick setup:
 
-1. Create a folder in `src/data/galleries/en/<slug>/` (and `src/data/galleries/es/<slug>/` for Spanish).
+1. Create a folder in `src/data/galleries/en/<slug>/` (and `src/data/galleries/zh/<slug>/` for Chinese).
 2. Add `index.md` (gallery metadata) and image files.
 3. Use numeric prefixes (`01-`, `02-`, …) if you want to control image order.
-4. The folder slug becomes the route: `/galleries/<slug>` (and `/es/galleries/<slug>`).
+4. The folder slug becomes the route: `/galleries/<slug>` (and `/zh/galleries/<slug>`).
 
 For full details (frontmatter fields, cover behavior, alt generation, and image optimization), see [GALLERIES.md](GALLERIES.md).
 

@@ -22,7 +22,7 @@ const ZH_TITLES: Record<string, string> = {
 
 const entryKey = (id: string) =>
   id
-    .replace(/^(en|es|zh)\//, "")
+    .replace(/^(en|zh)\//, "")
     .replace(/\/index$/, "")
     .replace(/\.(md|mdx)$/, "");
 

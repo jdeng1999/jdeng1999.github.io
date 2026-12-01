@@ -25,9 +25,7 @@ const rawGalleries = await getCollection(
   "galleries",
   entry =>
     (entry.id.startsWith(`${contentLocale}/`) ||
-      (locale === "en" &&
-        !entry.id.startsWith("es/") &&
-        !entry.id.startsWith("zh/"))) &&
+      (locale === "en" && !entry.id.startsWith("zh/"))) &&
     postFilter(entry)
 );
 
