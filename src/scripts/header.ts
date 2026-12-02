@@ -8,7 +8,6 @@ import {
   type SoundLevel,
 } from "@/scripts/sound";
 
-let scrollCleanup: AbortController | null = null;
 let mobileNavCleanup: AbortController | null = null;
 let moreCleanup: AbortController | null = null;
 let languageCleanup: AbortController | null = null;
@@ -173,33 +172,6 @@ function setupAppearance() {
     },
     true
   );
-}
-
-function setupScrollPhysics() {
-  if (scrollCleanup) scrollCleanup.abort();
-  scrollCleanup = new AbortController();
-  const { signal } = scrollCleanup;
-
-  const header = document.getElementById("main-header");
-  if (!header) return;
-
-  let rafPending = false;
-  const handleScroll = () => {
-    if (rafPending) return;
-    rafPending = true;
-    requestAnimationFrame(() => {
-      // Past 80px the floater pulls toward the centre of the page: its
-      // max-width shrinks and the glass surface fades in (both in CSS).
-      // The class is only toggled on threshold crossings, so the bar keeps
-      // a single steady compact state instead of tracking every scroll tick.
-      const scrolled = window.scrollY > 80;
-      header.classList.toggle("header-scrolled", scrolled);
-      rafPending = false;
-    });
-  };
-
-  window.addEventListener("scroll", handleScroll, { passive: true, signal });
-  handleScroll(); // Init instantly
 }
 
 function setupMobileNav() {
@@ -546,7 +518,6 @@ function setupLanguageRoll() {
 }
 
 export function initHeader() {
-  setupScrollPhysics();
   setupMobileNav();
   setupMorePopover();
   setupLanguageRoll();

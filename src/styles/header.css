@@ -3,26 +3,16 @@
    Extracted from Header.astro for modularity and caching.
    ═══════════════════════════════════════════════════════════════ */
 
-/* ─── Header Glass & Scroll Physics ─── */
+/* ─── Header Glass ─── */
 #main-header {
   background: transparent;
   box-shadow: none;
 }
 
-/* The floating bar itself carries the glass; nothing paints on the full width. */
-.header-scrolled {
-  background: transparent !important;
-  box-shadow: none;
-}
-
+/* The nav bar keeps its resting transparent state while pinned to the top. */
 .header-scrolled-filter {
   position: relative;
   z-index: 30;
-}
-
-.header-scrolled .header-scrolled-filter {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 #top-nav-wrap {
@@ -47,28 +37,6 @@
   #top-nav-wrap {
     width: calc(100% - 10rem);
     max-width: 80rem;
-  }
-}
-
-/* Scrolled: the bar pulls toward the page centre and fades in a glass surface. */
-#main-header.header-scrolled #top-nav-wrap {
-  max-width: 61.25rem;
-  padding-left: 1.5rem;
-  padding-right: 1rem;
-  background: color-mix(
-    in srgb,
-    color-mix(in srgb, var(--foreground) 6%, var(--background)) 88%,
-    transparent
-  );
-  border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-}
-
-/* Wide screens get a slightly roomier compact bar, like the reference. */
-@media (min-width: 1560px) {
-  #main-header.header-scrolled #top-nav-wrap {
-    max-width: 73.75rem;
   }
 }
 
