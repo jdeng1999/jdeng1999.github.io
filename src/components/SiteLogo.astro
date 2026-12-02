@@ -4,13 +4,23 @@
  */
 interface Props {
   class?: string;
+  variant?: "default" | "brand";
 }
 
-const { class: className = "" } = Astro.props;
+const { class: className = "", variant = "default" } = Astro.props;
 ---
 
-<span class:list={["site-logo", className]} aria-hidden="true">
-  <span class="site-logo-mark">J.</span>
+<span
+  class:list={[
+    "site-logo",
+    variant === "brand" && "site-logo-brand",
+    className,
+  ]}
+  aria-hidden="true"
+>
+  <span class="site-logo-mark">
+    J{variant === "brand" ? <span class="site-logo-dot"></span> : "."}
+  </span>
   <span class="site-logo-text">Deng</span>
 </span>
 
@@ -32,5 +42,42 @@ const { class: className = "" } = Astro.props;
 
   .site-logo-text {
     margin-left: 0.18em;
+  }
+
+  /* Header wordmark: a serif italic initial, a geometric accent dot and a
+     quiet sans surname. The dot replaces the font period so the brand mark
+     keeps one precise, repeatable accent at every size. */
+  .site-logo-brand {
+    font-family: "Instrument Sans Variable", ui-sans-serif, sans-serif;
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+  }
+
+  .site-logo-brand .site-logo-mark {
+    color: var(--color-foreground);
+    font-family: "Newsreader Variable", Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 1.12em;
+    letter-spacing: 0;
+  }
+
+  .site-logo-brand .site-logo-text {
+    margin-left: 0.16em;
+    font-family: "Instrument Sans Variable", ui-sans-serif, sans-serif;
+    font-size: 0.98em;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+  }
+
+  .site-logo-dot {
+    display: inline-block;
+    width: 0.15em;
+    height: 0.15em;
+    margin-left: 0.02em;
+    border-radius: 999px;
+    background: var(--color-accent);
+    vertical-align: baseline;
   }
 </style>
