@@ -8,6 +8,7 @@ import ShareLinks from "@/components/ShareLinks.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
 import BackToTopButton from "@/components/BackToTopButton.astro";
 import GalleryEmbed from "@/components/GalleryEmbed.astro";
+import GalleryLightbox from "@/components/GalleryLightbox.astro";
 import TableOfContents from "@/components/TableOfContents.astro";
 import { getPath } from "@/utils/getPath";
 import { slugifyStr } from "@/utils/slugify";
@@ -576,6 +577,12 @@ const recommendedPost = rawRecommendedPost
       </kbd>
     </button>
   </div>
+
+  <GalleryLightbox
+    id="post-lightbox"
+    source="#article"
+    label={locale === "zh" ? "文章图片预览" : "Article image viewer"}
+  />
 
   <BackToTopButton />
   <Footer />
