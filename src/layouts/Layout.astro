@@ -8,7 +8,8 @@ import ShortcutsDialog from "@/components/ShortcutsDialog.astro";
 import Tooltip from "@/components/Tooltip.astro";
 import { getTargetLanguageUrl } from "@/i18n/utils";
 import instrumentSansLatin from "@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url";
-import sourceSerifLatin from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url";
+import newsreaderLatin from "@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2?url";
+import heroFont from "@/assets/fonts/plus-jakarta-sans-600.woff2?url";
 import "@/styles/global.css";
 
 type Props = {
@@ -179,7 +180,14 @@ const showGrain = SITE.backdropEffects.grain;
     />
     <link
       rel="preload"
-      href={sourceSerifLatin}
+      href={newsreaderLatin}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href={heroFont}
       as="font"
       type="font/woff2"
       crossorigin

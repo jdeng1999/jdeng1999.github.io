@@ -336,8 +336,8 @@ html[data-theme="dark"] .code-file-name-chip {
 .post-title {
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: -0.022em;
-  line-height: 1.15;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
   text-wrap: balance;
   background: linear-gradient(
     135deg,
