@@ -7,6 +7,8 @@ import SearchModal from "@/components/SearchModal.astro";
 import ShortcutsDialog from "@/components/ShortcutsDialog.astro";
 import Tooltip from "@/components/Tooltip.astro";
 import { getTargetLanguageUrl } from "@/i18n/utils";
+import instrumentSansLatin from "@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url";
+import sourceSerifLatin from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url";
 import "@/styles/global.css";
 
 type Props = {
@@ -167,8 +169,21 @@ const showGrain = SITE.backdropEffects.grain;
       cssVariable="--font-wotfard"
       preload={[{ subset: "latin", weight: 400, style: "normal" }]}
     />
-    <Font cssVariable="--font-sriracha" />
     <Font cssVariable="--font-firacode" />
+    <link
+      rel="preload"
+      href={instrumentSansLatin}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href={sourceSerifLatin}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
 
     <!-- General Meta Tags -->
     <title>{title}</title>

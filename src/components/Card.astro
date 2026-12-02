@@ -198,7 +198,7 @@ if (SITE.showCoverImages) {
     <a
       href={href}
       class:list={[
-        "rounded-sm text-lg font-semibold text-foreground transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
+        "rounded-sm font-prose text-lg font-semibold text-foreground transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
         isGallery
           ? "group-hover/card:text-gallery focus-visible:ring-gallery"
           : featured
@@ -241,7 +241,7 @@ if (SITE.showCoverImages) {
 
     <p
       id={descriptionId}
-      class="pointer-events-none relative z-20 mt-2 line-clamp-2 text-sm leading-relaxed text-foreground/90"
+      class="pointer-events-none relative z-20 mt-2 line-clamp-2 font-ui text-sm leading-relaxed text-foreground/90"
     >
       {description}
     </p>

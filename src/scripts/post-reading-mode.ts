@@ -60,7 +60,7 @@ export function initReadingMode() {
     "150%",
   ];
 
-  let activeFont = localStorage.getItem("reading-mode-font") || "sans";
+  let activeFont = localStorage.getItem("reading-mode-font") || "serif";
   let activeScaleIndex = parseInt(
     localStorage.getItem("reading-mode-scale") || "2",
     10

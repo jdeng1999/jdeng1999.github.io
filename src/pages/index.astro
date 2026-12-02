@@ -608,10 +608,11 @@ const whatIcons = {
   .hero-role {
     margin: 0;
     padding-bottom: 0.05em;
+    font-family: var(--font-display);
     font-size: clamp(3.6rem, 8.4vw, 7.2rem);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 0.94;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.022em;
     text-wrap: balance;
   }
 
@@ -655,8 +656,9 @@ const whatIcons = {
 
   .hero-intro {
     margin: 0;
+    font-family: var(--font-prose);
     font-size: 1.14rem;
-    line-height: 1.78;
+    line-height: 1.8;
     letter-spacing: 0.002em;
     color: color-mix(in srgb, var(--color-foreground) 72%, transparent);
     text-wrap: pretty;
@@ -683,9 +685,9 @@ const whatIcons = {
   }
 
   .hero-intro-tail {
-    font-family:
-      "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    font-family: var(--font-accent);
     font-style: italic;
+    font-synthesis: none;
     font-weight: 400;
     font-size: 1.16em;
     letter-spacing: 0.005em;
@@ -849,8 +851,8 @@ const whatIcons = {
       align-items: baseline;
       gap: 0.22em;
       font-size: clamp(1.75rem, 8.9vw, 3.3rem);
-      letter-spacing: -0.04em;
-      line-height: 1;
+      letter-spacing: -0.02em;
+      line-height: 1.02;
       white-space: nowrap;
     }
 
@@ -884,10 +886,11 @@ const whatIcons = {
 
   .what-title {
     margin: 0;
+    font-family: var(--font-display);
     font-size: clamp(1.65rem, 3.2vw, 2.35rem);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.05;
-    letter-spacing: 0.015em;
+    letter-spacing: -0.015em;
     word-spacing: 0.06em;
   }
 

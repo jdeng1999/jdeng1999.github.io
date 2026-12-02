@@ -54,11 +54,12 @@ Heavily customized version of the [AstroPaper](https://github.com/satnaing/astro
 
 ### Custom typography
 
-| Role         | Font                |
-| :----------- | :------------------ |
-| Body         | `Wotfard` (local)   |
-| Code / Mono  | `Fira Code` (local) |
-| Italics / H3 | `Sriracha` (Local)  |
+| Role            | Font                                    |
+| :-------------- | :-------------------------------------- |
+| Prose / Display | `Source Serif 4` + `Noto Serif SC`      |
+| UI / Body sans  | `Instrument Sans` + system Chinese sans |
+| Code / Mono     | `Fira Code` (local)                     |
+| Wordmark        | `Wotfard` (local)                       |
 
 ### Global search (⌘K)
 

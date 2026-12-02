@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@import "@fontsource-variable/instrument-sans/wght.css";
+@import "@fontsource-variable/instrument-sans/wght-italic.css";
+@import "@fontsource-variable/source-serif-4/wght.css";
+@import "@fontsource-variable/source-serif-4/wght-italic.css";
+@import "@fontsource-variable/noto-serif-sc/index.css";
 @import "./typography.css";
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
@@ -106,8 +111,16 @@ html[data-theme="dark"][data-accent="indigo"] {
 }
 
 @theme inline {
-  --font-app: var(--font-wotfard);
-  --font-sriracha: var(--font-sriracha);
+  --font-ui:
+    "Instrument Sans Variable", "Noto Sans SC", "Microsoft YaHei",
+    "PingFang SC", sans-serif;
+  --font-prose:
+    "Source Serif 4 Variable", "Noto Serif SC Variable", "Songti SC", "SimSun",
+    serif;
+  --font-display: var(--font-prose);
+  --font-accent:
+    "Source Serif 4 Variable", "Noto Serif SC Variable", "Songti SC", serif;
+  --font-app: var(--font-ui);
   --font-firacode: var(--font-firacode);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -179,12 +192,15 @@ html {
 .prose em,
 em,
 i {
-  font-family: var(--font-sriracha);
+  font-family: var(--font-accent);
   font-style: italic;
+  font-synthesis: none;
 }
 
 .spicy {
-  font-family: var(--font-sriracha);
+  font-family: var(--font-accent);
+  font-style: italic;
+  font-synthesis: none;
 }
 
 @layer base {

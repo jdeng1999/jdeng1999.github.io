@@ -334,6 +334,11 @@ html[data-theme="dark"] .code-file-name-chip {
 }
 
 .post-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.15;
+  text-wrap: balance;
   background: linear-gradient(
     135deg,
     var(--accent) 0%,
@@ -570,14 +575,32 @@ body.reading-mode-active #article h4 {
   line-height: 1.4 !important;
 }
 
-/* Serif typography toggled on */
+/* Reading-mode typeface toggle: sans keeps the UI voice, serif restores the
+   editorial article voice. */
+body.reading-mode-active:not(.font-serif-active) #article,
+body.reading-mode-active:not(.font-serif-active) #article h1,
+body.reading-mode-active:not(.font-serif-active) #article h2,
+body.reading-mode-active:not(.font-serif-active) #article h3,
+body.reading-mode-active:not(.font-serif-active) #article h4,
+body.reading-mode-active:not(.font-serif-active) .post-title {
+  font-family: var(--font-ui) !important;
+}
+
 body.reading-mode-active.font-serif-active #article,
+body.reading-mode-active.font-serif-active #article h1,
+body.reading-mode-active.font-serif-active #article h2,
 body.reading-mode-active.font-serif-active #article h3,
+body.reading-mode-active.font-serif-active #article h4,
 body.reading-mode-active.font-serif-active #article blockquote,
-body.reading-mode-active.font-serif-active #article em,
-body.reading-mode-active.font-serif-active #article i,
 body.reading-mode-active.font-serif-active .post-title {
-  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-family: var(--font-prose) !important;
+}
+
+body.reading-mode-active.font-serif-active #article em,
+body.reading-mode-active.font-serif-active #article i {
+  font-family: var(--font-accent) !important;
+  font-style: italic;
+  font-synthesis: none;
 }
 
 #reading-controls-pill {

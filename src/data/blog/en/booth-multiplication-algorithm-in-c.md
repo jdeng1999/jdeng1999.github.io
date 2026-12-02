@@ -1,6 +1,6 @@
 ---
-title: 定点乘法运算：Booth算法（补码一位乘法）C实现
-description: 用C实现Booth补码一位乘法：符号位参与运算，根据乘数末两位（Yn,Yn+1）决定加[X]补、加[-X]补或不加，再按补码规则右移，n+1步得乘积补码。
+title: "Fixed-Point Multiplication: Booth's Algorithm (Two's Complement One-Bit Multiplication) in C"
+description: "A C implementation of Booth's two's complement one-bit multiplication: the sign bit participates, the last two multiplier bits (Yn, Yn+1) select +[X], +[-X], or no addition, and an arithmetic right shift produces the product in n+1 steps."
 pubDatetime: 2019-11-07T10:32:56Z
 tags:
   - C
@@ -14,31 +14,31 @@ draft: false
   />
 </figure>
 
-参考：https://blog.csdn.net/ZYZMZM_/article/details/89530121
+Reference: https://blog.csdn.net/ZYZMZM_/article/details/89530121
 
-## 定点数乘法运算
+## Fixed-Point Multiplication
 
-在计算机中，乘法运算由累加和右移操作实现。根据机器数的不同，可分为
+In a computer, multiplication is implemented with repeated addition and right shifts. Depending on the machine-number representation, it can be divided into:
 
-- 原码一位乘法
-- 补码一位乘法
+- Sign-magnitude one-bit multiplication
+- Two's complement one-bit multiplication
 
-原码一位乘法的规则比补码一位乘法简单。我们下面主要介绍补码一位乘法（Booth）算法。
+The rules for sign-magnitude one-bit multiplication are simpler than those for two's complement one-bit multiplication. This article focuses on the two's complement one-bit multiplication (Booth) algorithm.
 
-由于补码加减较原码加减简单，在通用计算机中常采用补码表示，从存储器中读得的操作数是补码表示的机器数。如果同一运算部件对加减运算采用补码算法，而对乘法运算又采用原码算法，就需要进行码制转换，因而不太方便，这就需要寻求补码乘法。补码乘法是指：操作数与结果均以补码表示，连同符号位一起，按相应算法运算。
+Two's complement addition and subtraction are simpler than their sign-magnitude counterparts, so general-purpose computers commonly store operands in two's complement. If the same arithmetic unit used two's complement for addition and subtraction but sign-magnitude for multiplication, it would need a representation conversion, which is inconvenient. Two's complement multiplication avoids that: both operands and the result use two's complement, and the sign bit participates in the algorithm.
 
-## Booth算法分析
+## Booth Algorithm Analysis
 
-这是一种有符号数的乘法，采用相加和相减操作计算补码数据的乘积。
+Booth's algorithm is a signed multiplication algorithm that computes the product of two's complement values using addition and subtraction.
 
-设 [X]补 = Xs.X1X2···Xn, [Y]补 = Ys.Y1Y2···Yn，则运算规则如下：
+Let $[X]_{complement} = X_s.X_1X_2\cdots X_n$ and $[Y]_{complement} = Y_s.Y_1Y_2\cdots Y_n$. The rules are:
 
-- **符号位参与运算**，运算的数均以**补码**表示
-- **被乘数**一般取**双符号位**参与运算，**部分积**取**双符号位**，初值为0，**乘数**可取**单符号位**
-- 乘数末尾增设附加位Yn+1，且初值为0
-- 根据（Yn，Yn+1）的值来确定操作，具体见下表
-- 移位按照**补码右移规则**进行
-- 按照上述算法进行 n+1 步操作，但 n + 1步不再移位（共进行 n + 1 次累加和 n次右移），仅根据Yn 与 Yn+1的比较结果做相应的运算。
+- **The sign bit participates**; operands are represented in **two's complement**.
+- The **multiplicand** normally uses **two sign bits**; the **partial product** also uses **two sign bits** and starts at 0; the **multiplier** may use **one sign bit**.
+- Append an extra bit $Y_{n+1}$ to the multiplier, initialized to 0.
+- Choose the operation from the pair $(Y_n, Y_{n+1})$, as shown in the table below.
+- Shifts follow the **arithmetic right-shift rule for two's complement**.
+- Perform $n+1$ steps. The last step does **not** shift (there are $n+1$ additions and $n$ right shifts); it only performs the operation selected by $Y_n$ and $Y_{n+1}$.
 
 <figure>
   <img
@@ -46,7 +46,7 @@ draft: false
   />
 </figure>
 
-实例：
+Example:
 
 <figure>
   <img
@@ -60,28 +60,28 @@ draft: false
   />
 </figure>
 
-## Booth算法的C实现
+## C Implementation of Booth's Algorithm
 
 ```c file=booth.c
 #include <stdio.h>
 #include <stdlib.h>
 
-/* 存储被乘数 x 的补码 */
+/* Two's complement of multiplicand x */
 char xCom[20] = { 0 };
 
-/* 存储 -x 的补码 */
+/* Two's complement of -x */
 char mxCom[20] = { 0 };
 
-/* 存储乘数 y 的补码 */
+/* Two's complement of multiplier y */
 char yCom[20] = { 0 };
 
-/* 存储乘数 y 末位增加 0 */
+/* Multiplier y with an extra trailing 0 */
 char multiNum[20] = { 0 };
 
-/* 存储部分积的初值 */
+/* Initial partial product */
 char multiSrc[20] = { 0 };
 
-/* 计算字符串长度 */
+/* String length */
 int length(char* ch)
 {
 	int len = 0;
@@ -93,7 +93,7 @@ int length(char* ch)
 	return len;
 }
 
-/* 拷贝字符串 */
+/* Copy a string */
 char* copy(char* dest, const char* src)
 {
 	char* tmp = dest;
@@ -101,7 +101,7 @@ char* copy(char* dest, const char* src)
 	return tmp;
 }
 
-/* 字符串比较 */
+/* Compare two strings */
 int compare(const char* dest, const char* src)
 {
 	int tmp = 0;
@@ -115,7 +115,7 @@ int compare(const char* dest, const char* src)
 	else { return 0; }
 }
 
-/* 字符串截取：截取从src中的begin下标到end下标的字符串，结果存储在res中 */
+/* Copy src[begin..end] into res */
 char* intercept(char* src, char *res, int begin, int end)
 {
 	int i = begin;
@@ -129,13 +129,13 @@ char* intercept(char* src, char *res, int begin, int end)
 	return res;
 }
 
-/* 右移 */
+/* Arithmetic right shift */
 void mRight(char* src)
 {
 	int len = length(src);
 	int i = len - 1;
 
-	/* 获取小数部分的起始位置 */
+	/* Find the start of the fractional part */
 	int num = 0;
 	char* p = src;
 	while (*p != '.')
@@ -145,14 +145,14 @@ void mRight(char* src)
 	}
 	++num;
 
-	/* 将小数后的第一位空出，其余全部后移 */
+	/* Free the first fractional slot and shift the rest right */
 	for (; i >= num; --i)
 	{
 		src[i + 1] = src[i];
 	}
 	++i;
 
-	/* 根据正负进行添1 或 添0 */
+	/* Fill the sign slot with 1 or 0 */
 	if (src[0] == '1')
 	{
 		src[i] = '1';
@@ -164,13 +164,13 @@ void mRight(char* src)
 
 }
 
-/* 浮点数加法 */
+/* Binary addition on fixed-point strings */
 void Add(char* lhsstr, char *rhsstr, char *result)
 {
 	int lhsLen = length(lhsstr);
 	int rhsLen = length(rhsstr);
 
-	/* 对长度较小的数字，在其后补0，目的是为了使两数长度相同 */
+	/* Pad the shorter operand with zeros so both have equal length */
 	if (lhsLen < rhsLen)
 	{
 		int diff = rhsLen - lhsLen;
@@ -194,23 +194,23 @@ void Add(char* lhsstr, char *rhsstr, char *result)
 		}
 	}
 
-	/* 拿到最大的长度 */
+	/* Longest length */
 	int i = lhsLen <= rhsLen ? rhsLen - 1 : lhsLen - 1;
 	int j = i;
 
-	/* 进位标志 */
+	/* Carry flag */
 	int flag = 0;
 
 	while (i >= 0)
 	{
-		/* 小数点跳过 */
+		/* Skip the decimal point */
 		if (lhsstr[i] == '.')
 		{
 			result[i] = '.';
 			--i;
 			continue;
 		}
-		/* 小数点跳过 */
+		/* Skip the decimal point */
 		if (rhsstr[j] == '.')
 		{
 			result[j] = '.';
@@ -228,13 +228,13 @@ void Add(char* lhsstr, char *rhsstr, char *result)
 			sum += 1;
 			flag = 0;
 		}
-		/* 和为2，则需要进位，存储0，更新进位标志 */
+		/* Sum 2: carry out, store 0, set the carry flag */
 		if (sum == 2)
 		{
 			flag = 1;
 			sum = 0;
 		}
-		/* 和为3，即之前有进位，且现在和为2也有进位，即11，存储1，更新进位标志 */
+		/* Sum 3: carry in and carry out, store 1, set the carry flag */
 		else if (sum == 3)
 		{
 			flag = 1;
@@ -246,10 +246,10 @@ void Add(char* lhsstr, char *rhsstr, char *result)
 	}
 }
 
-/* 原码转补码 */
+/* Sign-magnitude to two's complement */
 void calComplement(char *origin, char *recv)
 {
-	/* 负数标志 */
+	/* Negative flag */
 	int isMinus = 0;
 	if (origin[0] == '-')
 	{
@@ -258,14 +258,14 @@ void calComplement(char *origin, char *recv)
 
 	char* result = origin;
 
-	/* 原码为负，补码--> 原码变反加一 */
+	/* Negative input: invert the bits and add one */
 	if (isMinus)
 	{
 		/* -0.1101  -> 11.xxxx */
 		*origin++ = '1';
 		*origin++ = '1';
 
-		/* 小数位全部变反 */
+		/* Invert every fractional bit */
 		while (*origin != NULL)
 		{
 			if (*origin == '1')
@@ -279,7 +279,7 @@ void calComplement(char *origin, char *recv)
 			++origin;
 		}
 
-		/* 加一操作：构造和操作数长度相同的加数，即 11.xxxx + 00.0001 */
+		/* Add one: build 00.0001 with the same length */
 		int len = length(result);
 		char rhs[20] = { 0 };
 		rhs[0] = '0';
@@ -295,7 +295,7 @@ void calComplement(char *origin, char *recv)
 		return;
 	}
 
-	/* 原码为正，补码不改变，但在这里给补码前补0，即 0.1011 --> 00.1011 */
+	/* Positive input: add a leading 0 and keep the bits */
 	int len = length(origin);
 	for (int i = len - 1; i >= 0; --i)
 	{
@@ -305,10 +305,10 @@ void calComplement(char *origin, char *recv)
 	copy(recv, origin);
 }
 
-/* 补码转原码：最后的结果转换 */
+/* Two's complement back to sign-magnitude */
 void calOri(char* origin, char* recv)
 {
-	/* 负数标志 */
+	/* Negative flag */
 	int isMinus = 0;
 	if (origin[0] == '1')
 	{
@@ -317,7 +317,7 @@ void calOri(char* origin, char* recv)
 
 	char* result = origin;
 
-	/* 补码的符号位为负 */
+	/* The sign bit is 1 (negative) */
 	if (isMinus)
 	{
 		/*
@@ -327,13 +327,13 @@ void calOri(char* origin, char* recv)
 		*/
 
 		/*
-		** 11.XXXXX --> -0.XXXXX（通过multiRes补码
-		** 转换，因为11恰好可用-0，都是两位，直接替换）
+		** 11.XXXXX --> -0.XXXXX (convert the multiRes
+		** two's complement; 11 can represent -0, so replace it directly)
 		*/
 		*origin++ = '-';
 		*origin++ = '0';
 
-		/* 按位取反 */
+		/* Invert every bit */
 		while (*origin != NULL)
 		{
 			if (*origin == '1')
@@ -347,7 +347,7 @@ void calOri(char* origin, char* recv)
 			++origin;
 		}
 
-		/* 加一操作 */
+		/* Add one */
 		int len = length(result);
 		char rhs[20] = { 0 };
 		rhs[0] = '0';
@@ -363,7 +363,7 @@ void calOri(char* origin, char* recv)
 		return;
 	}
 
-	/* 补码符号位为正，即原码和补码相同 */
+	/* Positive sign bit: both representations are the same */
 	//copy(recv, origin);
 	if (!isMinus) {
 		int len = length(origin);
@@ -377,16 +377,16 @@ void calOri(char* origin, char* recv)
 	}
 }
 
-/* booth算法核心实现 */
+/* Core Booth algorithm */
 void Calculate()
 {
 	int i = 0;
 	char index[20] = { 0 };
 
-	/* 拿到末尾添0的乘数副本 */
+	/* Copy the multiplier with its trailing 0 */
 	copy(index, multiNum);
 
-	/* 计算小数部分起始位置 */
+	/* Find the fractional start */
 	int num = 0;
 	while (index[i] != '.')
 	{
@@ -394,7 +394,7 @@ void Calculate()
 		++i;
 	}
 
-	/* 去掉index的小数点，便于之后进行移位分割 */
+	/* Remove the decimal point for shift-based slicing */
 	char res[20] = { 0 };
 	int len = length(index);
 	for (i = num; i < len - 1; ++i)
@@ -406,48 +406,48 @@ void Calculate()
 
 	i = length(index) - 1;
 
-	/* 首次计算标志，因为首次计算是与部分积初值的计算 */
+	/* First-pass flag: the first pass uses the initial partial product */
 	int first = 1;
 
-	/* 存储部分积 */
+	/* Partial product */
 	char multiRes[20] = { 0 };
 
 	while (i - 1 >= 0)
 	{
-		/* 移位分割，从低位向高位分割，分割首末位置每次同时向高位移动一位 */
+		/* Slice from low to high; the two-bit window moves one bit each pass */
 		intercept(index, res, i - 1, i);
 
-		/* 首次是与初值的运算 */
+		/* The first pass operates on the initial value */
 		if (first)
 		{
 			first = 0;
 			if (compare(res, "00") == 0)
 			{
-				/* 00 --> 初值右移一位 */
+				/* 00: shift the initial value right */
 				mRight(multiSrc);
 			}
 			else if (compare(res, "01") == 0)
 			{
-				/* 01 --> 初值加[x]补，并右移一位 */
+				/* 01: add [x] two's complement, then shift right */
 				Add(multiSrc, xCom, multiRes);
 				mRight(multiRes);
 			}
 			else if (compare(res, "10") == 0)
 			{
-				/* 10 --> 初值加[-x]补，并右移一位 */
+				/* 10: add [-x] two's complement, then shift right */
 				Add(multiSrc, mxCom, multiRes);
 				mRight(multiRes);
 			}
 			else if (compare(res, "11") == 0)
 			{
-				/* 初值右移一位 */
+				/* Shift the initial value right */
 				mRight(multiSrc);
 			}
 		}
-		/* 非首次都是与部分积的运算 */
+		/* Later passes operate on the partial product */
 		else
 		{
-			/* 00 --> 部分积右移一位 */
+			/* 00: shift the partial product right */
 			if (compare(res, "00") == 0)
 			{
 				if (i - 1 > 0)
@@ -455,21 +455,21 @@ void Calculate()
 			}
 			else if (compare(res, "01") == 0)
 			{
-				/* 01 --> 部分积加[x]补，并右移一位 */
+				/* 01: add [x] two's complement, then shift right */
 				Add(multiRes, xCom, multiRes);
 				if (i - 1 >0)
 					mRight(multiRes);
 			}
 			else if (compare(res, "10") == 0)
 			{
-				/* 10 --> 部分积加[-x]补，并右移一位 */
+				/* 10: add [-x] two's complement, then shift right */
 				Add(multiRes, mxCom, multiRes);
 				if (i - 1 >0)
 					mRight(multiRes);
 			}
 			else if (compare(res, "11") == 0)
 			{
-				/* 部分积右移一位 */
+				/* Shift the partial product right */
 				if (i - 1 >0)
 					mRight(multiRes);
 			}
@@ -477,14 +477,14 @@ void Calculate()
 		--i;
 	}
 
-	/* 部分积运算结果 */
-	printf("部分积运算结果 : %s\n", multiRes);
+	/* Partial product result */
+	printf("Partial product result : %s\n", multiRes);
 
-	/* 拷贝运算结果，因为它会被下面计算补码时更改，但是计算原码时要用到它 */
+	/* Keep a copy: the two's complement step mutates the buffer, but the sign-magnitude step needs the original */
 	char Ori[20] = { 0 };
 	copy(Ori, multiRes);
 
-	/* 通过部分积得到补码 */
+	/* Build the two's complement result from the partial product */
 	if (1)
 	{
 		int mlen = length(multiRes);
@@ -495,9 +495,9 @@ void Calculate()
 		}
 		multiRes[i] = '\0';
 	}
-	printf("[X * Y]补 : %s\n", multiRes);
+	printf("[X * Y] two's complement : %s\n", multiRes);
 
-	/* 通过部分积得到原码 */
+	/* Build the sign-magnitude result */
 	char finalRes[20] = { 0 };
 
 	calOri(Ori, finalRes);
@@ -514,31 +514,31 @@ int main()
 		char inputx[20] = { 0 };
 		char inputy[20] = { 0 };
 		
-		printf("==================== 补码一位乘法 ====================\n");
-		printf("******         【使用说明】           ******\n");
-		printf("******  请输入正数或是负数：          ******\n");
-		printf("******  第一位为‘0’来表示输入正数;  ******\n");
-		printf("******  第一位为‘-’来表示输入负数。 ******\n");
-		printf("******  输入'w'或'W'来重新输入。      ******\n");
-		printf("******  输入'q'或'Q'来退出。          ******\n");
+		printf("==================== Two's Complement One-Bit Multiplication ====================\n");
+		printf("******           Instructions           ******\n");
+		printf("******  Enter a positive or negative number:  ******\n");
+		printf("******  Start with '0' for a positive number;  ******\n");
+		printf("******  Start with '-' for a negative number.  ******\n");
+		printf("******  Enter 'w' or 'W' to restart.  ******\n");
+		printf("******  Enter 'q' or 'Q' to quit.  ******\n");
 		printf("======================================================\n");
-		printf("请输入被乘数 X : ");
+		printf("Enter multiplicand X: ");
 		scanf("%s", inputx);
-		int flag = 0; //标志：退出还是重新写入。1：退出；2：重新写入
+		int flag = 0; // 1 = quit, 2 = restart
 		if (compare(inputx, "q") == 0 || compare(inputx, "Q") == 0) {
 			break;
-		}//输入q退出
+		} // quit
 		if (compare(inputx, "w") == 0 || compare(inputx, "W") == 0) {
 			flag = 2;
 			printf("\n\n");
 			continue;
-		}//输入w重新写入
+		} // restart
 		for (int i = 0; i < length(inputx); i++) {
-			if (inputx[0] == '0') {  //正数
+			if (inputx[0] == '0') {  // positive
 				if (inputx[1] == '.') {
 					while (inputx[i] != '0' && inputx[i] != '1' && i > 1) {
-						printf("[ERROR] 确保输入为正数，小数点后的数字是否正确？\n");
-						printf("请重新输入被乘数 X : ");
+						printf("[ERROR] Input must be positive; check the digits after the decimal point.\n");
+						printf("Enter multiplicand X again: ");
 						scanf("%s", inputx);
 						i = 0;
 						if (compare(inputx, "q") == 0 || compare(inputx, "Q") == 0) {
@@ -559,8 +559,8 @@ int main()
 					}
 				}
 				while (inputx[1] != '.') {
-					printf("[ERROR] 确保输入为正数，小数点的输入位置是否正确？\n");
-					printf("请重新输入被乘数 X : ");
+					printf("[ERROR] Input must be positive; check the decimal point position.\n");
+					printf("Enter multiplicand X again: ");
 					scanf("%s", inputx);
 					if (compare(inputx, "q") == 0 || compare(inputx, "Q") == 0) {
 						flag = 1;
@@ -579,12 +579,12 @@ int main()
 					continue;
 				}
 			}
-			else if (inputx[0] == '-') {  //负数
+			else if (inputx[0] == '-') {  // negative
 				if (inputx[1] == '0') {
 					if (inputx[2] == '.') {
 						while (inputx[i] != '0' && inputx[i] != '1' && i > 2) {
-							printf("[ERROR] 确保输入为负数，小数点后的数字是否正确？\n");
-							printf("请重新输入被乘数 X : ");
+							printf("[ERROR] Input must be negative; check the digits after the decimal point.\n");
+							printf("Enter multiplicand X again: ");
 							scanf("%s", inputx);
 							i = 0;
 							if (compare(inputx, "q") == 0 || compare(inputx, "Q") == 0) {
@@ -605,8 +605,8 @@ int main()
 						}
 					}
 					while (inputx[2] != '.') {
-						printf("[ERROR] 确保输入为负数，小数点的输入位置是否正确？\n");
-						printf("请重新输入被乘数 X : ");
+						printf("[ERROR] Input must be negative; check the decimal point position.\n");
+						printf("Enter multiplicand X again: ");
 						scanf("%s", inputx);
 						if (compare(inputx, "q") == 0 || compare(inputx, "Q") == 0) {
 							flag = 1;
@@ -626,8 +626,8 @@ int main()
 					}
 				}
 				while (inputx[1] != '0') {
-					printf("[ERROR] 确保输入为负数，要求输入负数的绝对值要<1。\n");
-					printf("请重新输入被乘数 X : ");
+					printf("[ERROR] Input must be negative with an absolute value < 1.\n");
+					printf("Enter multiplicand X again: ");
 					scanf("%s", inputx);
 					if (compare(inputx, "q") == 0 || compare(inputx, "Q") == 0) {
 						flag = 1;
@@ -646,10 +646,10 @@ int main()
 					continue;
 				}
 			}
-			else {  //其他
+			else {  // other input
 				while (inputx[0] != '-' && inputx[0] != '0') {
-					printf("[ERROR] 输入正数或负数，要求输入数的绝对值要<1。\n");
-					printf("请重新输入被乘数 X : ");
+					printf("[ERROR] Enter a positive or negative number with an absolute value < 1.\n");
+					printf("Enter multiplicand X again: ");
 					scanf("%s", inputx);
 					if (compare(inputx, "q") == 0 || compare(inputx, "Q") == 0) {
 						flag = 1;
@@ -670,7 +670,7 @@ int main()
 			continue;
 		}
 
-		printf("请输入乘数 Y : ");
+		printf("Enter multiplier Y: ");
 		scanf("%s", inputy);
 		if (compare(inputy, "q") == 0 || compare(inputy, "Q") == 0) {
 			break;
@@ -684,8 +684,8 @@ int main()
 			if (inputy[0] == '0') {
 				if (inputy[1] == '.') {
 					while (inputy[i] != '0' && inputy[i] != '1' && i > 1) {
-						printf("[ERROR] 确保输入为正数，小数点后的数字是否正确？\n");
-						printf("请重新输入乘数 Y : ");
+						printf("[ERROR] Input must be positive; check the digits after the decimal point.\n");
+						printf("Enter multiplier Y again: ");
 						scanf("%s", inputy);
 						i = 0;
 						if (compare(inputy, "q") == 0 || compare(inputy, "Q") == 0) {
@@ -706,8 +706,8 @@ int main()
 					}
 				}
 				while (inputy[1] != '.') {
-					printf("[ERROR] 确保输入为正数，小数点的输入位置是否正确？\n");
-					printf("请重新输入乘数 Y : ");
+					printf("[ERROR] Input must be positive; check the decimal point position.\n");
+					printf("Enter multiplier Y again: ");
 					scanf("%s", inputy);
 					if (compare(inputy, "q") == 0 || compare(inputy, "Q") == 0) {
 						flag = 1;
@@ -730,8 +730,8 @@ int main()
 				if (inputy[1] == '0') {
 					if (inputy[2] == '.') {
 						while (inputy[i] != '0' && inputy[i] != '1' && i > 2) {
-							printf("[ERROR] 确保输入为负数，小数点后的数字是否正确？\n");
-							printf("请重新输入乘数 Y : ");
+							printf("[ERROR] Input must be negative; check the digits after the decimal point.\n");
+							printf("Enter multiplier Y again: ");
 							scanf("%s", inputy);
 							i = 0;
 							if (compare(inputy, "q") == 0 || compare(inputy, "Q") == 0) {
@@ -752,8 +752,8 @@ int main()
 						}
 					}
 					while (inputy[2] != '.') {
-						printf("[ERROR] 确保输入为负数，小数点的输入位置是否正确？\n");
-						printf("请重新输入乘数 Y : ");
+						printf("[ERROR] Input must be negative; check the decimal point position.\n");
+						printf("Enter multiplier Y again: ");
 						scanf("%s", inputy);
 						if (compare(inputy, "q") == 0 || compare(inputy, "Q") == 0) {
 							flag = 1;
@@ -773,8 +773,8 @@ int main()
 					}
 				}
 				while (inputy[1] != '0') {
-					printf("[ERROR] 确保输入为负数，要求输入负数的绝对值要<1。\n");
-					printf("请重新输入乘数 Y : ");
+					printf("[ERROR] Input must be negative with an absolute value < 1.\n");
+					printf("Enter multiplier Y again: ");
 					scanf("%s", inputy);
 					if (compare(inputy, "q") == 0 || compare(inputy, "Q") == 0) {
 						flag = 1;
@@ -795,8 +795,8 @@ int main()
 			}
 			else {
 				while (inputy[0] != '-' && inputy[0] != '0') {
-					printf("[ERROR] 输入正数或负数，要求输入数的绝对值要<1。\n");
-					printf("请重新输入乘数 Y : ");
+					printf("[ERROR] Enter a positive or negative number with an absolute value < 1.\n");
+					printf("Enter multiplier Y again: ");
 					scanf("%s", inputy);
 				}
 				if (compare(inputy, "q") == 0 || compare(inputy, "Q") == 0) {
@@ -819,16 +819,16 @@ int main()
 
 		char origin[20] = { 0 };
 
-		// x补码
+		// two's complement of x
 		copy(origin, inputx);
 		calComplement(origin, xCom);
 		printf("-----------------------------------\n");
-		printf("[X]补 : %s\n", xCom);
+		printf("[X] two's complement : %s\n", xCom);
 
-		// -x补码
+		// two's complement of -x
 		copy(origin, inputx);
 		int lenx = length(origin);
-		/* 如果x本身就为负，那么直接将负号去掉即可得到-x */
+		/* If x is already negative, remove the minus sign to get -x */
 		if (inputx[0] == '-')
 		{
 			int i = 0;
@@ -838,7 +838,7 @@ int main()
 			}
 			origin[i] = '\0';
 		}
-		/* 如果x本身为正，那么添加负号得到-x */
+		/* If x is positive, prepend a minus sign to get -x */
 		else
 		{
 			for (int i = lenx - 1; i >= 0; --i)
@@ -848,14 +848,14 @@ int main()
 			origin[0] = '-';
 		}
 		calComplement(origin, mxCom);
-		printf("[-X]补 : %s\n", mxCom);
+		printf("[-X] two's complement : %s\n", mxCom);
 
-		// y补码
+		// two's complement of y
 		copy(origin, inputy);
 		calComplement(origin, yCom);
-		printf("[Y]补 : %s\n", yCom);
+		printf("[Y] two's complement : %s\n", yCom);
 
-		// 乘数y的末尾补0
+		// append a trailing 0 to multiplier y
 		copy(origin, yCom);
 		int leny = length(origin);
 		int k = 0;
@@ -866,10 +866,10 @@ int main()
 		origin[k] = '0';
 		origin[k + 1] = '\0';
 		copy(multiNum, origin);
-		printf("乘数Y的末尾补0 : %s\n", multiNum);
+		printf("Multiplier Y with trailing 0 : %s\n", multiNum);
 
 
-		// 计算部分积初值
+		// initial partial product
 		multiSrc[0] = '0';
 		multiSrc[1] = '0';
 		multiSrc[2] = '.';
@@ -880,9 +880,9 @@ int main()
 		{
 			multiSrc[j] = '0';
 		}
-		printf("部分积初值: %s\n\n", multiSrc);
+		printf("Initial partial product: %s\n\n", multiSrc);
 
-		/* Booth算法 */
+		/* Booth algorithm */
 		Calculate();
 	}
 	system("pause");

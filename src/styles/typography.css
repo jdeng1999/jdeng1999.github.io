@@ -4,6 +4,9 @@
   /* ===== Override default Tailwind Typography styles ===== */
   .app-prose {
     @apply prose;
+    font-family: var(--font-prose);
+    font-size: 1.0625rem;
+    line-height: 1.82;
 
     h1,
     h2,
@@ -11,11 +14,39 @@
     h4,
     th {
       @apply mb-3 text-foreground;
+      font-family: var(--font-display);
+    }
+
+    h1 {
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+
+    h2 {
+      font-weight: 600;
+      letter-spacing: -0.018em;
     }
 
     h3 {
       @apply text-foreground;
-      letter-spacing: -0.01em;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+    }
+
+    p,
+    li {
+      line-height: 1.85;
+    }
+
+    figcaption {
+      font-family: var(--font-ui);
+      font-size: 0.84rem;
+      letter-spacing: 0.01em;
+    }
+
+    table {
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
     }
 
     p,
