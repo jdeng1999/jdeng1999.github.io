@@ -683,6 +683,12 @@ const accents = [
     justify-content: center;
   }
 
+  /* The language control is intentionally static: no hover/roll animation. */
+  .mobile-lang-btn,
+  .mobile-lang-btn * {
+    transition: none !important;
+  }
+
   .mobile-lang-code {
     font-family: var(--font-firacode, monospace);
     font-size: 0.66rem;

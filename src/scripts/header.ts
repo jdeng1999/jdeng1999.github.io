@@ -369,13 +369,10 @@ function setupMorePopover() {
   });
 }
 
-function setupLanguageRoll() {
+function setupLanguageToggle() {
   if (languageCleanup) languageCleanup.abort();
   languageCleanup = new AbortController();
   const { signal } = languageCleanup;
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
 
   const links = Array.from(
     document.querySelectorAll<HTMLAnchorElement>("a[data-lang-toggle]")
@@ -383,38 +380,6 @@ function setupLanguageRoll() {
   if (!links.length) return;
 
   let switching = false;
-  let resetTimer = 0;
-
-  const clearRoll = () => {
-    document.querySelectorAll<HTMLElement>("[data-lang-roll]").forEach(item => {
-      const targetCurrent = item.dataset.langNextCurrent;
-      const targetNext = item.dataset.langNextNext;
-      const current = item.querySelector<HTMLElement>("[data-lang-current]");
-      const upcoming = item.querySelector<HTMLElement>(".lang-roll-item--next");
-
-      if (targetCurrent !== undefined || targetNext !== undefined) {
-        if (current && targetCurrent !== undefined) {
-          current.textContent = targetCurrent;
-        }
-        if (upcoming && targetNext !== undefined) {
-          upcoming.textContent = targetNext;
-        }
-        const items = item.querySelectorAll<HTMLElement>(".lang-roll-item");
-        items.forEach(el => (el.style.transition = "none"));
-        item.classList.remove("is-switching");
-        void item.offsetHeight;
-        items.forEach(el => (el.style.transition = ""));
-      } else {
-        item.classList.remove("is-switching");
-      }
-
-      delete item.dataset.switchStart;
-      delete item.dataset.langNextCurrent;
-      delete item.dataset.langNextNext;
-      delete item.dataset.langRollActive;
-    });
-    delete document.documentElement.dataset.langRollRequest;
-  };
 
   links.forEach(link => {
     const href = link.href;
@@ -441,15 +406,7 @@ function setupLanguageRoll() {
           return;
         }
 
-        // Keep a rapid second tap from starting another language navigation.
-        // The roll can outlive the route swap now that the header persists,
-        // so the class itself is part of the guard.
-        if (
-          switching ||
-          document.querySelector(
-            "[data-lang-roll].is-switching, [data-lang-roll][data-lang-roll-active]"
-          )
-        ) {
+        if (switching) {
           event.preventDefault();
           return;
         }
@@ -463,28 +420,20 @@ function setupLanguageRoll() {
           }
         }
 
-        event.preventDefault();
-
-        // The header persists across the route swap, so the CN/EN roll starts
-        // on the incoming document (after the swap) instead of racing it.
-        if (!reduceMotion) {
-          document.documentElement.dataset.langRollRequest = "1";
+        try {
+          const target = link.dataset.langToggle;
+          if (target) localStorage.setItem("preferred-lang", target);
+        } catch {
+          /* storage can be unavailable */
         }
 
-        // Start the route change immediately; the chip roll is feedback while
-        // the prefetched document is prepared, not a gate in front of it.
-        void navigate(href).catch(() => {
-          switching = false;
-          window.clearTimeout(resetTimer);
-          clearRoll();
-        });
+        event.preventDefault();
 
-        // If the navigation is interrupted (offline, aborted), release the
-        // guard so the toggle keeps working.
-        resetTimer = window.setTimeout(() => {
+        // No roll delay: start the route change immediately and release the
+        // guard as soon as the navigation settles so rapid switches work.
+        void navigate(href).finally(() => {
           switching = false;
-          clearRoll();
-        }, 2500);
+        });
       },
       { signal }
     );
@@ -520,7 +469,7 @@ function setupLanguageRoll() {
 export function initHeader() {
   setupMobileNav();
   setupMorePopover();
-  setupLanguageRoll();
+  setupLanguageToggle();
   setupAppearance();
   setupSoundFx();
 }

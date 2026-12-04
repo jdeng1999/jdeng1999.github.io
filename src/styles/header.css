@@ -282,15 +282,10 @@
   text-decoration: none;
   cursor: pointer;
   line-height: 1;
-  transition: color 0.2s ease;
   user-select: none;
 }
 
-.nav-lang-chip-icon {
-  transition: color 0.2s ease;
-}
-
-/* ─── Language code roll (CN / EN) ─── */
+/* The language code keeps the wider CN/EN footprint without animating. */
 .lang-roll {
   position: relative;
   display: inline-grid;
@@ -305,30 +300,10 @@
 .lang-roll-item {
   grid-area: 1 / 1;
   display: block;
-  transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-/*
- * Both codes share one grid cell, so the chip is always as wide as the wider
- * code. CN and EN have slightly different widths; without this the chip would
- * resize when the roll finishes and nudge the theme icon beside it.
- */
 .lang-roll-item--next {
-  transform: translateY(110%);
-}
-
-.lang-roll.is-switching [data-lang-current] {
-  transform: translateY(-110%);
-}
-
-.lang-roll.is-switching .lang-roll-item--next {
-  transform: translateY(0);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lang-roll-item {
-    transition: none;
-  }
+  visibility: hidden;
 }
 
 .nav-lang-chip-label {
