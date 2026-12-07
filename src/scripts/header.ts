@@ -11,6 +11,7 @@ import {
 let mobileNavCleanup: AbortController | null = null;
 let moreCleanup: AbortController | null = null;
 let languageCleanup: AbortController | null = null;
+let scrollStateCleanup: AbortController | null = null;
 
 const MENU_LANGUAGE_KEY = "mobile-menu-open-after-language";
 
@@ -466,7 +467,45 @@ function setupLanguageToggle() {
   }
 }
 
+function setupScrollState() {
+  if (scrollStateCleanup) scrollStateCleanup.abort();
+  scrollStateCleanup = new AbortController();
+  const { signal } = scrollStateCleanup;
+
+  const header = document.getElementById("main-header");
+  if (!header) return;
+
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    header.classList.toggle("is-scrolled", window.scrollY > 8);
+  };
+  const scheduleUpdate = () => {
+    if (frame) return;
+    frame = window.requestAnimationFrame(update);
+  };
+
+  window.addEventListener("scroll", scheduleUpdate, {
+    passive: true,
+    signal,
+  });
+  window.addEventListener("resize", scheduleUpdate, {
+    passive: true,
+    signal,
+  });
+  signal.addEventListener(
+    "abort",
+    () => {
+      if (frame) window.cancelAnimationFrame(frame);
+    },
+    { once: true }
+  );
+
+  update();
+}
+
 export function initHeader() {
+  setupScrollState();
   setupMobileNav();
   setupMorePopover();
   setupLanguageToggle();
