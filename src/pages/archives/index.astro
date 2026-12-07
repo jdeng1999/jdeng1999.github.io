@@ -5,12 +5,14 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
 import AuroraHero from "@/components/AuroraHero.astro";
+import ZodiacIcon from "@/components/ZodiacIcon.astro";
 import IconGallery from "@/assets/icons/IconGallery.svg";
 import { getEntryPath } from "@/utils/contentEntry";
 import { slugifyStr } from "@/utils/slugify";
 import getPostsByGroupCondition from "@/utils/getPostsByGroupCondition";
 import getSortedPosts from "@/utils/getSortedPosts";
 import { getLocalizedTitle } from "@/utils/localizedTitle";
+import { getZodiacForYear } from "@/utils/zodiac";
 import { SITE } from "@/config";
 
 if (!SITE.showArchives) {
@@ -82,6 +84,11 @@ let postIndex = 0;
     <!-- Timeline -->
     <div class="timeline">
       {yearGroups.map(([year, yearPosts]) => {
+        const zodiac = getZodiacForYear(Number(year));
+        const zodiacLabel =
+          locale === "zh"
+            ? `生肖：${zodiac.zh}`
+            : `Chinese zodiac: ${zodiac.en}`;
         const monthGroups = Object.entries(
           getPostsByGroupCondition(
             yearPosts,
@@ -96,6 +103,15 @@ let postIndex = 0;
               <div class="year-aurora" data-card-aurora />
               <span class="year-label">{year}</span>
               <span class="year-count">{yearPosts.length}</span>
+              <span
+                class="year-zodiac"
+                role="img"
+                aria-label={zodiacLabel}
+                title={zodiacLabel}
+                data-zodiac={zodiac.key}
+              >
+                <ZodiacIcon animal={zodiac.key} class="year-zodiac-icon" />
+              </span>
             </div>
 
             {monthGroups.map(([month, monthPosts]) => (
@@ -259,8 +275,10 @@ let postIndex = 0;
 
   .year-marker {
     position: relative;
-    display: inline-flex;
+    display: flex;
+    width: calc(100% + 1.5rem);
     align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
     padding: 0.6rem 1.25rem;
     margin-left: -1.5rem;
@@ -317,6 +335,24 @@ let postIndex = 0;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+
+  .year-zodiac {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--color-foreground);
+  }
+
+  .year-zodiac :global(.year-zodiac-icon) {
+    display: block;
+    width: 1.05em;
+    height: 1em;
+    fill: currentColor;
   }
 
   .year-count {
@@ -553,7 +589,16 @@ let postIndex = 0;
       padding-left: 1.25rem;
     }
     .year-marker {
+      width: calc(100% + 1.25rem);
       margin-left: -1.25rem;
+      gap: 0.4rem;
+      padding-inline: 1rem;
+    }
+    .year-label {
+      font-size: 1.35rem;
+    }
+    .year-zodiac {
+      font-size: 1.35rem;
     }
     .post-dot {
       left: -1.75rem;

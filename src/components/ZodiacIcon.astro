@@ -1,0 +1,39 @@
+---
+import type { ZodiacAnimal } from "@/utils/zodiac";
+import dog from "@/assets/icons/zodiac/dog.svg";
+import dragon from "@/assets/icons/zodiac/dragon.svg";
+import goat from "@/assets/icons/zodiac/goat.svg";
+import horse from "@/assets/icons/zodiac/horse.svg";
+import monkey from "@/assets/icons/zodiac/monkey.svg";
+import ox from "@/assets/icons/zodiac/ox.svg";
+import pig from "@/assets/icons/zodiac/pig.svg";
+import rabbit from "@/assets/icons/zodiac/rabbit.svg";
+import rat from "@/assets/icons/zodiac/rat.svg";
+import rooster from "@/assets/icons/zodiac/rooster.svg";
+import snake from "@/assets/icons/zodiac/snake.svg";
+import tiger from "@/assets/icons/zodiac/tiger.svg";
+
+type Props = {
+  animal: ZodiacAnimal;
+  class?: string;
+};
+
+const { animal, class: className } = Astro.props;
+const icons: Record<ZodiacAnimal, typeof rat> = {
+  rat,
+  ox,
+  tiger,
+  rabbit,
+  dragon,
+  snake,
+  horse,
+  goat,
+  monkey,
+  rooster,
+  dog,
+  pig,
+};
+const Icon = icons[animal];
+---
+
+<Icon class={className} aria-hidden="true" focusable="false" />
