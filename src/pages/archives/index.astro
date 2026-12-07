@@ -4,7 +4,6 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
-import AuroraHero from "@/components/AuroraHero.astro";
 import ZodiacIcon from "@/components/ZodiacIcon.astro";
 import IconGallery from "@/assets/icons/IconGallery.svg";
 import { getEntryPath } from "@/utils/contentEntry";
@@ -54,139 +53,146 @@ let postIndex = 0;
 <Layout title={`${t("archives.title")} | ${SITE.title}`}>
   <Header />
   <Breadcrumb />
-  <main id="main-content" class="app-layout pb-12">
-    <!-- Hero -->
-    <AuroraHero
-      title={t("archives.title")}
-      description={t("archives.desc")}
-      class="mb-10"
-    >
-      <div class="mt-4 flex flex-wrap items-center gap-2">
-        <span class="hero-badge hero-badge--quiet">
-          {totalPosts} {t("archives.posts")}
-        </span>
-        <span class="hero-badge hero-badge--quiet">
-          {yearGroups.length}
-          {yearGroups.length === 1 ? t("archives.year") : t("archives.years")}
-        </span>
+  <main id="main-content" class="pb-12">
+    <!-- Archive hero -->
+    <section class="archive-hero" aria-labelledby="archive-hero-title">
+      <div class="archive-hero-inner">
+        <h1 id="archive-hero-title" class="archive-hero-title">
+          {t("archives.title")}
+        </h1>
+        <p class="archive-hero-desc">{t("archives.desc")}</p>
+        <div class="archive-hero-meta">
+          <span>
+            {totalPosts} {t("archives.posts")}
+          </span>
+          <span class="archive-hero-meta-dot" aria-hidden="true">
+            ·
+          </span>
+          <span>
+            {yearGroups.length}
+            {yearGroups.length === 1 ? t("archives.year") : t("archives.years")}
+          </span>
+        </div>
       </div>
-    </AuroraHero>
+    </section>
 
-    <!-- Timeline -->
-    <div class="timeline">
-      {yearGroups.map(([year, yearPosts]) => {
-        const zodiac = getZodiacForYear(Number(year));
-        const zodiacLabel =
-          locale === "zh"
-            ? `生肖：${zodiac.zh}`
-            : `Chinese zodiac: ${zodiac.en}`;
-        const monthGroups = Object.entries(
-          getPostsByGroupCondition(
-            yearPosts,
-            post => post.data.pubDatetime.getMonth() + 1
-          )
-        ).sort(([a], [b]) => Number(b) - Number(a));
+    <div class="app-layout">
+      <!-- Timeline -->
+      <div class="timeline">
+        {yearGroups.map(([year, yearPosts]) => {
+          const zodiac = getZodiacForYear(Number(year));
+          const zodiacLabel =
+            locale === "zh"
+              ? `生肖：${zodiac.zh}`
+              : `Chinese zodiac: ${zodiac.en}`;
+          const monthGroups = Object.entries(
+            getPostsByGroupCondition(
+              yearPosts,
+              post => post.data.pubDatetime.getMonth() + 1
+            )
+          ).sort(([a], [b]) => Number(b) - Number(a));
 
-        return (
-          <details class="year-section" data-archive-year={year}>
-            {/* Year row */}
-            <summary class="year-marker">
-              <span class="year-heading">
-                <span class="year-label">{year}</span>
-                <span class="year-count">{yearPosts.length}</span>
-              </span>
-              <span
-                class="year-zodiac"
-                role="img"
-                aria-label={zodiacLabel}
-                data-zodiac={zodiac.key}
-              >
-                <ZodiacIcon animal={zodiac.key} class="year-zodiac-icon" />
-              </span>
-            </summary>
+          return (
+            <details class="year-section" data-archive-year={year}>
+              {/* Year row */}
+              <summary class="year-marker">
+                <span class="year-heading">
+                  <span class="year-label">{year}</span>
+                  <span class="year-count">{yearPosts.length}</span>
+                </span>
+                <span
+                  class="year-zodiac"
+                  role="img"
+                  aria-label={zodiacLabel}
+                  data-zodiac={zodiac.key}
+                >
+                  <ZodiacIcon animal={zodiac.key} class="year-zodiac-icon" />
+                </span>
+              </summary>
 
-            {monthGroups.map(([month, monthPosts]) => (
-              <details class="month-section" data-archive-month={month}>
-                <summary class="month-header">
-                  <span class="month-heading">
-                    <span class="month-name">
-                      {getMonthName(Number(month))}
+              {monthGroups.map(([month, monthPosts]) => (
+                <details class="month-section" data-archive-month={month}>
+                  <summary class="month-header">
+                    <span class="month-heading">
+                      <span class="month-name">
+                        {getMonthName(Number(month))}
+                      </span>
+                      <span class="month-count">{monthPosts.length}</span>
                     </span>
-                    <span class="month-count">{monthPosts.length}</span>
-                  </span>
-                </summary>
+                  </summary>
 
-                <div class="posts-list">
-                  {monthPosts
-                    .sort(
-                      (a, b) =>
-                        new Date(b.data.pubDatetime).getTime() -
-                        new Date(a.data.pubDatetime).getTime()
-                    )
-                    .map(post => {
-                      const day = new Date(post.data.pubDatetime).getDate();
-                      const isLazy = postIndex >= 6;
-                      postIndex++;
-                      return (
-                        <a
-                          href={prefix + getEntryPath(post)}
-                          class="post-card group"
-                          data-archive-card
-                          style={
-                            isLazy
-                              ? {
-                                  contentVisibility: "auto",
-                                  containIntrinsicSize: "auto 110px",
-                                }
-                              : undefined
-                          }
-                        >
-                          <div class="post-aurora" data-card-aurora />
-                          <div class="post-border-glow" data-card-border />
-                          <div class="post-dot" />
-                          <div class="post-inner">
-                            <div class="post-day">
-                              {String(day).padStart(2, "0")}
+                  <div class="posts-list">
+                    {monthPosts
+                      .sort(
+                        (a, b) =>
+                          new Date(b.data.pubDatetime).getTime() -
+                          new Date(a.data.pubDatetime).getTime()
+                      )
+                      .map(post => {
+                        const day = new Date(post.data.pubDatetime).getDate();
+                        const isLazy = postIndex >= 6;
+                        postIndex++;
+                        return (
+                          <a
+                            href={prefix + getEntryPath(post)}
+                            class="post-card group"
+                            data-archive-card
+                            style={
+                              isLazy
+                                ? {
+                                    contentVisibility: "auto",
+                                    containIntrinsicSize: "auto 110px",
+                                  }
+                                : undefined
+                            }
+                          >
+                            <div class="post-aurora" data-card-aurora />
+                            <div class="post-border-glow" data-card-border />
+                            <div class="post-dot" />
+                            <div class="post-inner">
+                              <div class="post-day">
+                                {String(day).padStart(2, "0")}
+                              </div>
+                              <div class="post-info">
+                                <span
+                                  class="post-title flex items-center gap-2"
+                                  style={{
+                                    viewTransitionName: slugifyStr(
+                                      getLocalizedTitle(
+                                        post.id,
+                                        post.data.title,
+                                        locale
+                                      ).replaceAll(".", "-")
+                                    ),
+                                  }}
+                                >
+                                  {post.collection === "galleries" && (
+                                    <span
+                                      title="Gallery"
+                                      class="inline-flex items-center justify-center rounded-md p-0.5 text-accent/80 opacity-70"
+                                    >
+                                      <IconGallery class="size-3.5" />
+                                    </span>
+                                  )}
+                                  {getLocalizedTitle(
+                                    post.id,
+                                    post.data.title,
+                                    locale
+                                  )}
+                                </span>
+                                <p class="post-desc">{post.data.description}</p>
+                              </div>
                             </div>
-                            <div class="post-info">
-                              <span
-                                class="post-title flex items-center gap-2"
-                                style={{
-                                  viewTransitionName: slugifyStr(
-                                    getLocalizedTitle(
-                                      post.id,
-                                      post.data.title,
-                                      locale
-                                    ).replaceAll(".", "-")
-                                  ),
-                                }}
-                              >
-                                {post.collection === "galleries" && (
-                                  <span
-                                    title="Gallery"
-                                    class="inline-flex items-center justify-center rounded-md p-0.5 text-accent/80 opacity-70"
-                                  >
-                                    <IconGallery class="size-3.5" />
-                                  </span>
-                                )}
-                                {getLocalizedTitle(
-                                  post.id,
-                                  post.data.title,
-                                  locale
-                                )}
-                              </span>
-                              <p class="post-desc">{post.data.description}</p>
-                            </div>
-                          </div>
-                        </a>
-                      );
-                    })}
-                </div>
-              </details>
-            ))}
-          </details>
-        );
-      })}
+                          </a>
+                        );
+                      })}
+                  </div>
+                </details>
+              ))}
+            </details>
+          );
+        })}
+      </div>
     </div>
   </main>
   <Footer />
@@ -313,6 +319,104 @@ let postIndex = 0;
 </script>
 
 <style>
+  /* ===== Archive hero ===== */
+  .archive-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    min-height: 15.625rem;
+    padding: 5.9375rem 1rem 0.75rem;
+    margin-bottom: 1rem;
+    background: #808080 url("/images/archive-bg.jpg") center center / cover
+      no-repeat;
+    color: #fff;
+  }
+
+  .archive-hero::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 52% 46% at 50% 40%,
+      rgba(4, 7, 12, 0.48),
+      rgba(4, 7, 12, 0.2) 55%,
+      transparent 78%
+    );
+  }
+
+  .archive-hero-inner {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 46.875rem);
+    text-align: center;
+  }
+
+  .archive-hero-title {
+    margin: 0;
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 3.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.45),
+      0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .archive-hero-desc {
+    margin: 0.5rem 0 0;
+    color: rgba(255, 255, 255, 0.96);
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 1.5;
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  .archive-hero-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  .archive-hero-meta-dot {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  @media (min-width: 768px) {
+    .archive-hero {
+      min-height: 26.125rem;
+      padding: 9.375rem 1.5rem 3rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .archive-hero-title {
+      font-size: 5rem;
+    }
+
+    .archive-hero-desc {
+      font-size: 1.125rem;
+      margin-top: 0.625rem;
+      line-height: 1.65;
+    }
+
+    .archive-hero-meta {
+      margin-top: 1rem;
+    }
+  }
+
   /* ===== Timeline ===== */
   .timeline {
     position: relative;
