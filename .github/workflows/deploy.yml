@@ -1,9 +1,10 @@
-
 name: Deploy to GitHub Pages
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -37,6 +38,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
+        env:
+          GITHUB_CONTRIB_TOKEN: ${{ github.token }}
         run: pnpm build
 
       - name: Upload artifact

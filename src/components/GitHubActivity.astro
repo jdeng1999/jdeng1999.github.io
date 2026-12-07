@@ -1,0 +1,606 @@
+---
+import activityConfig from "@/data/github-activity.config.json";
+import contributionData from "@/data/github-contributions.json";
+
+type Props = {
+  class?: string;
+};
+
+type ContributionDay = {
+  date: string;
+  count: number;
+  level: number;
+  weekday: number;
+};
+
+type ContributionWeek = {
+  first_day: string;
+  days: ContributionDay[];
+};
+
+type ContributionData = {
+  generated_at: string;
+  username: string;
+  total_contributions: number;
+  status: "ok" | "stale" | "fallback";
+  reason: string;
+  range: {
+    weeks: number;
+    from: string;
+    to: string;
+  };
+  weeks: ContributionWeek[];
+};
+
+const { class: className = "" } = Astro.props;
+const locale = Astro.currentLocale || "en";
+const username = contributionData.username || activityConfig.username;
+const data = contributionData as ContributionData;
+const hasData =
+  (data.status === "ok" || data.status === "stale") &&
+  Array.isArray(data.weeks) &&
+  data.weeks.length > 0;
+
+const copy =
+  locale === "zh"
+    ? {
+        summary: "过去一年有 {count} 次贡献。",
+        summaryMobile: "过去半年有 {count} 次贡献。",
+        summaryEmpty: "过去一年暂无公开贡献。",
+        summaryMobileEmpty: "过去半年暂无公开贡献。",
+        summaryFallback: "GitHub 贡献数据暂不可用。",
+        tooltipEmpty: "{date} · 无贡献",
+        tooltipSingle: "{date} · 1 次贡献",
+        tooltipMultiple: "{date} · {count} 次贡献",
+        legendLow: "少",
+        legendHigh: "多",
+        ariaLabel: "GitHub 贡献记录",
+        loading: "正在加载 GitHub 动态…",
+        stale: "当前显示 {date} 的最后成功快照。",
+        unavailable: "实时贡献数据暂不可用。",
+        viewProfile: "在 GitHub 查看 ↗",
+      }
+    : {
+        summary: "{count} contributions in the past year.",
+        summaryMobile: "{count} contributions in the past six months.",
+        summaryEmpty: "No public contributions in the past year.",
+        summaryMobileEmpty: "No public contributions in the past six months.",
+        summaryFallback: "GitHub contribution data is temporarily unavailable.",
+        tooltipEmpty: "{date} · No contributions",
+        tooltipSingle: "{date} · 1 contribution",
+        tooltipMultiple: "{date} · {count} contributions",
+        legendLow: "Less",
+        legendHigh: "More",
+        ariaLabel: "GitHub contribution activity",
+        loading: "Loading GitHub activity…",
+        stale: "Showing the last successful snapshot from {date}.",
+        unavailable: "Live contribution data is temporarily unavailable.",
+        viewProfile: "View GitHub profile ↗",
+      };
+
+const staleDate = data.generated_at
+  ? new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(data.generated_at))
+  : "";
+---
+
+<section
+  class:list={["github-activity", className]}
+  data-github-activity
+  data-weeks={activityConfig.desktopWeeks}
+  data-mobile-weeks={activityConfig.mobileWeeks}
+  data-summary={copy.summary}
+  data-summary-mobile={copy.summaryMobile}
+  data-summary-empty={copy.summaryEmpty}
+  data-summary-mobile-empty={copy.summaryMobileEmpty}
+  data-summary-fallback={copy.summaryFallback}
+  data-tooltip-empty={copy.tooltipEmpty}
+  data-tooltip-single={copy.tooltipSingle}
+  data-tooltip-multiple={copy.tooltipMultiple}
+  data-aria-label={copy.ariaLabel}
+>
+  <div class="github-activity-header">
+    <span class="github-activity-kicker">GITHUB ACTIVITY</span>
+  </div>
+
+  {hasData ? (
+    <>
+      <div class="github-activity-meta">
+        <p class="github-activity-summary">{copy.loading}</p>
+        <div class="github-activity-legend" aria-hidden="true">
+          <span>{copy.legendLow}</span>
+          <span class="github-activity-legend-cell level-0" />
+          <span class="github-activity-legend-cell level-1" />
+          <span class="github-activity-legend-cell level-2" />
+          <span class="github-activity-legend-cell level-3" />
+          <span class="github-activity-legend-cell level-4" />
+          <span>{copy.legendHigh}</span>
+        </div>
+      </div>
+
+      <div class="github-activity-board" tabindex="0">
+        <div class="github-activity-canvas">
+          <div class="github-activity-months" aria-hidden="true" />
+          <div class="github-activity-grid-shell">
+            <div class="github-activity-weekdays" aria-hidden="true" />
+            <div
+              class="github-activity-grid"
+              role="img"
+              aria-label={copy.ariaLabel}
+            />
+          </div>
+        </div>
+      </div>
+
+      <script
+        type="application/json"
+        class="github-activity-data"
+        set:html={JSON.stringify(data).replaceAll("<", "\\u003c")}
+      />
+      {data.status === "stale" && (
+        <p class="github-activity-note">
+          {copy.stale.replace("{date}", staleDate)}
+        </p>
+      )}
+    </>
+  ) : (
+    <p class="github-activity-unavailable">
+      {copy.unavailable}{" "}
+      <a
+        href={`https://github.com/${username}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {copy.viewProfile}
+      </a>
+    </p>
+  )}
+</section>
+
+<script>
+  let activityCleanup: (() => void) | null = null;
+
+  function initGitHubActivity() {
+    activityCleanup?.();
+
+    const root = document.querySelector<HTMLElement>("[data-github-activity]");
+    if (!root) return;
+
+    const dataNode = root.querySelector<HTMLScriptElement>(
+      ".github-activity-data"
+    );
+    const grid = root.querySelector<HTMLElement>(".github-activity-grid");
+    const weekdays = root.querySelector<HTMLElement>(
+      ".github-activity-weekdays"
+    );
+    const months = root.querySelector<HTMLElement>(".github-activity-months");
+    const summary = root.querySelector<HTMLElement>(".github-activity-summary");
+    if (!dataNode || !grid || !weekdays || !months || !summary) return;
+
+    type Day = {
+      date: string;
+      count?: number;
+      contributionCount?: number;
+      level?: number;
+      contributionLevel?: string;
+    };
+    type Week = {
+      first_day?: string;
+      firstDay?: string;
+      days?: Day[];
+      contributionDays?: Day[];
+    };
+    type Payload = {
+      status?: string;
+      weeks?: Week[];
+      range?: { weeks?: number };
+    };
+
+    let payload: Payload;
+    try {
+      payload = JSON.parse(dataNode.textContent || "{}") as Payload;
+    } catch {
+      summary.textContent = root.dataset.summaryFallback ?? "";
+      return;
+    }
+
+    const desktopWeeks = Number(
+      payload.range?.weeks || root.dataset.weeks || 52
+    );
+    const mobileWeeks = Number(root.dataset.mobileWeeks || 26);
+    const mobileQuery = window.matchMedia("(max-width: 768px)");
+    const levelMap: Record<string, number> = {
+      NONE: 0,
+      FIRST_QUARTILE: 1,
+      SECOND_QUARTILE: 2,
+      THIRD_QUARTILE: 3,
+      FOURTH_QUARTILE: 4,
+    };
+
+    const dateLocale = document.documentElement.lang || "en";
+    const dayFormatter = new Intl.DateTimeFormat(dateLocale, {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+    const monthFormatter = new Intl.DateTimeFormat(dateLocale, {
+      month: "short",
+      timeZone: "UTC",
+    });
+    const weekdayFormatter = new Intl.DateTimeFormat(dateLocale, {
+      weekday: "short",
+      timeZone: "UTC",
+    });
+
+    let renderedWeekCount: number | null = null;
+
+    const render = () => {
+      const weekCount = mobileQuery.matches ? mobileWeeks : desktopWeeks;
+      if (renderedWeekCount === weekCount && grid.childElementCount > 0) return;
+      renderedWeekCount = weekCount;
+
+      root.style.setProperty("--github-activity-weeks", String(weekCount));
+      months.replaceChildren();
+      weekdays.replaceChildren();
+      grid.replaceChildren();
+
+      const weeks = Array.isArray(payload.weeks)
+        ? payload.weeks.slice(-weekCount)
+        : [];
+
+      const weekdaySeeds = Array.from(
+        { length: 7 },
+        (_, index) => new Date(Date.UTC(2024, 0, 7 + index))
+      );
+      weekdaySeeds.forEach((date, index) => {
+        const label = document.createElement("span");
+        label.textContent =
+          index % 2 === 1 ? weekdayFormatter.format(date) : "";
+        weekdays.appendChild(label);
+      });
+
+      let previousMonth = "";
+      let visibleContributions = 0;
+
+      weeks.forEach((week, weekIndex) => {
+        const days = week.days ?? week.contributionDays ?? [];
+        const firstDate = new Date(
+          week.first_day ?? week.firstDay ?? days[0]?.date ?? ""
+        );
+        const monthLabel = document.createElement("span");
+        const currentMonth = `${firstDate.getUTCFullYear()}-${firstDate.getUTCMonth()}`;
+        if (weekIndex === 0 || currentMonth !== previousMonth) {
+          monthLabel.textContent = monthFormatter.format(firstDate);
+          previousMonth = currentMonth;
+        }
+        months.appendChild(monthLabel);
+
+        days.forEach((day, dayIndex) => {
+          const cell = document.createElement("span");
+          const count = Number(day.count ?? day.contributionCount ?? 0);
+          const rawLevel =
+            typeof day.level === "number"
+              ? day.level
+              : (levelMap[day.contributionLevel ?? "NONE"] ?? 0);
+          const level = Number.isFinite(rawLevel) ? rawLevel : 0;
+          const date = new Date(day.date);
+          const dateLabel = dayFormatter.format(date);
+
+          let tooltip = (root.dataset.tooltipEmpty ?? "").replace(
+            "{date}",
+            dateLabel
+          );
+          if (count === 1) {
+            tooltip = (root.dataset.tooltipSingle ?? "").replace(
+              "{date}",
+              dateLabel
+            );
+          } else if (count > 1) {
+            tooltip = (root.dataset.tooltipMultiple ?? "")
+              .replace("{date}", dateLabel)
+              .replace("{count}", String(count));
+          }
+
+          if (count > 0) {
+            visibleContributions += count;
+          }
+
+          cell.className = `github-activity-cell level-${level}`;
+          cell.title = tooltip;
+          cell.setAttribute("aria-label", tooltip);
+          cell.style.animationDelay = `${weekIndex * 5 + dayIndex * 1.5}ms`;
+          grid.appendChild(cell);
+        });
+      });
+
+      const status = payload.status ?? "fallback";
+      const summaryTemplate = mobileQuery.matches
+        ? root.dataset.summaryMobile
+        : root.dataset.summary;
+      const emptyTemplate = mobileQuery.matches
+        ? root.dataset.summaryMobileEmpty
+        : root.dataset.summaryEmpty;
+      const summaryText =
+        status === "ok" || status === "stale"
+          ? visibleContributions > 0
+            ? (summaryTemplate ?? "").replace(
+                "{count}",
+                String(visibleContributions)
+              )
+            : (emptyTemplate ?? "")
+          : (root.dataset.summaryFallback ?? "");
+
+      summary.textContent = summaryText;
+      grid.setAttribute(
+        "aria-label",
+        `${root.dataset.ariaLabel ?? ""}. ${summaryText}`
+      );
+    };
+
+    render();
+
+    const onViewportChange = () => {
+      renderedWeekCount = null;
+      render();
+    };
+
+    mobileQuery.addEventListener("change", onViewportChange);
+    activityCleanup = () => {
+      mobileQuery.removeEventListener("change", onViewportChange);
+    };
+  }
+
+  document.addEventListener("astro:page-load", initGitHubActivity);
+</script>
+
+<style>
+  .github-activity {
+    --github-activity-cell-size: 12px;
+    --github-activity-gap: 3px;
+    --heatmap-0: color-mix(
+      in srgb,
+      var(--color-foreground) 8%,
+      var(--color-background)
+    );
+    --heatmap-1: color-mix(
+      in srgb,
+      var(--color-accent) 18%,
+      var(--color-background)
+    );
+    --heatmap-2: color-mix(
+      in srgb,
+      var(--color-accent) 38%,
+      var(--color-background)
+    );
+    --heatmap-3: color-mix(
+      in srgb,
+      var(--color-accent) 62%,
+      var(--color-background)
+    );
+    --heatmap-4: var(--color-accent);
+    width: 100%;
+    margin-block: 1.75rem 1rem;
+    container-type: inline-size;
+  }
+
+  .github-activity-header {
+    margin-bottom: 0.5rem;
+  }
+
+  .github-activity-kicker {
+    color: var(--color-accent);
+    font-family: var(--font-firacode);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+
+  .github-activity-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .github-activity-summary {
+    margin: 0;
+    color: color-mix(in srgb, var(--color-foreground) 58%, transparent);
+    font-family: var(--font-app);
+    font-size: 0.7rem;
+    line-height: 1.4;
+  }
+
+  .github-activity-legend {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: color-mix(in srgb, var(--color-foreground) 48%, transparent);
+    font-family: var(--font-app);
+    font-size: 0.62rem;
+  }
+
+  .github-activity-legend-cell,
+  .github-activity :global(.github-activity-cell) {
+    display: block;
+    border-radius: 2px;
+    background: var(--heatmap-0);
+  }
+
+  .github-activity-legend-cell {
+    width: 10px;
+    height: 10px;
+  }
+
+  .github-activity-board {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0.2rem;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-muted) 82%, transparent)
+      transparent;
+  }
+
+  .github-activity-board:focus-visible {
+    outline: 2px dashed color-mix(in srgb, var(--color-accent) 55%, transparent);
+    outline-offset: 0.25rem;
+  }
+
+  .github-activity-canvas {
+    width: max-content;
+    margin-inline: auto;
+  }
+
+  .github-activity-months {
+    display: grid;
+    grid-template-columns: repeat(
+      var(--github-activity-weeks, 52),
+      var(--github-activity-cell-size)
+    );
+    gap: var(--github-activity-gap);
+    width: max-content;
+    margin-left: 37px;
+    margin-bottom: 5px;
+  }
+
+  .github-activity-months :global(span) {
+    min-width: 0;
+    color: color-mix(in srgb, var(--color-foreground) 46%, transparent);
+    font-family: var(--font-app);
+    font-size: 0.58rem;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .github-activity-grid-shell {
+    display: grid;
+    grid-template-columns: 31px max-content;
+    gap: 6px;
+    width: max-content;
+  }
+
+  .github-activity-weekdays {
+    display: grid;
+    grid-template-rows: repeat(7, var(--github-activity-cell-size));
+    gap: var(--github-activity-gap);
+  }
+
+  .github-activity-weekdays :global(span) {
+    color: color-mix(in srgb, var(--color-foreground) 46%, transparent);
+    font-family: var(--font-app);
+    font-size: 0.58rem;
+    line-height: var(--github-activity-cell-size);
+    text-align: right;
+  }
+
+  .github-activity-grid {
+    display: grid;
+    grid-template-rows: repeat(7, var(--github-activity-cell-size));
+    grid-auto-columns: var(--github-activity-cell-size);
+    grid-auto-flow: column;
+    gap: var(--github-activity-gap);
+    width: max-content;
+  }
+
+  .github-activity :global(.github-activity-cell) {
+    width: var(--github-activity-cell-size);
+    height: var(--github-activity-cell-size);
+    opacity: 0.94;
+    animation: github-activity-cell-in 0.3s ease both;
+    transition:
+      outline-color 0.2s ease,
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .github-activity :global(.github-activity-cell:hover) {
+    z-index: 1;
+    outline: 1px solid var(--color-accent);
+    outline-offset: 1px;
+    opacity: 1;
+  }
+
+  .github-activity :global(.level-0) {
+    background: var(--heatmap-0);
+  }
+
+  .github-activity :global(.level-1) {
+    background: var(--heatmap-1);
+  }
+
+  .github-activity :global(.level-2) {
+    background: var(--heatmap-2);
+  }
+
+  .github-activity :global(.level-3) {
+    background: var(--heatmap-3);
+  }
+
+  .github-activity :global(.level-4) {
+    background: var(--heatmap-4);
+  }
+
+  .github-activity-note,
+  .github-activity-unavailable {
+    margin: 0.6rem 0 0;
+    color: color-mix(in srgb, var(--color-foreground) 48%, transparent);
+    font-family: var(--font-app);
+    font-size: 0.68rem;
+    line-height: 1.5;
+  }
+
+  .github-activity-unavailable {
+    padding: 1rem 0 0.25rem;
+  }
+
+  .github-activity-unavailable a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  @keyframes github-activity-cell-in {
+    from {
+      opacity: 0;
+      transform: translateY(2px);
+    }
+    to {
+      opacity: 0.94;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .github-activity {
+      margin-block: 1.5rem 1rem;
+    }
+  }
+
+  @container (min-width: 900px) {
+    .github-activity-board {
+      --github-activity-cell-size: 13px;
+      --github-activity-gap: 4px;
+    }
+  }
+
+  @container (min-width: 980px) {
+    .github-activity-board {
+      --github-activity-cell-size: 14px;
+      --github-activity-gap: 4px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .github-activity :global(.github-activity-cell) {
+      animation: none;
+      transition: none;
+    }
+  }
+</style>

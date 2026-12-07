@@ -5,10 +5,12 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "dev": "astro dev",
+    "fetch:github": "node scripts/fetch-github-contributions.mjs",
+    "prebuild": "node scripts/fetch-github-contributions.mjs",
     "build": "astro check && astro build && pagefind --site dist && node -e \"require('node:fs').cpSync('dist/pagefind','public/pagefind',{recursive:true})\"",
     "preview": "astro preview",
     "sync": "astro sync",
-    "test": "node --import ./tests/ts-loader.mjs --test tests/*.test.ts",
+    "test": "node --import ./tests/ts-loader.mjs --test tests/*.test.ts tests/*.test.mjs",
     "astro": "astro",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
