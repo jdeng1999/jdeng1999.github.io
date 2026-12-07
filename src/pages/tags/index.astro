@@ -54,11 +54,11 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
       class="mb-10"
     >
       <div class="mt-4 flex items-center gap-2 text-sm text-foreground/50">
-        <span class="hero-badge">
+        <span class="hero-badge hero-badge--quiet">
           {tagsWithCount.length}
           {t("tags.count")}
         </span>
-        <span class="hero-badge">
+        <span class="hero-badge hero-badge--quiet">
           {posts.length}
           {t("tags.postsCount")}
         </span>

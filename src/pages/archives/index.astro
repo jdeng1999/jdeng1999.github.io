@@ -35,21 +35,12 @@ const [blogPosts, galleryPosts] = await Promise.all([
 ]);
 const posts = getSortedPosts([...blogPosts, ...galleryPosts]);
 
-const monthsEN = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-const months = monthsEN;
+const monthFormatter = new Intl.DateTimeFormat(
+  locale === "zh" ? "zh-CN" : "en-US",
+  { month: "long" }
+);
+const getMonthName = (month: number) =>
+  monthFormatter.format(new Date(2000, month - 1, 1));
 
 const totalPosts = posts.length;
 
@@ -71,10 +62,10 @@ let postIndex = 0;
       class="mb-10"
     >
       <div class="mt-4 flex flex-wrap items-center gap-2">
-        <span class="hero-badge">
+        <span class="hero-badge hero-badge--quiet">
           {totalPosts} {t("archives.posts")}
         </span>
-        <span class="hero-badge">
+        <span class="hero-badge hero-badge--quiet">
           {yearGroups.length}
           {yearGroups.length === 1 ? t("archives.year") : t("archives.years")}
         </span>
@@ -97,30 +88,33 @@ let postIndex = 0;
         ).sort(([a], [b]) => Number(b) - Number(a));
 
         return (
-          <div class="year-section">
-            {/* Year marker */}
-            <div class="year-marker" data-archive-card>
-              <div class="year-aurora" data-card-aurora />
-              <span class="year-label">{year}</span>
-              <span class="year-count">{yearPosts.length}</span>
+          <details class="year-section" data-archive-year={year}>
+            {/* Year row */}
+            <summary class="year-marker">
+              <span class="year-heading">
+                <span class="year-label">{year}</span>
+                <span class="year-count">{yearPosts.length}</span>
+              </span>
               <span
                 class="year-zodiac"
                 role="img"
                 aria-label={zodiacLabel}
-                title={zodiacLabel}
                 data-zodiac={zodiac.key}
               >
                 <ZodiacIcon animal={zodiac.key} class="year-zodiac-icon" />
               </span>
-            </div>
+            </summary>
 
             {monthGroups.map(([month, monthPosts]) => (
-              <div class="month-section">
-                <div class="month-header">
-                  <span class="month-name">{months[Number(month) - 1]}</span>
-                  <span class="month-count">{monthPosts.length}</span>
-                  <div class="month-line" />
-                </div>
+              <details class="month-section" data-archive-month={month}>
+                <summary class="month-header">
+                  <span class="month-heading">
+                    <span class="month-name">
+                      {getMonthName(Number(month))}
+                    </span>
+                    <span class="month-count">{monthPosts.length}</span>
+                  </span>
+                </summary>
 
                 <div class="posts-list">
                   {monthPosts
@@ -188,9 +182,9 @@ let postIndex = 0;
                       );
                     })}
                 </div>
-              </div>
+              </details>
             ))}
-          </div>
+          </details>
         );
       })}
     </div>
@@ -199,13 +193,86 @@ let postIndex = 0;
 </Layout>
 
 <script>
+  type ArchiveDetailsState = {
+    years: string[];
+    months: string[];
+  };
+
+  let pendingArchiveDetailsState: ArchiveDetailsState | null = null;
   let archiveCleanup: AbortController | null = null;
+
+  const getArchiveDetailsState = (): ArchiveDetailsState => {
+    const years: string[] = [];
+    const months: string[] = [];
+
+    document
+      .querySelectorAll<HTMLDetailsElement>("details[data-archive-year][open]")
+      .forEach(details => {
+        if (details.dataset.archiveYear) {
+          years.push(details.dataset.archiveYear);
+        }
+      });
+
+    document
+      .querySelectorAll<HTMLDetailsElement>("details[data-archive-month][open]")
+      .forEach(details => {
+        const year = details.closest<HTMLDetailsElement>(
+          "details[data-archive-year]"
+        )?.dataset.archiveYear;
+        const month = details.dataset.archiveMonth;
+        if (year && month) months.push(`${year}-${month}`);
+      });
+
+    return { years, months };
+  };
+
+  const restoreArchiveDetailsState = () => {
+    if (!pendingArchiveDetailsState) return;
+
+    const { years, months } = pendingArchiveDetailsState;
+    pendingArchiveDetailsState = null;
+
+    const openYears = new Set(years);
+    const openMonths = new Set(months);
+
+    document
+      .querySelectorAll<HTMLDetailsElement>("details[data-archive-year]")
+      .forEach(details => {
+        const year = details.dataset.archiveYear;
+        if (year) details.open = openYears.has(year);
+      });
+
+    document
+      .querySelectorAll<HTMLDetailsElement>("details[data-archive-month]")
+      .forEach(details => {
+        const year = details.closest<HTMLDetailsElement>(
+          "details[data-archive-year]"
+        )?.dataset.archiveYear;
+        const month = details.dataset.archiveMonth;
+        if (year && month) {
+          details.open = openMonths.has(`${year}-${month}`);
+        }
+      });
+  };
+
+  document.addEventListener("astro:after-swap", restoreArchiveDetailsState);
 
   document.addEventListener("astro:page-load", () => {
     // Cleanup previous listeners
     if (archiveCleanup) archiveCleanup.abort();
     archiveCleanup = new AbortController();
     const { signal } = archiveCleanup;
+
+    document.addEventListener(
+      "click",
+      event => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (!target.closest("[data-lang-toggle]")) return;
+        pendingArchiveDetailsState = getArchiveDetailsState();
+      },
+      { signal, capture: true }
+    );
 
     // Card mouse-follow aurora
     document.querySelectorAll("[data-archive-card]").forEach(card => {
@@ -273,55 +340,44 @@ let postIndex = 0;
     margin-bottom: 2rem;
   }
 
+  .year-section > summary,
+  .month-section > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .year-section > summary::-webkit-details-marker,
+  .month-section > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .year-section > summary::marker,
+  .month-section > summary::marker {
+    content: "";
+  }
+
+  .year-section > summary:focus-visible,
+  .month-section > summary:focus-visible {
+    outline: 2px dashed color-mix(in srgb, var(--color-accent) 55%, transparent);
+    outline-offset: 0.25rem;
+  }
+
   .year-marker {
-    position: relative;
     display: flex;
     width: calc(100% + 1.5rem);
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 0.5rem;
     padding: 0.6rem 1.25rem;
     margin-left: -1.5rem;
     margin-bottom: 1rem;
-    border-radius: 999px;
-    background: color-mix(
-      in srgb,
-      var(--color-foreground) 3%,
-      var(--color-background)
-    );
-    border: 1px solid color-mix(in srgb, var(--color-accent) 15%, transparent);
-    overflow: hidden;
-    transition:
-      border-color 0.3s ease,
-      box-shadow 0.3s ease;
-    z-index: 2;
   }
 
-  .year-marker:hover {
-    border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-    box-shadow: 0 4px 20px
-      color-mix(in srgb, var(--color-accent) 12%, transparent);
-  }
-
-  .year-aurora {
-    position: absolute;
-    width: 150px;
-    height: 150px;
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--color-accent) 25%, transparent),
-      transparent 70%
-    );
-    filter: blur(25px);
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.35s ease;
-    transform: translate(
-      calc(var(--mx, 0px) - 75px),
-      calc(var(--my, 0px) - 75px)
-    );
-    z-index: -1;
+  .year-heading {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.2rem;
+    line-height: 1;
   }
 
   .year-label {
@@ -356,12 +412,11 @@ let postIndex = 0;
   }
 
   .year-count {
+    align-self: flex-start;
     font-size: 0.75rem;
     font-weight: 600;
-    padding: 0.15rem 0.5rem;
-    border-radius: 999px;
     color: var(--color-accent);
-    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    transform: translateY(-0.15rem);
   }
 
   /* ===== Month ===== */
@@ -377,6 +432,14 @@ let postIndex = 0;
     padding-left: 0.5rem;
   }
 
+  .month-heading {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: flex-start;
+    gap: 0.2rem;
+    line-height: 1;
+  }
+
   .month-name {
     font-size: 0.85rem;
     font-weight: 700;
@@ -386,23 +449,12 @@ let postIndex = 0;
   }
 
   .month-count {
+    align-self: flex-start;
     font-size: 0.65rem;
     font-weight: 600;
-    padding: 0.1rem 0.4rem;
-    border-radius: 999px;
     color: var(--color-foreground);
     opacity: 0.5;
-    background: color-mix(in srgb, var(--color-foreground) 8%, transparent);
-  }
-
-  .month-line {
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-accent) 15%, transparent),
-      transparent
-    );
+    transform: translateY(-0.1rem);
   }
 
   /* ===== Post Card ===== */

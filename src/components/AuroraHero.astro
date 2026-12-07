@@ -193,6 +193,7 @@ const { class: className = "", title, description } = Astro.props;
 
   .glow-text,
   .aurora-hero :global(.glow-text) {
+    padding-block: 0.1em;
     background: linear-gradient(
       135deg,
       var(--color-foreground),
@@ -222,6 +223,17 @@ const { class: className = "", title, description } = Astro.props;
     border: 1px solid color-mix(in srgb, var(--color-border) 25%, transparent);
     color: var(--color-foreground);
     opacity: 0.8;
+  }
+
+  .aurora-hero :global(.hero-badge--quiet) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: color-mix(in srgb, var(--color-foreground) 50%, transparent);
+    opacity: 1;
+    font-size: 0.75rem;
+    font-weight: 500;
   }
 
   @media (prefers-reduced-motion: reduce) {
