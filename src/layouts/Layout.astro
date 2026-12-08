@@ -605,6 +605,28 @@ const showGrain = SITE.backdropEffects.grain;
       syncHeaderForLocale(header, nextHeader);
     }
 
+    // Keep the footer like control mounted during a locale switch so its
+    // pressed state, animation state, and non-text layout stay untouched.
+    // Only the translated label and accessible name come from the new page.
+    const footerLike = document.querySelector("[data-footer-like]");
+    const nextFooterLike =
+      event.newDocument.querySelector("[data-footer-like]");
+    if (footerLike && nextFooterLike) {
+      const nextLabel = nextFooterLike.querySelector(
+        "[data-footer-like-label]"
+      );
+      const currentLabel = footerLike.querySelector("[data-footer-like-label]");
+      if (nextLabel && currentLabel) {
+        currentLabel.textContent = nextLabel.textContent;
+      }
+
+      for (const attr of ["aria-label", "data-label-like"]) {
+        const value = nextFooterLike.getAttribute(attr);
+        if (value === null) footerLike.removeAttribute(attr);
+        else footerLike.setAttribute(attr, value);
+      }
+    }
+
     // The footer music card persists across route changes so playback and the
     // card deck keep their state. A locale switch only needs the translated
     // labels: replacing the markup would rebuild the cards and reset their

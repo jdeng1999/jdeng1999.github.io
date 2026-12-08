@@ -250,6 +250,22 @@ html[data-theme="dark"] #main-header {
   opacity: 1;
 }
 
+/* The saved theme is applied by the head script before first paint, so use it
+   to place the matching icon until the theme script adds the interactive dial
+   state. Without this, every reload briefly shows the light icon first. */
+html[data-theme="light"] .theme-dial-slot[data-theme-icon="light"],
+html[data-theme="dark"] .theme-dial-slot[data-theme-icon="dark"] {
+  opacity: 1;
+}
+
+html[data-theme="light"] .theme-dial {
+  --dial-angle: 0deg;
+}
+
+html[data-theme="dark"] .theme-dial {
+  --dial-angle: -180deg;
+}
+
 /* First paint and re-renders must not animate from the neutral position. */
 .theme-dial[data-instant] .theme-dial-slot {
   transition: none;
@@ -403,6 +419,21 @@ html[data-theme="dark"] #main-header {
   isolation: isolate;
   transform-origin: top right;
   animation: popover-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Hero headers temporarily turn their foreground white. The dropdown extends
+   over normal page content, so restore the page theme instead of inheriting
+   that overlay treatment (which otherwise leaves light mode with white text). */
+html[data-theme="light"] .more-popover {
+  --foreground: #31343a;
+  --color-foreground: #31343a;
+  color: var(--foreground);
+}
+
+html[data-theme="dark"] .more-popover {
+  --foreground: #f6f7f8;
+  --color-foreground: #f6f7f8;
+  color: var(--foreground);
 }
 
 .more-popover::before {

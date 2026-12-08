@@ -5,6 +5,8 @@
  * and deep anchor links to article section headings.
  */
 
+let codeToolbarObserver: IntersectionObserver | null = null;
+
 export function addHeadingLinks() {
   const headings = Array.from(
     document.querySelectorAll<HTMLElement>("h2, h3, h4, h5, h6")
@@ -144,20 +146,32 @@ export function attachCopyButtons() {
   );
   if (unattachedCodeBlocks.length === 0) return;
 
-  // Pass 1: read all computed styles before touching DOM to avoid reflows
-  const topClasses = unattachedCodeBlocks.map(cb =>
-    getComputedStyle(cb).getPropertyValue("--file-name-offset").trim() !== ""
-      ? "top-(--file-name-offset)"
-      : "-top-3"
-  );
+  codeToolbarObserver?.disconnect();
 
-  // Pass 2: mutate DOM
-  unattachedCodeBlocks.forEach((codeBlock, i) => {
+  const sentinels: HTMLSpanElement[] = [];
+  unattachedCodeBlocks.forEach(codeBlock => {
+    const fileNameOffset = getComputedStyle(codeBlock)
+      .getPropertyValue("--file-name-offset")
+      .trim();
+    const marginTop = getComputedStyle(codeBlock).marginTop;
+
     const wrapper = document.createElement("div");
+    wrapper.className = "code-block-shell";
     wrapper.style.position = "relative";
+    if (marginTop && marginTop !== "0px") {
+      wrapper.style.setProperty("--code-shell-padding", marginTop);
+      codeBlock.style.marginTop = "0px";
+    }
+    if (fileNameOffset) {
+      wrapper.style.setProperty("--file-name-offset", fileNameOffset);
+    }
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "code-block-toolbar";
 
     const copyButton = document.createElement("button");
-    copyButton.className = `copy-code absolute end-3 ${topClasses[i]} inline-flex size-7 items-center justify-center rounded-md cursor-pointer`;
+    copyButton.className =
+      "copy-code inline-flex size-7 items-center justify-center rounded-md cursor-pointer";
     copyButton.innerHTML = copyIcon;
     copyButton.setAttribute("aria-label", copyLabel);
     copyButton.setAttribute("type", "button");
@@ -165,13 +179,32 @@ export function attachCopyButtons() {
     const fileName = codeBlock.querySelector<HTMLElement>(
       ":scope > span.absolute"
     );
-    fileName?.classList.add("code-file-name");
+    if (fileName) {
+      fileName.classList.remove(
+        "absolute",
+        "left-0",
+        "-top-6",
+        "left-2",
+        "top-(--file-name-offset)"
+      );
+      fileName.classList.add("code-file-name");
+      toolbar.appendChild(fileName);
+    }
+
+    toolbar.appendChild(copyButton);
 
     codeBlock.setAttribute("tabindex", "0");
-    codeBlock.appendChild(copyButton);
 
-    codeBlock.parentNode?.insertBefore(wrapper, codeBlock);
+    const parent = codeBlock.parentNode;
+    parent?.insertBefore(wrapper, codeBlock);
+    wrapper.appendChild(toolbar);
     wrapper.appendChild(codeBlock);
+
+    const sentinel = document.createElement("span");
+    sentinel.className = "code-block-sentinel";
+    sentinel.setAttribute("aria-hidden", "true");
+    wrapper.appendChild(sentinel);
+    sentinels.push(sentinel);
 
     copyButton.addEventListener("click", async () => {
       const code = codeBlock.querySelector("code");
@@ -194,4 +227,23 @@ export function attachCopyButtons() {
       }, 1500);
     });
   });
+
+  // The toolbar starts as part of the code block's floating chrome, then
+  // sticks below the site header while the reader scrolls through a long block.
+  if (!("IntersectionObserver" in window)) return;
+  codeToolbarObserver = new IntersectionObserver(
+    entries => {
+      for (const entry of entries) {
+        const wrapper = entry.target.parentElement;
+        if (!wrapper) continue;
+        const rootTop = entry.rootBounds?.top ?? 0;
+        wrapper.classList.toggle(
+          "is-code-toolbar-stuck",
+          !entry.isIntersecting && entry.boundingClientRect.bottom <= rootTop
+        );
+      }
+    },
+    { rootMargin: "-68px 0px 0px 0px" }
+  );
+  sentinels.forEach(sentinel => codeToolbarObserver?.observe(sentinel));
 }

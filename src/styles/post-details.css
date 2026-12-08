@@ -3,6 +3,81 @@
    Extracted from PostDetails.astro for modularity and caching.
    ═══════════════════════════════════════════════════════════════ */
 
+/* Long code blocks keep their filename and copy action reachable while the
+   reader scrolls. The toolbar overlays the block's existing top chrome and
+   releases automatically at the end of its wrapper. */
+.code-block-shell {
+  position: relative;
+  padding-top: var(--code-shell-padding, 0px);
+}
+
+.code-block-toolbar {
+  position: sticky;
+  top: calc(3.25rem + 1rem);
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.code-block-toolbar::before {
+  position: absolute;
+  inset: -0.75rem 0 auto;
+  z-index: -1;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--background) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.12);
+  backdrop-filter: blur(10px) saturate(1.12);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.is-code-toolbar-stuck .code-block-toolbar::before {
+  opacity: 1;
+}
+
+.code-block-toolbar .code-file-name {
+  position: relative;
+  top: -0.75rem;
+  margin-inline-start: 0.5rem;
+  flex: none;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.code-block-toolbar .copy-code {
+  position: relative;
+  top: -0.75rem;
+  margin-inline-end: 0.75rem;
+  flex: none;
+  pointer-events: auto;
+}
+
+.is-code-toolbar-stuck .copy-code::before,
+.is-code-toolbar-stuck .code-file-name::before {
+  opacity: 0;
+}
+
+.code-block-sentinel {
+  position: absolute;
+  top: var(--code-shell-padding, 0px);
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+body.reading-mode-active .code-block-toolbar {
+  top: 1rem;
+}
+
 /* Code block copy button: quiet translucent surface behind the icon */
 .copy-code {
   z-index: 2;
@@ -326,6 +401,10 @@ html[data-theme="dark"] .code-file-name-chip {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .code-block-toolbar::before {
+    transition: none;
+  }
+
   .progress-bar {
     animation: none !important;
     transform: scaleX(0) !important;
@@ -338,6 +417,11 @@ html[data-theme="dark"] .code-file-name-chip {
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.12;
+  /* background-clip: text only paints inside the border box. With the tight
+     editorial leading, CJK glyph tops can fall just outside that box and be
+     cut off. Extend the paint area without changing the heading's flow size. */
+  padding-block: 0.12em;
+  margin-block: -0.12em;
   text-wrap: balance;
   background: linear-gradient(
     135deg,

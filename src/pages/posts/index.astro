@@ -4,7 +4,6 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
-import AuroraHero from "@/components/AuroraHero.astro";
 import Card from "@/components/Card.astro";
 import "@pagefind/default-ui/css/ui.css";
 import type { ContentEntry } from "@/utils/contentEntry";
@@ -66,120 +65,127 @@ const metaDesc = t("posts.desc");
 <Layout title={metaTitle} description={metaDesc}>
   <Header />
   <Breadcrumb />
-  <main id="main-content" class="app-layout pb-4">
-    <!-- Hero -->
-    <AuroraHero title={t("posts.title")} description={t("posts.desc")}>
-      <div class="mt-4 flex flex-wrap items-center gap-2">
-        <span class="hero-badge">
-          {totalPosts} {t("posts.count")}
-        </span>
-      </div>
-    </AuroraHero>
-
-    <!-- Posts Toolbar -->
-    <div class="posts-toolbar mb-8">
-      <div class="posts-search-wrapper">
-        <div
-          id="posts-pagefind"
-          class="premium-search"
-          data-placeholder={t("search.placeholder")}
-          data-clear={t("search.close")}
-        ></div>
-      </div>
-
-      {filterTags.length > 0 && (
-        <div
-          data-tag-filter-bar
-          class="flex flex-wrap items-center gap-x-4 gap-y-2"
-          role="group"
-          aria-label={t("tags.title")}
-        >
-          <button
-            type="button"
-            class="tag-filter-chip active"
-            data-tag-filter="all"
-            aria-pressed="true"
-          >
-            {t("posts.allTags")}
-          </button>
-          {filterTags.map(tag => (
-            <button
-              type="button"
-              class="tag-filter-chip"
-              data-tag-filter={tag.slug}
-              aria-pressed="false"
-            >
-              #{tag.label}
-            </button>
-          ))}
+  <main id="main-content" class="posts-page pb-4">
+    <section class="posts-hero" aria-labelledby="posts-hero-title">
+      <div class="posts-hero-inner">
+        <h1 id="posts-hero-title" class="posts-hero-title">
+          {t("posts.title")}
+        </h1>
+        <p class="posts-hero-desc">{t("posts.desc")}</p>
+        <div class="posts-hero-meta">
+          <span>
+            {totalPosts} {t("posts.count")}
+          </span>
         </div>
-      )}
-    </div>
+      </div>
+    </section>
 
-    <!-- Posts Grid -->
-    <div
-      data-default-posts-container
-      class="w-full"
-      data-page-size={pageSize}
-      data-showing-label={t("posts.showing")}
-      data-of-label={t("posts.of")}
-    >
-      {posts.length === 0 ? (
-        <div class="empty-state">
-          <div class="empty-icon-wrapper">
-            <svg
-              class="size-12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="9" y1="15" x2="15" y2="15" />
-            </svg>
-          </div>
-          <h3 class="empty-title">{t("posts.emptyTitle")}</h3>
-          <p class="empty-desc">{t("posts.emptyDesc")}</p>
-        </div>
-      ) : (
-        <>
-          <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {posts.map((data: ContentEntry, index) => (
-              <Card
-                {...data}
-                loading={index < 3 ? "eager" : "lazy"}
-                fetchpriority={index < 3 ? "high" : "auto"}
-              />
-            ))}
-          </ul>
-
+    <div class="app-layout">
+      <!-- Posts Toolbar -->
+      <div class="posts-toolbar mb-8">
+        <div class="posts-search-wrapper">
           <div
-            data-load-more-wrap
-            class:list={[
-              "mt-10 flex flex-col items-center gap-3",
-              { hidden: posts.length <= pageSize },
-            ]}
+            id="posts-pagefind"
+            class="premium-search"
+            data-placeholder={t("search.placeholder")}
+            data-clear={t("search.close")}
+          ></div>
+        </div>
+
+        {filterTags.length > 0 && (
+          <div
+            data-tag-filter-bar
+            class="flex flex-wrap items-center gap-x-4 gap-y-2"
+            role="group"
+            aria-label={t("tags.title")}
           >
-            <p
-              data-visible-count
-              class="font-firacode text-xs text-foreground/55 select-none"
-            >
-              {t("posts.showing")} {Math.min(pageSize, posts.length)}{" "}
-              {t("posts.of")} {posts.length}
-            </p>
             <button
               type="button"
-              data-load-more-btn
-              class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-accent/25 bg-accent/10 px-6 py-2.5 font-firacode text-xs font-semibold tracking-wider text-accent uppercase transition-all duration-200 hover:border-accent/50 hover:bg-accent/20"
+              class="tag-filter-chip active"
+              data-tag-filter="all"
+              aria-pressed="true"
             >
-              {t("posts.loadMore")}
+              {t("posts.allTags")}
             </button>
+            {filterTags.map(tag => (
+              <button
+                type="button"
+                class="tag-filter-chip"
+                data-tag-filter={tag.slug}
+                aria-pressed="false"
+              >
+                #{tag.label}
+              </button>
+            ))}
           </div>
-        </>
-      )}
+        )}
+      </div>
+
+      <!-- Posts Grid -->
+      <div
+        data-default-posts-container
+        class="w-full"
+        data-page-size={pageSize}
+        data-showing-label={t("posts.showing")}
+        data-of-label={t("posts.of")}
+      >
+        {posts.length === 0 ? (
+          <div class="empty-state">
+            <div class="empty-icon-wrapper">
+              <svg
+                class="size-12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="9" y1="15" x2="15" y2="15" />
+              </svg>
+            </div>
+            <h3 class="empty-title">{t("posts.emptyTitle")}</h3>
+            <p class="empty-desc">{t("posts.emptyDesc")}</p>
+          </div>
+        ) : (
+          <>
+            <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {posts.map((data: ContentEntry, index) => (
+                <Card
+                  {...data}
+                  loading={index < 3 ? "eager" : "lazy"}
+                  fetchpriority={index < 3 ? "high" : "auto"}
+                />
+              ))}
+            </ul>
+
+            <div
+              data-load-more-wrap
+              class:list={[
+                "mt-10 flex flex-col items-center gap-3",
+                { hidden: posts.length <= pageSize },
+              ]}
+            >
+              <p
+                data-visible-count
+                class="font-firacode text-xs text-foreground/55 select-none"
+              >
+                {t("posts.showing")} {Math.min(pageSize, posts.length)}{" "}
+                {t("posts.of")} {posts.length}
+              </p>
+              <button
+                type="button"
+                data-load-more-btn
+                class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-accent/25 bg-accent/10 px-6 py-2.5 font-firacode text-xs font-semibold tracking-wider text-accent uppercase transition-all duration-200 hover:border-accent/50 hover:bg-accent/20"
+              >
+                {t("posts.loadMore")}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   </main>
 
@@ -370,6 +376,191 @@ const metaDesc = t("posts.desc");
 </script>
 
 <style>
+  .posts-page {
+    margin-top: -6.1875rem;
+  }
+
+  @media (min-width: 768px) {
+    .posts-page {
+      margin-top: -7.1875rem;
+    }
+  }
+
+  :global(nav[aria-label="breadcrumb"]) {
+    position: relative;
+    z-index: 10;
+    --foreground: #fff;
+  }
+
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-home),
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-link),
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-current) {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  :global(
+    nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item::before
+  ) {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  @media (max-width: 767px) {
+    :global(nav[aria-label="breadcrumb"]) {
+      margin-top: 0.5rem;
+    }
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+  ) {
+    --foreground: #fff;
+    --color-foreground: #fff;
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .site-brand
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip)
+  ) {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .nav-link.nav-active
+  ),
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip):hover
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .hamburger-line
+  ) {
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .posts-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    min-height: 15.625rem;
+    padding: 5.9375rem 1rem 0.75rem;
+    margin-bottom: 1rem;
+    background: #808080 url("/images/posts-bg.jpg") center center / cover
+      no-repeat;
+    color: #fff;
+  }
+
+  .posts-hero::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background:
+      linear-gradient(
+        180deg,
+        rgba(4, 7, 12, 0.65) 0,
+        rgba(4, 7, 12, 0.45) 3.25rem,
+        rgba(4, 7, 12, 0.22) 6.5rem,
+        transparent 9rem
+      ),
+      radial-gradient(
+        ellipse 55% 48% at 50% 40%,
+        rgba(4, 7, 12, 0.42),
+        rgba(4, 7, 12, 0.16) 55%,
+        transparent 78%
+      );
+  }
+
+  .posts-hero-inner {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 46.875rem);
+    text-align: center;
+  }
+
+  .posts-hero-title {
+    margin: 0;
+    color: #fff;
+    font-family:
+      -apple-system, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+      STHeiti, "Microsoft YaHei", "Microsoft JhengHei", "Source Han Sans SC",
+      "Noto Sans CJK SC", "Source Han Sans CN", "Noto Sans SC",
+      "Source Han Sans TC", "Noto Sans CJK TC", "WenQuanYi Micro Hei", SimSun,
+      sans-serif;
+    font-size: 3.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.45),
+      0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .posts-hero-desc {
+    margin: 0.5rem 0 0;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 1.5;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  .posts-hero-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  @media (min-width: 768px) {
+    .posts-hero {
+      min-height: 26.125rem;
+      padding: 9.375rem 1.5rem 3rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .posts-hero-title {
+      font-size: 5rem;
+    }
+
+    .posts-hero-desc {
+      margin-top: 0.625rem;
+      font-size: 1.125rem;
+      line-height: 1.65;
+    }
+
+    .posts-hero-meta {
+      margin-top: 1rem;
+    }
+  }
+
   /* Toolbar & Search Styles */
   .posts-toolbar {
     position: relative;

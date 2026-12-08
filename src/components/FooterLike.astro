@@ -30,6 +30,7 @@ const formatted = new Intl.NumberFormat(Astro.currentLocale || "en").format(
   type="button"
   class:list={["footer-like", className]}
   data-footer-like
+  transition:persist
   data-base={base}
   data-label-like={likeLabel}
   aria-label={ariaLabel}
@@ -109,8 +110,10 @@ const formatted = new Intl.NumberFormat(Astro.currentLocale || "en").format(
   }
 
   .footer-like-label {
+    min-width: 2.3rem;
     letter-spacing: 0.02em;
     opacity: 0.85;
+    text-align: center;
   }
 
   .footer-like[aria-pressed="true"] {

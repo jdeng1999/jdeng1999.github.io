@@ -268,7 +268,7 @@ const t = useTranslations(locale);
 
   @media (min-width: 1200px) {
     :global(.about-github-activity) {
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: auto minmax(0, 1fr);
       align-items: center;
       gap: clamp(1.5rem, 2.5vw, 2.25rem);
       width: min(72rem, calc(100vw - 3rem));
@@ -276,7 +276,12 @@ const t = useTranslations(locale);
     }
 
     :global(.about-github-activity .about-avatar) {
-      justify-self: end;
+      grid-area: 1 / 1;
+      justify-self: start;
+    }
+
+    :global(.about-github-activity .github-activity.github-activity) {
+      grid-area: 1 / 2;
     }
   }
 

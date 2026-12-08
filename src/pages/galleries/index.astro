@@ -4,7 +4,6 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
-import AuroraHero from "@/components/AuroraHero.astro";
 import GalleryCard from "@/components/GalleryCard.astro";
 import { SITE } from "@/config";
 import { getGallerySlug } from "@/utils/contentEntry";
@@ -50,48 +49,238 @@ const galleries = rawGalleries
 <Layout title={`${t("nav.galleries")} | ${SITE.title}`}>
   <Header />
   <Breadcrumb />
-  <main id="main-content" class="app-layout pb-12">
-    <!-- Hero -->
-    <AuroraHero
-      title={t("nav.galleries")}
-      description={t("galleries.desc")}
-      class="mb-10"
-    >
-      <div class="mt-4 flex flex-wrap items-center gap-2">
-        <span class="hero-badge">
-          {galleries.length}
-          {galleries.length === 1
-            ? t("galleries.count")
-            : t("galleries.counts")}
-        </span>
+  <main id="main-content" class="galleries-page pb-12">
+    <section class="galleries-hero" aria-labelledby="galleries-hero-title">
+      <div class="galleries-hero-inner">
+        <h1 id="galleries-hero-title" class="galleries-hero-title">
+          {t("nav.galleries")}
+        </h1>
+        <p class="galleries-hero-desc">{t("galleries.desc")}</p>
+        <div class="galleries-hero-meta">
+          <span>
+            {galleries.length}
+            {galleries.length === 1
+              ? t("galleries.count")
+              : t("galleries.counts")}
+          </span>
+        </div>
       </div>
-    </AuroraHero>
+    </section>
 
-    <!-- Gallery grid -->
-    {galleries.length === 0 ? (
-      <p class="mt-12 text-center text-foreground/50 italic">
-        {t("galleries.empty")}
-      </p>
-    ) : (
-      <ul
-        class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
-        role="list"
-      >
-        {galleries.map(
-          ({ gallery, slug, fallbackImage, imageCount }, index) => (
-            <li>
-              <GalleryCard
-                gallery={gallery}
-                slug={slug}
-                fallbackImage={fallbackImage}
-                imageCount={imageCount}
-                loading={index < 3 ? "eager" : "lazy"}
-              />
-            </li>
-          )
-        )}
-      </ul>
-    )}
+    <div class="app-layout">
+      <!-- Gallery grid -->
+      {galleries.length === 0 ? (
+        <p class="mt-12 text-center text-foreground/50 italic">
+          {t("galleries.empty")}
+        </p>
+      ) : (
+        <ul
+          class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          role="list"
+        >
+          {galleries.map(
+            ({ gallery, slug, fallbackImage, imageCount }, index) => (
+              <li>
+                <GalleryCard
+                  gallery={gallery}
+                  slug={slug}
+                  fallbackImage={fallbackImage}
+                  imageCount={imageCount}
+                  loading={index < 3 ? "eager" : "lazy"}
+                />
+              </li>
+            )
+          )}
+        </ul>
+      )}
+    </div>
   </main>
   <Footer />
 </Layout>
+
+<style>
+  .galleries-page {
+    margin-top: -6.1875rem;
+  }
+
+  @media (min-width: 768px) {
+    .galleries-page {
+      margin-top: -7.1875rem;
+    }
+  }
+
+  :global(nav[aria-label="breadcrumb"]) {
+    position: relative;
+    z-index: 10;
+    --foreground: #fff;
+  }
+
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-home),
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-link),
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-current) {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  :global(
+    nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item::before
+  ) {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  @media (max-width: 767px) {
+    :global(nav[aria-label="breadcrumb"]) {
+      margin-top: 0.5rem;
+    }
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+  ) {
+    --foreground: #fff;
+    --color-foreground: #fff;
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .site-brand
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip)
+  ) {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .nav-link.nav-active
+  ),
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip):hover
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .hamburger-line
+  ) {
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .galleries-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    min-height: 15.625rem;
+    padding: 5.9375rem 1rem 0.75rem;
+    margin-bottom: 1rem;
+    background: #808080 url("/images/galleries-bg.jpg") center center / cover
+      no-repeat;
+    color: #fff;
+  }
+
+  .galleries-hero::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background:
+      linear-gradient(
+        180deg,
+        rgba(4, 7, 12, 0.65) 0,
+        rgba(4, 7, 12, 0.45) 3.25rem,
+        rgba(4, 7, 12, 0.22) 6.5rem,
+        transparent 9rem
+      ),
+      radial-gradient(
+        ellipse 55% 48% at 50% 40%,
+        rgba(4, 7, 12, 0.42),
+        rgba(4, 7, 12, 0.16) 55%,
+        transparent 78%
+      );
+  }
+
+  .galleries-hero-inner {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 46.875rem);
+    text-align: center;
+  }
+
+  .galleries-hero-title {
+    margin: 0;
+    color: #fff;
+    font-family:
+      -apple-system, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+      STHeiti, "Microsoft YaHei", "Microsoft JhengHei", "Source Han Sans SC",
+      "Noto Sans CJK SC", "Source Han Sans CN", "Noto Sans SC",
+      "Source Han Sans TC", "Noto Sans CJK TC", "WenQuanYi Micro Hei", SimSun,
+      sans-serif;
+    font-size: 3.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.45),
+      0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .galleries-hero-desc {
+    margin: 0.5rem 0 0;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 1.5;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  .galleries-hero-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  @media (min-width: 768px) {
+    .galleries-hero {
+      min-height: 26.125rem;
+      padding: 9.375rem 1.5rem 3rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .galleries-hero-title {
+      font-size: 5rem;
+    }
+
+    .galleries-hero-desc {
+      margin-top: 0.625rem;
+      font-size: 1.125rem;
+      line-height: 1.65;
+    }
+
+    .galleries-hero-meta {
+      margin-top: 1rem;
+    }
+  }
+</style>
