@@ -66,7 +66,7 @@ const metaDesc = t("posts.desc");
   <Header />
   <Breadcrumb />
   <main id="main-content" class="posts-page pb-4">
-    <section class="posts-hero" aria-labelledby="posts-hero-title">
+    <section class="posts-hero sticky-hero" aria-labelledby="posts-hero-title">
       <div class="posts-hero-inner">
         <h1 id="posts-hero-title" class="posts-hero-title">
           {t("posts.title")}
@@ -80,111 +80,113 @@ const metaDesc = t("posts.desc");
       </div>
     </section>
 
-    <div class="app-layout">
-      <!-- Posts Toolbar -->
-      <div class="posts-toolbar mb-8">
-        <div class="posts-search-wrapper">
-          <div
-            id="posts-pagefind"
-            class="premium-search"
-            data-placeholder={t("search.placeholder")}
-            data-clear={t("search.close")}
-          ></div>
+    <div class="hero-content-layer">
+      <div class="app-layout">
+        <!-- Posts Toolbar -->
+        <div class="posts-toolbar mb-8">
+          <div class="posts-search-wrapper">
+            <div
+              id="posts-pagefind"
+              class="premium-search"
+              data-placeholder={t("search.placeholder")}
+              data-clear={t("search.close")}
+            ></div>
+          </div>
+
+          {filterTags.length > 0 && (
+            <div
+              data-tag-filter-bar
+              class="flex flex-wrap items-center gap-x-4 gap-y-2"
+              role="group"
+              aria-label={t("tags.title")}
+            >
+              <button
+                type="button"
+                class="tag-filter-chip active"
+                data-tag-filter="all"
+                aria-pressed="true"
+              >
+                {t("posts.allTags")}
+              </button>
+              {filterTags.map(tag => (
+                <button
+                  type="button"
+                  class="tag-filter-chip"
+                  data-tag-filter={tag.slug}
+                  aria-pressed="false"
+                >
+                  #{tag.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {filterTags.length > 0 && (
-          <div
-            data-tag-filter-bar
-            class="flex flex-wrap items-center gap-x-4 gap-y-2"
-            role="group"
-            aria-label={t("tags.title")}
-          >
-            <button
-              type="button"
-              class="tag-filter-chip active"
-              data-tag-filter="all"
-              aria-pressed="true"
-            >
-              {t("posts.allTags")}
-            </button>
-            {filterTags.map(tag => (
-              <button
-                type="button"
-                class="tag-filter-chip"
-                data-tag-filter={tag.slug}
-                aria-pressed="false"
-              >
-                #{tag.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <!-- Posts Grid -->
-      <div
-        data-default-posts-container
-        class="w-full"
-        data-page-size={pageSize}
-        data-showing-label={t("posts.showing")}
-        data-of-label={t("posts.of")}
-      >
-        {posts.length === 0 ? (
-          <div class="empty-state">
-            <div class="empty-icon-wrapper">
-              <svg
-                class="size-12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="9" y1="15" x2="15" y2="15" />
-              </svg>
+        <!-- Posts Grid -->
+        <div
+          data-default-posts-container
+          class="w-full"
+          data-page-size={pageSize}
+          data-showing-label={t("posts.showing")}
+          data-of-label={t("posts.of")}
+        >
+          {posts.length === 0 ? (
+            <div class="empty-state">
+              <div class="empty-icon-wrapper">
+                <svg
+                  class="size-12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="9" y1="15" x2="15" y2="15" />
+                </svg>
+              </div>
+              <h3 class="empty-title">{t("posts.emptyTitle")}</h3>
+              <p class="empty-desc">{t("posts.emptyDesc")}</p>
             </div>
-            <h3 class="empty-title">{t("posts.emptyTitle")}</h3>
-            <p class="empty-desc">{t("posts.emptyDesc")}</p>
-          </div>
-        ) : (
-          <>
-            <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {posts.map((data: ContentEntry, index) => (
-                <Card
-                  {...data}
-                  loading={index < 3 ? "eager" : "lazy"}
-                  fetchpriority={index < 3 ? "high" : "auto"}
-                />
-              ))}
-            </ul>
+          ) : (
+            <>
+              <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {posts.map((data: ContentEntry, index) => (
+                  <Card
+                    {...data}
+                    loading={index < 3 ? "eager" : "lazy"}
+                    fetchpriority={index < 3 ? "high" : "auto"}
+                  />
+                ))}
+              </ul>
 
-            <div
-              data-load-more-wrap
-              class:list={[
-                "mt-10 flex flex-col items-center gap-3",
-                { hidden: posts.length <= pageSize },
-              ]}
-            >
-              <p
-                data-visible-count
-                class="font-firacode text-xs text-foreground/55 select-none"
+              <div
+                data-load-more-wrap
+                class:list={[
+                  "mt-10 flex flex-col items-center gap-3",
+                  { hidden: posts.length <= pageSize },
+                ]}
               >
-                {t("posts.showing")} {Math.min(pageSize, posts.length)}{" "}
-                {t("posts.of")} {posts.length}
-              </p>
-              <button
-                type="button"
-                data-load-more-btn
-                class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-accent/25 bg-accent/10 px-6 py-2.5 font-firacode text-xs font-semibold tracking-wider text-accent uppercase transition-all duration-200 hover:border-accent/50 hover:bg-accent/20"
-              >
-                {t("posts.loadMore")}
-              </button>
-            </div>
-          </>
-        )}
+                <p
+                  data-visible-count
+                  class="font-firacode text-xs text-foreground/55 select-none"
+                >
+                  {t("posts.showing")} {Math.min(pageSize, posts.length)}{" "}
+                  {t("posts.of")} {posts.length}
+                </p>
+                <button
+                  type="button"
+                  data-load-more-btn
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-accent/25 bg-accent/10 px-6 py-2.5 font-firacode text-xs font-semibold tracking-wider text-accent uppercase transition-all duration-200 hover:border-accent/50 hover:bg-accent/20"
+                >
+                  {t("posts.loadMore")}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   </main>
@@ -387,8 +389,9 @@ const metaDesc = t("posts.desc");
   }
 
   :global(nav[aria-label="breadcrumb"]) {
-    position: relative;
-    z-index: 10;
+    position: sticky;
+    top: 4.75rem;
+    z-index: 1;
     --foreground: #fff;
   }
 
@@ -406,6 +409,7 @@ const metaDesc = t("posts.desc");
 
   @media (max-width: 767px) {
     :global(nav[aria-label="breadcrumb"]) {
+      top: 3.75rem;
       margin-top: 0.5rem;
     }
   }

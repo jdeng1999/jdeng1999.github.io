@@ -21,7 +21,7 @@ const t = useTranslations(locale);
   <Header />
   <Breadcrumb />
   <main id="main-content" class="about-page">
-    <section class="about-hero" aria-labelledby="about-hero-title">
+    <section class="about-hero sticky-hero" aria-labelledby="about-hero-title">
       <div class="about-hero-inner">
         <h1 id="about-hero-title" class="about-hero-title">
           {frontmatter.title}
@@ -41,13 +41,15 @@ const t = useTranslations(locale);
       </div>
     </section>
 
-    <div class="app-layout">
-      <section
-        id="about"
-        class="about-content app-prose mb-28 max-w-app prose-img:border-0"
-      >
-        <slot />
-      </section>
+    <div class="hero-content-layer">
+      <div class="app-layout">
+        <section
+          id="about"
+          class="about-content app-prose mb-28 max-w-app prose-img:border-0"
+        >
+          <slot />
+        </section>
+      </div>
     </div>
   </main>
   <Footer />
@@ -94,8 +96,9 @@ const t = useTranslations(locale);
   }
 
   :global(nav[aria-label="breadcrumb"]) {
-    position: relative;
-    z-index: 10;
+    position: sticky;
+    top: 4.75rem;
+    z-index: 1;
     --foreground: #fff;
   }
 
@@ -113,6 +116,7 @@ const t = useTranslations(locale);
 
   @media (max-width: 767px) {
     :global(nav[aria-label="breadcrumb"]) {
+      top: 3.75rem;
       margin-top: 0.5rem;
     }
   }

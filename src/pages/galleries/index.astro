@@ -50,7 +50,10 @@ const galleries = rawGalleries
   <Header />
   <Breadcrumb />
   <main id="main-content" class="galleries-page pb-12">
-    <section class="galleries-hero" aria-labelledby="galleries-hero-title">
+    <section
+      class="galleries-hero sticky-hero"
+      aria-labelledby="galleries-hero-title"
+    >
       <div class="galleries-hero-inner">
         <h1 id="galleries-hero-title" class="galleries-hero-title">
           {t("nav.galleries")}
@@ -67,32 +70,34 @@ const galleries = rawGalleries
       </div>
     </section>
 
-    <div class="app-layout">
-      <!-- Gallery grid -->
-      {galleries.length === 0 ? (
-        <p class="mt-12 text-center text-foreground/50 italic">
-          {t("galleries.empty")}
-        </p>
-      ) : (
-        <ul
-          class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
-          role="list"
-        >
-          {galleries.map(
-            ({ gallery, slug, fallbackImage, imageCount }, index) => (
-              <li>
-                <GalleryCard
-                  gallery={gallery}
-                  slug={slug}
-                  fallbackImage={fallbackImage}
-                  imageCount={imageCount}
-                  loading={index < 3 ? "eager" : "lazy"}
-                />
-              </li>
-            )
-          )}
-        </ul>
-      )}
+    <div class="hero-content-layer">
+      <div class="app-layout">
+        <!-- Gallery grid -->
+        {galleries.length === 0 ? (
+          <p class="mt-12 text-center text-foreground/50 italic">
+            {t("galleries.empty")}
+          </p>
+        ) : (
+          <ul
+            class="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            role="list"
+          >
+            {galleries.map(
+              ({ gallery, slug, fallbackImage, imageCount }, index) => (
+                <li>
+                  <GalleryCard
+                    gallery={gallery}
+                    slug={slug}
+                    fallbackImage={fallbackImage}
+                    imageCount={imageCount}
+                    loading={index < 3 ? "eager" : "lazy"}
+                  />
+                </li>
+              )
+            )}
+          </ul>
+        )}
+      </div>
     </div>
   </main>
   <Footer />
@@ -110,8 +115,9 @@ const galleries = rawGalleries
   }
 
   :global(nav[aria-label="breadcrumb"]) {
-    position: relative;
-    z-index: 10;
+    position: sticky;
+    top: 4.75rem;
+    z-index: 1;
     --foreground: #fff;
   }
 
@@ -129,6 +135,7 @@ const galleries = rawGalleries
 
   @media (max-width: 767px) {
     :global(nav[aria-label="breadcrumb"]) {
+      top: 3.75rem;
       margin-top: 0.5rem;
     }
   }

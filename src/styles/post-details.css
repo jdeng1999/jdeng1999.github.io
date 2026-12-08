@@ -24,25 +24,6 @@
   isolation: isolate;
 }
 
-.code-block-toolbar::before {
-  position: absolute;
-  inset: -0.75rem 0 auto;
-  z-index: -1;
-  height: 2.5rem;
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--background) 90%, transparent);
-  -webkit-backdrop-filter: blur(10px) saturate(1.12);
-  backdrop-filter: blur(10px) saturate(1.12);
-  content: "";
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.18s ease;
-}
-
-.is-code-toolbar-stuck .code-block-toolbar::before {
-  opacity: 1;
-}
-
 .code-block-toolbar .code-file-name {
   position: relative;
   top: -0.75rem;
@@ -401,10 +382,6 @@ html[data-theme="dark"] .code-file-name-chip {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .code-block-toolbar::before {
-    transition: none;
-  }
-
   .progress-bar {
     animation: none !important;
     transform: scaleX(0) !important;

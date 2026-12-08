@@ -55,7 +55,10 @@ let postIndex = 0;
   <Breadcrumb />
   <main id="main-content" class="archive-page pb-12">
     <!-- Archive hero -->
-    <section class="archive-hero" aria-labelledby="archive-hero-title">
+    <section
+      class="archive-hero sticky-hero"
+      aria-labelledby="archive-hero-title"
+    >
       <div class="archive-hero-inner">
         <h1 id="archive-hero-title" class="archive-hero-title">
           {t("archives.title")}
@@ -76,122 +79,126 @@ let postIndex = 0;
       </div>
     </section>
 
-    <div class="app-layout">
-      <!-- Timeline -->
-      <div class="timeline">
-        {yearGroups.map(([year, yearPosts]) => {
-          const zodiac = getZodiacForYear(Number(year));
-          const zodiacLabel =
-            locale === "zh"
-              ? `生肖：${zodiac.zh}`
-              : `Chinese zodiac: ${zodiac.en}`;
-          const monthGroups = Object.entries(
-            getPostsByGroupCondition(
-              yearPosts,
-              post => post.data.pubDatetime.getMonth() + 1
-            )
-          ).sort(([a], [b]) => Number(b) - Number(a));
+    <div class="hero-content-layer">
+      <div class="app-layout">
+        <!-- Timeline -->
+        <div class="timeline">
+          {yearGroups.map(([year, yearPosts]) => {
+            const zodiac = getZodiacForYear(Number(year));
+            const zodiacLabel =
+              locale === "zh"
+                ? `生肖：${zodiac.zh}`
+                : `Chinese zodiac: ${zodiac.en}`;
+            const monthGroups = Object.entries(
+              getPostsByGroupCondition(
+                yearPosts,
+                post => post.data.pubDatetime.getMonth() + 1
+              )
+            ).sort(([a], [b]) => Number(b) - Number(a));
 
-          return (
-            <details class="year-section" data-archive-year={year}>
-              {/* Year row */}
-              <summary class="year-marker">
-                <span class="year-heading">
-                  <span class="year-label">{year}</span>
-                  <span class="year-count">{yearPosts.length}</span>
-                </span>
-                <span
-                  class="year-zodiac"
-                  role="img"
-                  aria-label={zodiacLabel}
-                  data-zodiac={zodiac.key}
-                >
-                  <ZodiacIcon animal={zodiac.key} class="year-zodiac-icon" />
-                </span>
-              </summary>
+            return (
+              <details class="year-section" data-archive-year={year}>
+                {/* Year row */}
+                <summary class="year-marker">
+                  <span class="year-heading">
+                    <span class="year-label">{year}</span>
+                    <span class="year-count">{yearPosts.length}</span>
+                  </span>
+                  <span
+                    class="year-zodiac"
+                    role="img"
+                    aria-label={zodiacLabel}
+                    data-zodiac={zodiac.key}
+                  >
+                    <ZodiacIcon animal={zodiac.key} class="year-zodiac-icon" />
+                  </span>
+                </summary>
 
-              {monthGroups.map(([month, monthPosts]) => (
-                <details class="month-section" data-archive-month={month}>
-                  <summary class="month-header">
-                    <span class="month-heading">
-                      <span class="month-name">
-                        {getMonthName(Number(month))}
+                {monthGroups.map(([month, monthPosts]) => (
+                  <details class="month-section" data-archive-month={month}>
+                    <summary class="month-header">
+                      <span class="month-heading">
+                        <span class="month-name">
+                          {getMonthName(Number(month))}
+                        </span>
+                        <span class="month-count">{monthPosts.length}</span>
                       </span>
-                      <span class="month-count">{monthPosts.length}</span>
-                    </span>
-                  </summary>
+                    </summary>
 
-                  <div class="posts-list">
-                    {monthPosts
-                      .sort(
-                        (a, b) =>
-                          new Date(b.data.pubDatetime).getTime() -
-                          new Date(a.data.pubDatetime).getTime()
-                      )
-                      .map(post => {
-                        const day = new Date(post.data.pubDatetime).getDate();
-                        const isLazy = postIndex >= 6;
-                        postIndex++;
-                        return (
-                          <a
-                            href={prefix + getEntryPath(post)}
-                            class="post-card group"
-                            data-archive-card
-                            style={
-                              isLazy
-                                ? {
-                                    contentVisibility: "auto",
-                                    containIntrinsicSize: "auto 110px",
-                                  }
-                                : undefined
-                            }
-                          >
-                            <div class="post-aurora" data-card-aurora />
-                            <div class="post-border-glow" data-card-border />
-                            <div class="post-dot" />
-                            <div class="post-inner">
-                              <div class="post-day">
-                                {String(day).padStart(2, "0")}
+                    <div class="posts-list">
+                      {monthPosts
+                        .sort(
+                          (a, b) =>
+                            new Date(b.data.pubDatetime).getTime() -
+                            new Date(a.data.pubDatetime).getTime()
+                        )
+                        .map(post => {
+                          const day = new Date(post.data.pubDatetime).getDate();
+                          const isLazy = postIndex >= 6;
+                          postIndex++;
+                          return (
+                            <a
+                              href={prefix + getEntryPath(post)}
+                              class="post-card group"
+                              data-archive-card
+                              style={
+                                isLazy
+                                  ? {
+                                      contentVisibility: "auto",
+                                      containIntrinsicSize: "auto 110px",
+                                    }
+                                  : undefined
+                              }
+                            >
+                              <div class="post-aurora" data-card-aurora />
+                              <div class="post-border-glow" data-card-border />
+                              <div class="post-dot" />
+                              <div class="post-inner">
+                                <div class="post-day">
+                                  {String(day).padStart(2, "0")}
+                                </div>
+                                <div class="post-info">
+                                  <span
+                                    class="post-title flex items-center gap-2"
+                                    style={{
+                                      viewTransitionName: slugifyStr(
+                                        getLocalizedTitle(
+                                          post.id,
+                                          post.data.title,
+                                          locale
+                                        ).replaceAll(".", "-")
+                                      ),
+                                    }}
+                                  >
+                                    {post.collection === "galleries" && (
+                                      <span
+                                        title="Gallery"
+                                        class="inline-flex items-center justify-center rounded-md p-0.5 text-accent/80 opacity-70"
+                                      >
+                                        <IconGallery class="size-3.5" />
+                                      </span>
+                                    )}
+                                    {getLocalizedTitle(
+                                      post.id,
+                                      post.data.title,
+                                      locale
+                                    )}
+                                  </span>
+                                  <p class="post-desc">
+                                    {post.data.description}
+                                  </p>
+                                </div>
                               </div>
-                              <div class="post-info">
-                                <span
-                                  class="post-title flex items-center gap-2"
-                                  style={{
-                                    viewTransitionName: slugifyStr(
-                                      getLocalizedTitle(
-                                        post.id,
-                                        post.data.title,
-                                        locale
-                                      ).replaceAll(".", "-")
-                                    ),
-                                  }}
-                                >
-                                  {post.collection === "galleries" && (
-                                    <span
-                                      title="Gallery"
-                                      class="inline-flex items-center justify-center rounded-md p-0.5 text-accent/80 opacity-70"
-                                    >
-                                      <IconGallery class="size-3.5" />
-                                    </span>
-                                  )}
-                                  {getLocalizedTitle(
-                                    post.id,
-                                    post.data.title,
-                                    locale
-                                  )}
-                                </span>
-                                <p class="post-desc">{post.data.description}</p>
-                              </div>
-                            </div>
-                          </a>
-                        );
-                      })}
-                  </div>
-                </details>
-              ))}
-            </details>
-          );
-        })}
+                            </a>
+                          );
+                        })}
+                    </div>
+                  </details>
+                ))}
+              </details>
+            );
+          })}
+        </div>
       </div>
     </div>
   </main>
@@ -330,8 +337,9 @@ let postIndex = 0;
   }
 
   :global(nav[aria-label="breadcrumb"]) {
-    position: relative;
-    z-index: 10;
+    position: sticky;
+    top: 4.75rem;
+    z-index: 1;
     --foreground: #fff;
   }
 
@@ -349,6 +357,7 @@ let postIndex = 0;
 
   @media (max-width: 767px) {
     :global(nav[aria-label="breadcrumb"]) {
+      top: 3.75rem;
       margin-top: 0.5rem;
     }
   }

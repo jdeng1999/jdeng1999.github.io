@@ -1,0 +1,58 @@
+/* Shared sticky hero: the hero stays in place while page content scrolls
+   over it as an opaque layer. */
+main .sticky-hero.sticky-hero {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+}
+
+.hero-content-layer {
+  position: relative;
+  z-index: 10;
+  /* Keep child margins inside the opaque surface so no gap opens above the
+     footer and exposes the sticky hero. */
+  display: flow-root;
+  /* Short listing pages need enough scroll room to carry the opaque layer
+     past the full hero when they reach the end of the document. */
+  min-height: calc(26.125rem + 4rem);
+  background: var(--background);
+}
+
+/* Continue the page surface through the hero's bottom spacing and the main
+   element's bottom padding, where the shared backdrop otherwise shows. */
+.hero-content-layer::before,
+.hero-content-layer::after {
+  position: absolute;
+  inset-inline: 0;
+  content: "";
+  background: var(--background);
+  pointer-events: none;
+}
+
+.hero-content-layer::before {
+  bottom: 100%;
+  height: 1.25rem;
+}
+
+.hero-content-layer::after {
+  top: 100%;
+  height: var(--sticky-hero-bottom-fill, 0);
+}
+
+main[class~="pb-4"] > .hero-content-layer {
+  --sticky-hero-bottom-fill: 1rem;
+}
+
+main[class~="pb-12"] > .hero-content-layer {
+  --sticky-hero-bottom-fill: 3rem;
+}
+
+@media (max-width: 767px) {
+  .hero-content-layer::before {
+    height: 1rem;
+  }
+
+  .hero-content-layer {
+    min-height: 15.625rem;
+  }
+}

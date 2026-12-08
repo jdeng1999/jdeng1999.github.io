@@ -1075,6 +1075,50 @@ const initNowPlaying = () => {
   // While the expanded carousel is open, the footer deck is only visible as
   // a blurred backdrop, so its content swap is deferred until close.
   let deckPendingCenter: number | null = null;
+  // The backwards deck transition moves the deepest card to the front. That
+  // card normally shows index + 3, but the committed window is index - 1, so
+  // its content must be seeded before the animation. Otherwise the physical
+  // card shows the wrong track until commit and then visibly snaps.
+  let preparedPrevious: {
+    card: HTMLElement;
+    originalIndex: number;
+  } | null = null;
+
+  const previousTrackIndex = () => {
+    const count = tracks.length;
+    return (((index - 1) % count) + count) % count;
+  };
+
+  const preparePreviousCard = () => {
+    if (preparedPrevious || visibleCount < 2) return;
+    const card = deckCards[lastRole];
+    if (!card) return;
+
+    const originalIndex = Number(card.dataset.npTrackIndex);
+    if (!Number.isFinite(originalIndex)) return;
+
+    const targetIndex = previousTrackIndex();
+    const target = tracks[targetIndex];
+    if (!target) return;
+
+    preparedPrevious = { card, originalIndex };
+    applyCardContent(card, target, targetIndex);
+    paintCardState(card);
+    paintCardProgress(card);
+  };
+
+  const restorePreparedPreviousCard = () => {
+    if (!preparedPrevious) return;
+
+    const { card, originalIndex } = preparedPrevious;
+    preparedPrevious = null;
+    const original = tracks[originalIndex];
+    if (!original) return;
+
+    applyCardContent(card, original, originalIndex);
+    paintCardState(card);
+    paintCardProgress(card);
+  };
 
   const measureDeck = () => {
     remSize = unitRem();
@@ -1225,6 +1269,7 @@ const initNowPlaying = () => {
     deckTarget = 0;
     deckVelocity = 0;
     springing = false;
+    preparedPrevious = null;
 
     setActiveCard(deckCards[0]!);
     index = (((previousIndex + moved) % count) + count) % count;
@@ -1259,6 +1304,7 @@ const initNowPlaying = () => {
         deckOffset = 0;
         deckVelocity = 0;
         springing = false;
+        restorePreparedPreviousCard();
       }
     } else {
       const diff = deckTarget - deckOffset;
@@ -1285,6 +1331,8 @@ const initNowPlaying = () => {
 
   const slideToTrack = (direction: 1 | -1) => {
     if (visibleCount < 2) return;
+    if (direction < 0) preparePreviousCard();
+    else restorePreparedPreviousCard();
     springing = false;
     deckVelocity = 0;
     const base = Math.round(deckOffset);
@@ -1346,6 +1394,7 @@ const initNowPlaying = () => {
   const applyDeckWindowContent = () => {
     const count = tracks.length;
     if (!count) return;
+    preparedPrevious = null;
     deckCards.forEach((card, slot) => {
       const offset = deckSlotOffsets[slot] ?? 0;
       const trackIndex = (((index + offset) % count) + count) % count;
@@ -1356,6 +1405,7 @@ const initNowPlaying = () => {
   function setDeckWindow(centerIndex: number) {
     const count = tracks.length;
     if (!count) return;
+    preparedPrevious = null;
 
     const next = ((centerIndex % count) + count) % count;
     const deferContent = expandedOpen && !expandedClosing;
@@ -1699,6 +1749,8 @@ const initNowPlaying = () => {
     if (Math.abs(event.clientY - dragStartY) > 6) deckMoved = true;
 
     deckTarget = clampDrag(raw);
+    if (deckTarget < 0) preparePreviousCard();
+    else restorePreparedPreviousCard();
     startDeck();
   });
 
@@ -1912,6 +1964,7 @@ const initNowPlaying = () => {
   const settleDeck = () => {
     draggingDeck = false;
     dragPointerId = -1;
+    restorePreparedPreviousCard();
     deckOffset = 0;
     deckTarget = 0;
     deckVelocity = 0;
@@ -3196,6 +3249,7 @@ const initNowPlaying = () => {
         cancelAnimationFrame(deckFrame);
         deckFrame = 0;
       }
+      restorePreparedPreviousCard();
       window.clearTimeout(wheelTimer);
       window.clearTimeout(wheelUnlockTimer);
       wheelTimer = 0;

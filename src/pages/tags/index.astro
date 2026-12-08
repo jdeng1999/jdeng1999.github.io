@@ -46,7 +46,7 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
   <Header />
   <Breadcrumb />
   <main id="main-content" class="tags-page pb-12">
-    <section class="tags-hero" aria-labelledby="tags-hero-title">
+    <section class="tags-hero sticky-hero" aria-labelledby="tags-hero-title">
       <div class="tags-hero-inner">
         <h1 id="tags-hero-title" class="tags-hero-title">
           {t("tags.title")}
@@ -66,40 +66,42 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
       </div>
     </section>
 
-    <div class="app-layout">
-      <div class="tags-grid">
-        {tagsWithCount.map(({ tag, tagName, count }) => {
-          const intensity = count / maxCount;
-          return (
-            <a
-              href={`${prefix}/tags/${tag}/`}
-              transition:name={tag}
-              class="tag-card group"
-              data-tag-card
-            >
-              <div class="tag-aurora" data-tag-aurora />
-              <div class="tag-border-glow" data-tag-border />
-              <div class="tag-content">
-                <div class="flex items-center gap-1.5">
-                  <IconHash class="size-5 text-accent opacity-60 transition-opacity group-hover:opacity-100" />
-                  <span class="tag-name">{tagName}</span>
+    <div class="hero-content-layer">
+      <div class="app-layout">
+        <div class="tags-grid">
+          {tagsWithCount.map(({ tag, tagName, count }) => {
+            const intensity = count / maxCount;
+            return (
+              <a
+                href={`${prefix}/tags/${tag}/`}
+                transition:name={tag}
+                class="tag-card group"
+                data-tag-card
+              >
+                <div class="tag-aurora" data-tag-aurora />
+                <div class="tag-border-glow" data-tag-border />
+                <div class="tag-content">
+                  <div class="flex items-center gap-1.5">
+                    <IconHash class="size-5 text-accent opacity-60 transition-opacity group-hover:opacity-100" />
+                    <span class="tag-name">{tagName}</span>
+                  </div>
+                  <div class="tag-count">
+                    <span class="tag-count-number">{count}</span>
+                    <span class="tag-count-label">
+                      {count === 1 ? t("tags.post") : t("tags.posts")}
+                    </span>
+                  </div>
                 </div>
-                <div class="tag-count">
-                  <span class="tag-count-number">{count}</span>
-                  <span class="tag-count-label">
-                    {count === 1 ? t("tags.post") : t("tags.posts")}
-                  </span>
+                <div class="tag-bar">
+                  <div
+                    class="tag-bar-fill"
+                    style={`width: ${Math.max(intensity * 100, 8)}%`}
+                  />
                 </div>
-              </div>
-              <div class="tag-bar">
-                <div
-                  class="tag-bar-fill"
-                  style={`width: ${Math.max(intensity * 100, 8)}%`}
-                />
-              </div>
-            </a>
-          );
-        })}
+              </a>
+            );
+          })}
+        </div>
       </div>
     </div>
   </main>
@@ -164,8 +166,9 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
   }
 
   :global(nav[aria-label="breadcrumb"]) {
-    position: relative;
-    z-index: 10;
+    position: sticky;
+    top: 4.75rem;
+    z-index: 1;
     --foreground: #fff;
   }
 
@@ -183,6 +186,7 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
 
   @media (max-width: 767px) {
     :global(nav[aria-label="breadcrumb"]) {
+      top: 3.75rem;
       margin-top: 0.5rem;
     }
   }
