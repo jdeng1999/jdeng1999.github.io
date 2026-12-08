@@ -53,7 +53,7 @@ let postIndex = 0;
 <Layout title={`${t("archives.title")} | ${SITE.title}`}>
   <Header />
   <Breadcrumb />
-  <main id="main-content" class="pb-12">
+  <main id="main-content" class="archive-page pb-12">
     <!-- Archive hero -->
     <section class="archive-hero" aria-labelledby="archive-hero-title">
       <div class="archive-hero-inner">
@@ -319,6 +319,86 @@ let postIndex = 0;
 </script>
 
 <style>
+  .archive-page {
+    margin-top: -6.1875rem;
+  }
+
+  @media (min-width: 768px) {
+    .archive-page {
+      margin-top: -7.1875rem;
+    }
+  }
+
+  :global(nav[aria-label="breadcrumb"]) {
+    position: relative;
+    z-index: 10;
+    --foreground: #fff;
+  }
+
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-home),
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-link),
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-current) {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  :global(
+    nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item::before
+  ) {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  @media (max-width: 767px) {
+    :global(nav[aria-label="breadcrumb"]) {
+      margin-top: 0.5rem;
+    }
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+  ) {
+    --foreground: #fff;
+    --color-foreground: #fff;
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .site-brand
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip)
+  ) {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .nav-link.nav-active
+  ),
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip):hover
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .hamburger-line
+  ) {
+    background: rgba(255, 255, 255, 0.9);
+  }
+
   /* ===== Archive hero ===== */
   .archive-hero {
     position: relative;
@@ -339,12 +419,20 @@ let postIndex = 0;
     inset: 0;
     content: "";
     pointer-events: none;
-    background: radial-gradient(
-      ellipse 52% 46% at 50% 40%,
-      rgba(4, 7, 12, 0.48),
-      rgba(4, 7, 12, 0.2) 55%,
-      transparent 78%
-    );
+    background:
+      linear-gradient(
+        180deg,
+        rgba(4, 7, 12, 0.65) 0,
+        rgba(4, 7, 12, 0.45) 3.25rem,
+        rgba(4, 7, 12, 0.22) 6.5rem,
+        transparent 9rem
+      ),
+      radial-gradient(
+        ellipse 52% 46% at 50% 40%,
+        rgba(4, 7, 12, 0.48),
+        rgba(4, 7, 12, 0.2) 55%,
+        transparent 78%
+      );
   }
 
   .archive-hero-inner {
@@ -357,7 +445,12 @@ let postIndex = 0;
   .archive-hero-title {
     margin: 0;
     color: #fff;
-    font-family: var(--font-display);
+    font-family:
+      -apple-system, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+      STHeiti, "Microsoft YaHei", "Microsoft JhengHei", "Source Han Sans SC",
+      "Noto Sans CJK SC", "Source Han Sans CN", "Noto Sans SC",
+      "Source Han Sans TC", "Noto Sans CJK TC", "WenQuanYi Micro Hei", SimSun,
+      sans-serif;
     font-size: 3.125rem;
     font-weight: 700;
     line-height: 1.1;

@@ -4,7 +4,6 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
-import AuroraHero from "@/components/AuroraHero.astro";
 import IconHash from "@/assets/icons/IconHash.svg";
 import getUniqueTags from "@/utils/getUniqueTags";
 import getPostsByTag from "@/utils/getPostsByTag";
@@ -46,58 +45,62 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
 <Layout title={`${t("tags.title")} | ${SITE.title}`}>
   <Header />
   <Breadcrumb />
-  <main id="main-content" class="app-layout pb-12">
-    <!-- Hero with mouse-tracking aurora -->
-    <AuroraHero
-      title={t("tags.title")}
-      description={t("tags.desc")}
-      class="mb-10"
-    >
-      <div class="mt-4 flex items-center gap-2 text-sm text-foreground/50">
-        <span class="hero-badge hero-badge--quiet">
-          {tagsWithCount.length}
-          {t("tags.count")}
-        </span>
-        <span class="hero-badge hero-badge--quiet">
-          {posts.length}
-          {t("tags.postsCount")}
-        </span>
+  <main id="main-content" class="tags-page pb-12">
+    <section class="tags-hero" aria-labelledby="tags-hero-title">
+      <div class="tags-hero-inner">
+        <h1 id="tags-hero-title" class="tags-hero-title">
+          {t("tags.title")}
+        </h1>
+        <p class="tags-hero-desc">{t("tags.desc")}</p>
+        <div class="tags-hero-meta">
+          <span>
+            {tagsWithCount.length} {t("tags.count")}
+          </span>
+          <span class="tags-hero-meta-dot" aria-hidden="true">
+            ·
+          </span>
+          <span>
+            {posts.length} {t("tags.postsCount")}
+          </span>
+        </div>
       </div>
-    </AuroraHero>
+    </section>
 
-    <div class="tags-grid">
-      {tagsWithCount.map(({ tag, tagName, count }) => {
-        const intensity = count / maxCount;
-        return (
-          <a
-            href={`${prefix}/tags/${tag}/`}
-            transition:name={tag}
-            class="tag-card group"
-            data-tag-card
-          >
-            <div class="tag-aurora" data-tag-aurora />
-            <div class="tag-border-glow" data-tag-border />
-            <div class="tag-content">
-              <div class="flex items-center gap-1.5">
-                <IconHash class="size-5 text-accent opacity-60 transition-opacity group-hover:opacity-100" />
-                <span class="tag-name">{tagName}</span>
+    <div class="app-layout">
+      <div class="tags-grid">
+        {tagsWithCount.map(({ tag, tagName, count }) => {
+          const intensity = count / maxCount;
+          return (
+            <a
+              href={`${prefix}/tags/${tag}/`}
+              transition:name={tag}
+              class="tag-card group"
+              data-tag-card
+            >
+              <div class="tag-aurora" data-tag-aurora />
+              <div class="tag-border-glow" data-tag-border />
+              <div class="tag-content">
+                <div class="flex items-center gap-1.5">
+                  <IconHash class="size-5 text-accent opacity-60 transition-opacity group-hover:opacity-100" />
+                  <span class="tag-name">{tagName}</span>
+                </div>
+                <div class="tag-count">
+                  <span class="tag-count-number">{count}</span>
+                  <span class="tag-count-label">
+                    {count === 1 ? t("tags.post") : t("tags.posts")}
+                  </span>
+                </div>
               </div>
-              <div class="tag-count">
-                <span class="tag-count-number">{count}</span>
-                <span class="tag-count-label">
-                  {count === 1 ? t("tags.post") : t("tags.posts")}
-                </span>
+              <div class="tag-bar">
+                <div
+                  class="tag-bar-fill"
+                  style={`width: ${Math.max(intensity * 100, 8)}%`}
+                />
               </div>
-            </div>
-            <div class="tag-bar">
-              <div
-                class="tag-bar-fill"
-                style={`width: ${Math.max(intensity * 100, 8)}%`}
-              />
-            </div>
-          </a>
-        );
-      })}
+            </a>
+          );
+        })}
+      </div>
     </div>
   </main>
   <Footer />
@@ -150,6 +153,195 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
 </script>
 
 <style>
+  .tags-page {
+    margin-top: -6.1875rem;
+  }
+
+  @media (min-width: 768px) {
+    .tags-page {
+      margin-top: -7.1875rem;
+    }
+  }
+
+  :global(nav[aria-label="breadcrumb"]) {
+    position: relative;
+    z-index: 10;
+    --foreground: #fff;
+  }
+
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-home),
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-link),
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-current) {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  :global(
+    nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item::before
+  ) {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  @media (max-width: 767px) {
+    :global(nav[aria-label="breadcrumb"]) {
+      margin-top: 0.5rem;
+    }
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+  ) {
+    --foreground: #fff;
+    --color-foreground: #fff;
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .site-brand
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip)
+  ) {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .nav-link.nav-active
+  ),
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip):hover
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .hamburger-line
+  ) {
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .tags-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    min-height: 15.625rem;
+    padding: 5.9375rem 1rem 0.75rem;
+    margin-bottom: 1rem;
+    background: #808080 url("/images/tag-bg.jpg") center center / cover
+      no-repeat;
+    color: #fff;
+  }
+
+  .tags-hero::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background:
+      linear-gradient(
+        180deg,
+        rgba(4, 7, 12, 0.65) 0,
+        rgba(4, 7, 12, 0.45) 3.25rem,
+        rgba(4, 7, 12, 0.22) 6.5rem,
+        transparent 9rem
+      ),
+      radial-gradient(
+        ellipse 55% 48% at 50% 40%,
+        rgba(4, 7, 12, 0.42),
+        rgba(4, 7, 12, 0.16) 55%,
+        transparent 78%
+      );
+  }
+
+  .tags-hero-inner {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 46.875rem);
+    text-align: center;
+  }
+
+  .tags-hero-title {
+    margin: 0;
+    color: #fff;
+    font-family:
+      -apple-system, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+      STHeiti, "Microsoft YaHei", "Microsoft JhengHei", "Source Han Sans SC",
+      "Noto Sans CJK SC", "Source Han Sans CN", "Noto Sans SC",
+      "Source Han Sans TC", "Noto Sans CJK TC", "WenQuanYi Micro Hei", SimSun,
+      sans-serif;
+    font-size: 3.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.45),
+      0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .tags-hero-desc {
+    margin: 0.5rem 0 0;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 1.5;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  .tags-hero-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  .tags-hero-meta-dot {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  @media (min-width: 768px) {
+    .tags-hero {
+      min-height: 26.125rem;
+      padding: 9.375rem 1.5rem 3rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .tags-hero-title {
+      font-size: 5rem;
+    }
+
+    .tags-hero-desc {
+      margin-top: 0.625rem;
+      font-size: 1.125rem;
+      line-height: 1.65;
+    }
+
+    .tags-hero-meta {
+      margin-top: 1rem;
+    }
+  }
+
   /* ===== Tags Grid ===== */
   .tags-grid {
     display: grid;

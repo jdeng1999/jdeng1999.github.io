@@ -1,11 +1,8 @@
 ---
 import type { MarkdownLayoutProps } from "astro";
-import { Image } from "astro:assets";
-import avatar from "@/assets/images/avatar.jpg";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
-import AuroraHero from "@/components/AuroraHero.astro";
 import Layout from "./Layout.astro";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
@@ -23,27 +20,14 @@ const t = useTranslations(locale);
 >
   <Header />
   <Breadcrumb />
-  <main id="main-content" class="app-layout">
-    <!-- Hero with interactive aurora -->
-    <AuroraHero class="about-hero mb-12">
-      <div class="hero-content">
-        <div class="avatar-ring">
-          <div class="avatar-glow"></div>
-          <div class="avatar-inner">
-            <Image
-              src={avatar}
-              alt={`${SITE.author} avatar`}
-              width={380}
-              height={380}
-              class="avatar-image"
-              loading="eager"
-            />
-          </div>
-        </div>
-        <h1 class="hero-title">
-          <span class="name-glow">{SITE.author}</span>
+  <main id="main-content" class="about-page">
+    <section class="about-hero" aria-labelledby="about-hero-title">
+      <div class="about-hero-inner">
+        <h1 id="about-hero-title" class="about-hero-title">
+          {frontmatter.title}
         </h1>
-        <div class="hero-badges">
+        <p class="about-hero-name">芸 术 は 永 远 の 美 し い で す</p>
+        <div class="hero-badges about-hero-badges">
           <span class="badge" data-badge>
             {t("about.badge.dev")}
           </span>
@@ -55,14 +39,16 @@ const t = useTranslations(locale);
           </span>
         </div>
       </div>
-    </AuroraHero>
-
-    <section
-      id="about"
-      class="about-content app-prose mb-28 max-w-app prose-img:border-0"
-    >
-      <slot />
     </section>
+
+    <div class="app-layout">
+      <section
+        id="about"
+        class="about-content app-prose mb-28 max-w-app prose-img:border-0"
+      >
+        <slot />
+      </section>
+    </div>
   </main>
   <Footer />
 </Layout>
@@ -97,120 +83,200 @@ const t = useTranslations(locale);
 </script>
 
 <style>
-  .hero-content {
+  .about-page {
+    margin-top: -6.1875rem;
+  }
+
+  @media (min-width: 768px) {
+    .about-page {
+      margin-top: -7.1875rem;
+    }
+  }
+
+  :global(nav[aria-label="breadcrumb"]) {
     position: relative;
     z-index: 10;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 1.25rem;
+    --foreground: #fff;
   }
 
-  /* Avatar */
-  .avatar-ring {
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-home),
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-link),
+  :global(nav[aria-label="breadcrumb"] .breadcrumb-current) {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  :global(
+    nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item::before
+  ) {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  @media (max-width: 767px) {
+    :global(nav[aria-label="breadcrumb"]) {
+      margin-top: 0.5rem;
+    }
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+  ) {
+    --foreground: #fff;
+    --color-foreground: #fff;
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .site-brand
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip)
+  ) {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .nav-link.nav-active
+  ),
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip):hover
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .hamburger-line
+  ) {
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .about-hero {
     position: relative;
-    width: 184px;
-    height: 184px;
-    border-radius: 50%;
-    padding: 3px;
-    background: conic-gradient(
-      from 0deg,
-      var(--color-accent),
-      var(--color-border),
-      var(--color-accent),
-      var(--color-border),
-      var(--color-accent)
-    );
-    animation: ring-spin 6s linear infinite;
-  }
-
-  @keyframes ring-spin {
-    0% {
-      transform: rotate(0deg);
-    }
-    100% {
-      transform: rotate(360deg);
-    }
-  }
-
-  .avatar-glow {
-    position: absolute;
-    inset: -12px;
-    border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--color-accent) 30%, transparent),
-      transparent 70%
-    );
-    animation: pulse-glow 3s ease-in-out infinite;
-    pointer-events: none;
-  }
-
-  @keyframes pulse-glow {
-    0%,
-    100% {
-      opacity: 0.3;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 0.7;
-      transform: scale(1.15);
-    }
-  }
-
-  .avatar-inner {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--color-background);
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    animation: ring-spin 6s linear infinite reverse;
-  }
-
-  .avatar-image {
-    display: block;
     width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
+    min-height: 15.625rem;
+    padding: 5.9375rem 1rem 0.75rem;
+    margin-bottom: 1rem;
+    background: #808080 url("/images/about-bg.jpg") center center / cover
+      no-repeat;
+    color: #fff;
   }
 
-  .hero-title {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
+  .about-hero::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    pointer-events: none;
+    background:
+      linear-gradient(
+        180deg,
+        rgba(4, 7, 12, 0.65) 0,
+        rgba(4, 7, 12, 0.45) 3.25rem,
+        rgba(4, 7, 12, 0.22) 6.5rem,
+        transparent 9rem
+      ),
+      radial-gradient(
+        ellipse 55% 48% at 50% 40%,
+        rgba(4, 7, 12, 0.42),
+        rgba(4, 7, 12, 0.16) 55%,
+        transparent 78%
+      );
   }
 
-  .greeting {
-    font-size: 1rem;
-    font-weight: 400;
-    color: var(--color-foreground);
-    opacity: 0.7;
+  .about-hero-inner {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 46.875rem);
+    text-align: center;
   }
 
-  .name-glow {
-    font-size: 2rem;
-    font-weight: 800;
-    background: linear-gradient(
-      135deg,
-      var(--color-foreground) 30%,
-      var(--color-accent)
-    );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    filter: drop-shadow(
-      0 0 25px color-mix(in srgb, var(--color-accent) 30%, transparent)
-    );
+  .about-hero-title {
+    margin: 0;
+    color: #fff;
+    font-family: var(--font-app);
+    font-size: 3.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.45),
+      0 8px 28px rgba(0, 0, 0, 0.35);
   }
 
-  @media (min-width: 640px) {
-    .name-glow {
-      font-size: 2.5rem;
+  .about-hero-name {
+    margin: 0.625rem 0 0;
+    color: rgba(255, 255, 255, 0.94);
+    font-size: 1.125rem;
+    font-weight: 300;
+    line-height: 1.5;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  .about-hero-badges {
+    margin-top: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    .about-hero {
+      min-height: 26.125rem;
+      padding: 9.375rem 1.5rem 3rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .about-hero-title {
+      font-size: 5rem;
+    }
+
+    .about-hero-name {
+      margin-top: 0.75rem;
+    }
+
+    .about-hero-badges {
+      margin-top: 1.25rem;
+    }
+  }
+
+  :global(.about-github-activity) {
+    display: grid;
+    gap: 1.75rem;
+    margin-block: 2.5rem;
+  }
+
+  :global(.about-github-activity .github-activity.github-activity) {
+    margin-block: 0;
+  }
+
+  :global(.about-github-activity .about-avatar) {
+    justify-self: center;
+  }
+
+  @media (min-width: 1200px) {
+    :global(.about-github-activity) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: clamp(1.5rem, 2.5vw, 2.25rem);
+      width: min(72rem, calc(100vw - 3rem));
+      margin-inline: calc(50% - min(36rem, 50vw - 1.5rem));
+    }
+
+    :global(.about-github-activity .about-avatar) {
+      justify-self: end;
     }
   }
 
@@ -233,13 +299,9 @@ const t = useTranslations(locale);
     font-size: 0.8rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    color: var(--color-foreground);
-    background: color-mix(
-      in srgb,
-      var(--color-foreground) 4%,
-      var(--color-background)
-    );
-    border: 1px solid color-mix(in srgb, var(--color-accent) 15%, transparent);
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     backdrop-filter: blur(12px);
     transition:
       transform 0.3s ease,
@@ -271,10 +333,10 @@ const t = useTranslations(locale);
 
   .badge:hover {
     transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+    border-color: rgba(255, 255, 255, 0.45);
     box-shadow:
-      0 6px 20px color-mix(in srgb, var(--color-accent) 15%, transparent),
-      inset 0 1px 0 color-mix(in srgb, var(--color-accent) 8%, transparent);
+      0 6px 20px rgba(0, 0, 0, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
 
   .badge:hover::before {

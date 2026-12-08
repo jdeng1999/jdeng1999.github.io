@@ -1,0 +1,113 @@
+---
+import { Image } from "astro:assets";
+import avatar from "@/assets/images/avatar.jpg";
+import { SITE } from "@/config";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className = "" } = Astro.props;
+---
+
+<div class:list={["about-avatar", className]}>
+  <div class="avatar-ring">
+    <div class="avatar-glow" aria-hidden="true"></div>
+    <div class="avatar-inner">
+      <Image
+        src={avatar}
+        alt={`${SITE.author} avatar`}
+        width={380}
+        height={380}
+        class="avatar-image"
+        loading="eager"
+      />
+    </div>
+  </div>
+</div>
+
+<style>
+  .about-avatar {
+    width: 184px;
+    height: 184px;
+    flex: none;
+  }
+
+  .avatar-ring {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    padding: 3px;
+    background: conic-gradient(
+      from 0deg,
+      var(--color-accent),
+      var(--color-border),
+      var(--color-accent),
+      var(--color-border),
+      var(--color-accent)
+    );
+    animation: ring-spin 6s linear infinite;
+  }
+
+  @keyframes ring-spin {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  .avatar-glow {
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--color-accent) 30%, transparent),
+      transparent 70%
+    );
+    animation: pulse-glow 3s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @keyframes pulse-glow {
+    0%,
+    100% {
+      opacity: 0.3;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.7;
+      transform: scale(1.15);
+    }
+  }
+
+  .avatar-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--color-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: ring-spin 6s linear infinite reverse;
+  }
+
+  .avatar-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 640px) {
+    .about-avatar {
+      width: 160px;
+      height: 160px;
+    }
+  }
+</style>
