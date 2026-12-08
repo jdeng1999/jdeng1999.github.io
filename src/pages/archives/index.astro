@@ -41,6 +41,12 @@ const monthFormatter = new Intl.DateTimeFormat(
 );
 const getMonthName = (month: number) =>
   monthFormatter.format(new Date(2000, month - 1, 1));
+const monthShortFormatter = new Intl.DateTimeFormat(
+  locale === "zh" ? "zh-CN" : "en-US",
+  { month: "short" }
+);
+const getMonthShortName = (month: number) =>
+  monthShortFormatter.format(new Date(2000, month - 1, 1));
 
 const totalPosts = posts.length;
 
@@ -97,6 +103,9 @@ let postIndex = 0;
                 post => post.data.pubDatetime.getMonth() + 1
               )
             ).sort(([a], [b]) => Number(b) - Number(a));
+            const monthPreview = monthGroups
+              .map(([month]) => getMonthShortName(Number(month)))
+              .join(" · ");
 
             return (
               <details class="year-section" data-archive-year={year}>
@@ -105,6 +114,9 @@ let postIndex = 0;
                   <span class="year-heading">
                     <span class="year-label">{year}</span>
                     <span class="year-count">{yearPosts.length}</span>
+                  </span>
+                  <span class="year-preview" aria-hidden="true">
+                    {monthPreview}
                   </span>
                   <span
                     class="year-zodiac"
@@ -340,7 +352,7 @@ let postIndex = 0;
 
   :global(nav[aria-label="breadcrumb"]) {
     position: sticky;
-    top: 4.75rem;
+    top: 5rem;
     z-index: 1;
     --foreground: #fff;
   }
@@ -359,7 +371,7 @@ let postIndex = 0;
 
   @media (max-width: 767px) {
     :global(nav[aria-label="breadcrumb"]) {
-      top: 3.75rem;
+      top: 4rem;
       margin-top: 0.5rem;
     }
   }
@@ -620,6 +632,45 @@ let postIndex = 0;
     transform: translateY(-0.15rem);
   }
 
+  .year-preview {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 0.75rem;
+    overflow: hidden;
+    color: color-mix(in srgb, var(--color-foreground) 34%, transparent);
+    font-family: var(--font-ui);
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .year-preview::before {
+    width: 0.3rem;
+    height: 0.3rem;
+    flex: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-accent) 42%, transparent);
+    box-shadow: 0 0 0 0.2rem
+      color-mix(in srgb, var(--color-accent) 6%, transparent);
+    content: "";
+  }
+
+  .year-preview::after {
+    min-width: 2rem;
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-accent) 20%, transparent),
+      transparent
+    );
+    content: "";
+  }
+
   /* ===== Month ===== */
   .month-section {
     margin-bottom: 1.5rem;
@@ -852,6 +903,14 @@ let postIndex = 0;
     }
     .year-zodiac {
       font-size: 1.35rem;
+    }
+    .year-preview {
+      gap: 0.5rem;
+      font-size: 0.58rem;
+      letter-spacing: 0.08em;
+    }
+    .year-preview::after {
+      min-width: 1rem;
     }
     .post-dot {
       left: -1.75rem;

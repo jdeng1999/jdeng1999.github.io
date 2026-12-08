@@ -4,13 +4,22 @@ main .sticky-hero.sticky-hero {
   position: sticky;
   top: 0;
   z-index: 0;
-  --hero-top-veil-strong: color-mix(
-    in srgb,
-    var(--background) 76%,
-    transparent
+  --hero-top-veil-strong: transparent;
+  --hero-top-veil-mid: transparent;
+  --hero-top-veil-soft: transparent;
+}
+
+/* Keep the header area of every hero image crisp. The previous top-down veil
+   and the light-theme mobile gradient both left a dark band under the glass
+   header; a soft centre-only shade keeps the title legible without dimming
+   the top edge. */
+body main .sticky-hero.sticky-hero::before {
+  background: radial-gradient(
+    ellipse 58% 34% at 50% 54%,
+    rgba(4, 7, 12, 0.36) 0%,
+    rgba(4, 7, 12, 0.14) 55%,
+    transparent 78%
   );
-  --hero-top-veil-mid: color-mix(in srgb, var(--background) 46%, transparent);
-  --hero-top-veil-soft: color-mix(in srgb, var(--background) 18%, transparent);
 }
 
 /* A quiet wash at the image's lower edge lets the photo resolve into the
@@ -93,16 +102,6 @@ main[class~="pb-12"] > .hero-content-layer {
   main .sticky-hero.sticky-hero::after {
     height: 3.5rem;
   }
-
-  html[data-theme="light"] .sticky-hero::before {
-    background: linear-gradient(
-      180deg,
-      var(--hero-top-veil-strong) 0,
-      var(--hero-top-veil-mid) 2.25rem,
-      var(--hero-top-veil-soft) 4.25rem,
-      transparent 6rem
-    );
-  }
 }
 
 html[lang="zh"]
@@ -120,16 +119,6 @@ html[lang="zh"]
 html[data-theme="light"] {
   --hero-chrome-fg: #31343a;
   --hero-chrome-fg-soft: rgb(49 52 58 / 82%);
-}
-
-html[data-theme="light"] .sticky-hero {
-  --hero-top-veil-strong: color-mix(
-    in srgb,
-    var(--background) 92%,
-    transparent
-  );
-  --hero-top-veil-mid: color-mix(in srgb, var(--background) 54%, transparent);
-  --hero-top-veil-soft: color-mix(in srgb, var(--background) 10%, transparent);
 }
 
 html[data-theme="dark"] {

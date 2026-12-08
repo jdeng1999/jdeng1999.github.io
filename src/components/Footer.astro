@@ -218,6 +218,15 @@ const { noMarginTop = false, class: className, ...attrs } = Astro.props;
     );
   }
 
+  /* The footer is a site-level sign-off rather than a reading column. Let it
+     breathe slightly wider than the article grid on desktop so the identity
+     block uses the otherwise empty left margin. */
+  @media (min-width: 1024px) {
+    .footer-wrapper > .app-layout {
+      max-width: min(104rem, 70vw);
+    }
+  }
+
   @supports (
     (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
   ) {

@@ -1197,6 +1197,121 @@ const totalLabel = formatTime(first.duration);
     --np-expand-gold: #a97421;
   }
 
+  /* A restrained constellation for the expanded record carousel. The stars
+     sit behind the cards, so they add depth without competing with artwork or
+     controls. */
+  .np-expand::before,
+  .np-expand::after {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    content: "";
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.55s ease;
+  }
+
+  .np-expand::before {
+    z-index: 1;
+    background-image:
+      radial-gradient(
+        circle at 22% 28%,
+        color-mix(in srgb, var(--np-expand-gold) 82%, #ffffff) 0 1px,
+        transparent 1.8px
+      ),
+      radial-gradient(
+        circle at 71% 21%,
+        color-mix(in srgb, var(--color-accent) 68%, #ffffff) 0 1px,
+        transparent 1.8px
+      ),
+      radial-gradient(
+        circle at 39% 77%,
+        color-mix(in srgb, var(--np-expand-gold) 65%, #ffffff) 0 1.2px,
+        transparent 2px
+      ),
+      radial-gradient(
+        circle at 83% 67%,
+        color-mix(in srgb, var(--color-accent) 50%, #ffffff) 0 0.8px,
+        transparent 1.5px
+      );
+    background-position:
+      0 0,
+      7rem 3rem,
+      2rem 9rem,
+      11rem 1rem;
+    background-size:
+      19rem 15rem,
+      27rem 22rem,
+      23rem 18rem,
+      31rem 25rem;
+    animation: np-expand-stars 22s linear infinite;
+    mask-image: radial-gradient(
+      ellipse 72% 70% at 50% 50%,
+      #000 10%,
+      rgba(0, 0, 0, 0.72) 54%,
+      transparent 100%
+    );
+    -webkit-mask-image: radial-gradient(
+      ellipse 72% 70% at 50% 50%,
+      #000 10%,
+      rgba(0, 0, 0, 0.72) 54%,
+      transparent 100%
+    );
+  }
+
+  .np-expand::after {
+    inset: 9% 8%;
+    border-radius: 50%;
+    background:
+      radial-gradient(
+        ellipse at 50% 48%,
+        color-mix(in srgb, var(--np-expand-gold) 8%, transparent),
+        transparent 61%
+      ),
+      radial-gradient(
+        ellipse at 16% 28%,
+        color-mix(in srgb, var(--color-accent) 5%, transparent),
+        transparent 52%
+      ),
+      radial-gradient(
+        ellipse at 84% 72%,
+        color-mix(in srgb, var(--np-expand-gold) 5%, transparent),
+        transparent 54%
+      );
+    filter: blur(10px);
+  }
+
+  .np-expand.is-open::before {
+    opacity: 0.78;
+  }
+
+  .np-expand.is-open::after {
+    opacity: 0.8;
+  }
+
+  .np-expand.is-closing::before,
+  .np-expand.is-closing::after {
+    opacity: 0;
+    transition-delay: 0s;
+  }
+
+  @keyframes np-expand-stars {
+    from {
+      background-position:
+        0 0,
+        7rem 3rem,
+        2rem 9rem,
+        11rem 1rem;
+    }
+    to {
+      background-position:
+        3rem -5rem,
+        4rem -4rem,
+        6rem 3rem,
+        7rem -5rem;
+    }
+  }
+
   .np-expand-halo {
     position: absolute;
     top: 50%;
@@ -1647,7 +1762,7 @@ const totalLabel = formatTime(first.duration);
   .np-expand-stage {
     position: absolute;
     inset: 0;
-    z-index: 1;
+    z-index: 2;
     width: min(96vw, 74rem);
     height: 100%;
     margin: 0 auto;
@@ -2056,6 +2171,10 @@ const totalLabel = formatTime(first.duration);
       animation: none;
       opacity: var(--o, 0.48);
       transform: translate3d(0, 0, 0) scale(0.9);
+    }
+
+    .np-expand::before {
+      animation: none;
     }
 
     .np-card,

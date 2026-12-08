@@ -197,6 +197,7 @@ const metaDesc = t("posts.desc");
 </Layout>
 
 <script>
+  const POSTS_VIEW_STATE_KEY = "posts-view-state";
   let cleanupController: AbortController | null = null;
 
   function initPostsPage() {
@@ -230,8 +231,28 @@ const metaDesc = t("posts.desc");
     const showingLabel = defaultContainer?.dataset.showingLabel || "Showing";
     const ofLabel = defaultContainer?.dataset.ofLabel || "of";
 
-    let activeTag = "all";
-    let visibleLimit = pageSize;
+    let restoredView: { activeTag?: string; visibleLimit?: number } | undefined;
+    try {
+      const raw = sessionStorage.getItem(POSTS_VIEW_STATE_KEY);
+      if (raw) {
+        restoredView = JSON.parse(raw) as {
+          activeTag?: string;
+          visibleLimit?: number;
+        };
+        sessionStorage.removeItem(POSTS_VIEW_STATE_KEY);
+      }
+    } catch {
+      /* storage can be unavailable */
+    }
+
+    let activeTag =
+      typeof restoredView?.activeTag === "string"
+        ? restoredView.activeTag
+        : "all";
+    let visibleLimit = Math.max(
+      pageSize,
+      Number(restoredView?.visibleLimit) || pageSize
+    );
 
     function updateCards() {
       if (cards.length === 0) return;
@@ -262,7 +283,19 @@ const metaDesc = t("posts.desc");
       const filterBtns = Array.from(
         filterBar.querySelectorAll<HTMLButtonElement>("[data-tag-filter]")
       );
+
+      if (
+        activeTag !== "all" &&
+        !filterBtns.some(btn => btn.dataset.tagFilter === activeTag)
+      ) {
+        activeTag = "all";
+      }
+
       filterBtns.forEach(btn => {
+        const isSelected = (btn.dataset.tagFilter || "all") === activeTag;
+        btn.classList.toggle("active", isSelected);
+        btn.setAttribute("aria-pressed", String(isSelected));
+
         btn.addEventListener(
           "click",
           () => {
@@ -279,6 +312,27 @@ const metaDesc = t("posts.desc");
         );
       });
     }
+
+    // A language switch swaps the listing markup. Keep the reader's current
+    // expansion depth and tag filter for the incoming language page.
+    document.addEventListener(
+      "click",
+      event => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (!target.closest("[data-lang-toggle]")) return;
+
+        try {
+          sessionStorage.setItem(
+            POSTS_VIEW_STATE_KEY,
+            JSON.stringify({ activeTag, visibleLimit })
+          );
+        } catch {
+          /* storage can be unavailable */
+        }
+      },
+      { signal, capture: true }
+    );
 
     if (loadMoreBtn) {
       loadMoreBtn.addEventListener(
@@ -392,7 +446,7 @@ const metaDesc = t("posts.desc");
 
   :global(nav[aria-label="breadcrumb"]) {
     position: sticky;
-    top: 4.75rem;
+    top: 5rem;
     z-index: 1;
     --foreground: #fff;
   }
@@ -411,7 +465,7 @@ const metaDesc = t("posts.desc");
 
   @media (max-width: 767px) {
     :global(nav[aria-label="breadcrumb"]) {
-      top: 3.75rem;
+      top: 4rem;
       margin-top: 0.5rem;
     }
   }

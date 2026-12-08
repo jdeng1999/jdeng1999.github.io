@@ -151,6 +151,10 @@
 
     blockquote {
       @apply rounded-r-xl border-s-[3px] border-accent/80 bg-accent/5 py-4 pr-5 pl-6 text-[1.02rem] leading-relaxed wrap-break-word text-foreground/85 shadow-sm shadow-accent/5;
+      font-family: var(--font-ui);
+      font-style: normal;
+      letter-spacing: 0.005em;
+      text-indent: 0;
     }
 
     blockquote p:first-of-type::before,
@@ -289,6 +293,19 @@
     }
   }
 
+  /* Chinese prose reads better with a clear paragraph opening and tighter
+     CJK typography. Only direct article paragraphs are indented so notes,
+     lists, and code-adjacent content keep their own rhythm. */
+  html[lang="zh"] #article > p {
+    text-indent: 2em;
+    text-align: justify;
+    text-justify: inter-ideograph;
+  }
+
+  html[lang="zh"] #article > p:has(> img:only-child) {
+    text-indent: 0;
+  }
+
   /* ===== Code Blocks & Syntax Highlighting ===== */
   .astro-code,
   code {
@@ -306,7 +323,8 @@
     );
     @apply flex border bg-(--shiki-light-bg) text-(--shiki-light) outline-border [&_span]:text-(--shiki-light);
     border-color: color-mix(in srgb, var(--border) 45%, transparent);
-    padding: 1.75rem 1rem 0.95rem;
+    padding: 2.4rem 1.5rem 0.95rem;
+    scroll-padding-inline-end: 1.5rem;
     -ms-overflow-style: none;
     scrollbar-width: none;
     overscroll-behavior-x: contain;

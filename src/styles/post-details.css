@@ -13,7 +13,7 @@
 
 .code-block-toolbar {
   position: sticky;
-  top: calc(3.25rem + 1rem);
+  top: calc(3.5rem + 1rem);
   z-index: 5;
   display: flex;
   align-items: flex-start;
@@ -26,8 +26,8 @@
 
 .code-block-toolbar .code-file-name {
   position: relative;
-  top: -0.75rem;
-  margin-inline-start: 0.5rem;
+  top: 0.5rem;
+  margin-inline-start: 0.75rem;
   flex: none;
   pointer-events: none;
   white-space: nowrap;
@@ -35,15 +35,11 @@
 
 .code-block-toolbar .copy-code {
   position: relative;
-  top: -0.75rem;
+  top: 0.35rem;
+  margin-inline-start: auto;
   margin-inline-end: 0.75rem;
   flex: none;
   pointer-events: auto;
-}
-
-.is-code-toolbar-stuck .copy-code::before,
-.is-code-toolbar-stuck .code-file-name::before {
-  opacity: 0;
 }
 
 .code-block-sentinel {
@@ -89,38 +85,11 @@ button.copy-code {
   transition: background-color 0.2s ease;
 }
 
-/* Cut a narrow gap in the code frame, just beyond the button surface. */
-.copy-code::before {
-  position: absolute;
-  top: calc(-1 * var(--file-name-offset, -0.75rem) - 1px);
-  right: -4px;
-  left: -4px;
-  z-index: -2;
-  height: 2px;
-  background: var(--background);
-  content: "";
-  pointer-events: none;
-}
-
 .code-file-name {
   z-index: 1;
   border: 0;
   background: transparent;
   color: color-mix(in srgb, var(--foreground) 48%, transparent);
-}
-
-/* Same narrow frame gap around the whole filename chip. */
-.code-file-name::before {
-  position: absolute;
-  top: 50%;
-  right: -4px;
-  left: -4px;
-  z-index: -1;
-  height: 2px;
-  background: var(--background);
-  content: "";
-  pointer-events: none;
-  transform: translateY(-50%);
 }
 
 .code-file-name-chip {
@@ -399,7 +368,16 @@ html[data-theme="dark"] .code-file-name-chip {
      cut off. Extend the paint area without changing the heading's flow size. */
   padding-block: 0.12em;
   margin-block: -0.12em;
-  text-wrap: balance;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  text-wrap: nowrap;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  touch-action: pan-x;
   background: linear-gradient(
     135deg,
     var(--accent) 0%,
@@ -410,6 +388,15 @@ html[data-theme="dark"] .code-file-name-chip {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+.post-title::-webkit-scrollbar {
+  display: none;
+}
+
+.post-title:focus-visible {
+  outline: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 0.25rem;
 }
 
 /* Hero Aurora glow layer — gradient-only, no filter:blur (avoids repaint) */

@@ -92,7 +92,8 @@ html[data-theme="dark"] #main-header {
    lift the wordmark slightly so the bottom breathes as much as the top
    inside the fixed-height pill. */
 #main-header .site-brand {
-  padding-bottom: 0.375rem;
+  padding-bottom: 0.125rem;
+  transform: translateY(0.16rem);
 }
 
 #main-header .site-brand .site-logo {
