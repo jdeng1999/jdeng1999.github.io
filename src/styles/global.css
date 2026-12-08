@@ -16,6 +16,11 @@
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+:root {
+  /* Brand accents stay consistent when the light/dark palette changes. */
+  --brand-accent: #008fec;
+}
+
 :root,
 html[data-theme="light"] {
   --background: #f7f8fa;

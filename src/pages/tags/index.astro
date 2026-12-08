@@ -4,6 +4,7 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
+import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import IconHash from "@/assets/icons/IconHash.svg";
 import getUniqueTags from "@/utils/getUniqueTags";
 import getPostsByTag from "@/utils/getPostsByTag";
@@ -47,6 +48,12 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
   <Breadcrumb />
   <main id="main-content" class="tags-page pb-12">
     <section class="tags-hero sticky-hero" aria-labelledby="tags-hero-title">
+      <HeroBackdropImage
+        name="tag-bg"
+        width={1900}
+        height={870}
+        widths={[768, 1280, 1900]}
+      />
       <div class="tags-hero-inner">
         <h1 id="tags-hero-title" class="tags-hero-title">
           {t("tags.title")}
@@ -246,35 +253,28 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
     min-height: 15.625rem;
     padding: 5.9375rem 1rem 0.75rem;
     margin-bottom: 1rem;
-    background: #808080 url("/images/tag-bg.jpg") center center / cover
-      no-repeat;
+    background: #808080;
     color: #fff;
   }
 
   .tags-hero::before {
     position: absolute;
     inset: 0;
+    z-index: 1;
     content: "";
     pointer-events: none;
-    background:
-      linear-gradient(
-        180deg,
-        rgba(4, 7, 12, 0.65) 0,
-        rgba(4, 7, 12, 0.45) 3.25rem,
-        rgba(4, 7, 12, 0.22) 6.5rem,
-        transparent 9rem
-      ),
-      radial-gradient(
-        ellipse 55% 48% at 50% 40%,
-        rgba(4, 7, 12, 0.42),
-        rgba(4, 7, 12, 0.16) 55%,
-        transparent 78%
-      );
+    background: linear-gradient(
+      180deg,
+      var(--hero-top-veil-strong) 0,
+      var(--hero-top-veil-mid) 3.25rem,
+      var(--hero-top-veil-soft) 6.5rem,
+      transparent 9rem
+    );
   }
 
   .tags-hero-inner {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     width: min(100%, 46.875rem);
     text-align: center;
   }

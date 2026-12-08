@@ -155,7 +155,10 @@ const { noMarginTop = false, class: className, ...attrs } = Astro.props;
         <div id="site-music-player" class="footer-music" transition:persist>
           <NowPlaying
             label={t("footer.listening")}
-            enjoyLabel={t("footer.enjoy")}
+            lyricsLoadingLabel={t("footer.lyricsLoading")}
+            lyricsUnavailableLabel={t("footer.lyricsUnavailable")}
+            lyricsPreviewUnavailableLabel={t("footer.lyricsPreviewUnavailable")}
+            lyricsSourceLabel={t("footer.lyricsSource")}
             openLabel={t("footer.openSpotify")}
             playLabel={t("footer.play")}
             pauseLabel={t("footer.pause")}

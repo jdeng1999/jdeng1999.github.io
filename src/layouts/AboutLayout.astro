@@ -3,6 +3,7 @@ import type { MarkdownLayoutProps } from "astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
+import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import Layout from "./Layout.astro";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
@@ -22,6 +23,7 @@ const t = useTranslations(locale);
   <Breadcrumb />
   <main id="main-content" class="about-page">
     <section class="about-hero sticky-hero" aria-labelledby="about-hero-title">
+      <HeroBackdropImage name="about-bg" width={7680} height={4320} />
       <div class="about-hero-inner">
         <h1 id="about-hero-title" class="about-hero-title">
           {frontmatter.title}
@@ -176,35 +178,29 @@ const t = useTranslations(locale);
     min-height: 15.625rem;
     padding: 5.9375rem 1rem 0.75rem;
     margin-bottom: 1rem;
-    background: #808080 url("/images/about-bg.jpg") center center / cover
-      no-repeat;
+    background: #808080;
     color: #fff;
+    --hero-image-position: 50% 30%;
   }
 
   .about-hero::before {
     position: absolute;
     inset: 0;
+    z-index: 1;
     content: "";
     pointer-events: none;
-    background:
-      linear-gradient(
-        180deg,
-        rgba(4, 7, 12, 0.65) 0,
-        rgba(4, 7, 12, 0.45) 3.25rem,
-        rgba(4, 7, 12, 0.22) 6.5rem,
-        transparent 9rem
-      ),
-      radial-gradient(
-        ellipse 55% 48% at 50% 40%,
-        rgba(4, 7, 12, 0.42),
-        rgba(4, 7, 12, 0.16) 55%,
-        transparent 78%
-      );
+    background: linear-gradient(
+      180deg,
+      var(--hero-top-veil-strong) 0,
+      var(--hero-top-veil-mid) 3.25rem,
+      var(--hero-top-veil-soft) 6.5rem,
+      transparent 9rem
+    );
   }
 
   .about-hero-inner {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     width: min(100%, 46.875rem);
     text-align: center;
   }

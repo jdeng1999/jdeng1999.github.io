@@ -49,6 +49,9 @@ export const SITE = {
     // To give every visitor the full song (not just Spotify's 30s preview),
     // place the audio files in `public/audio/` and keep the `src` paths below.
     // If a local file is missing, that track falls back to Spotify's preview.
+    // Lyrics come from LRCLIB. previewStart is the full-song offset encoded in
+    // Spotify's audio-preview metadata, so preview progress can be mapped back
+    // to the matching LRC timestamps without estimating anything.
     tracks: [
       {
         title: "遠走高飛",
@@ -59,7 +62,8 @@ export const SITE = {
         url: "https://open.spotify.com/track/2JMNA26jO8Yp6hN54xvhAv",
         src: "",
         duration: 222, // fallback duration in seconds, refined by the player
-        lyrics: [],
+        lyricsId: 36142220,
+        previewStart: 145.18982,
       },
       {
         title: "Bones",
@@ -70,7 +74,8 @@ export const SITE = {
         url: "https://open.spotify.com/track/6lt8Z886tMHpNqzOFWX8Yn",
         src: "",
         duration: 169,
-        lyrics: [],
+        lyricsId: 6376826,
+        previewStart: 105.09529,
       },
       {
         title: "孤星淚 (Live)",
@@ -81,7 +86,8 @@ export const SITE = {
         url: "https://open.spotify.com/track/5XRTanuorhcM0OwlzCRzrh",
         src: "",
         duration: 307,
-        lyrics: [],
+        lyricsId: 16609106,
+        previewStart: 121.82564,
       },
       {
         title: "Style",
@@ -92,7 +98,8 @@ export const SITE = {
         url: "https://open.spotify.com/track/4lIxdJw6W3Fg4vUIYCB0S5",
         src: "",
         duration: 231,
-        lyrics: [],
+        lyricsId: 32108325,
+        previewStart: 148.3933,
       },
       {
         title: "自由的你",
@@ -103,7 +110,8 @@ export const SITE = {
         url: "https://open.spotify.com/track/2a3CGolEag3y3weurGvkLV",
         src: "",
         duration: 296,
-        lyrics: [],
+        lyricsId: 39571871,
+        previewStart: null, // Spotify preview has no reliable start metadata.
       },
       {
         title: "Free Fall",
@@ -114,7 +122,8 @@ export const SITE = {
         url: "https://open.spotify.com/track/2RAzz66MFzOVu7dk1K9czY",
         src: "",
         duration: 237,
-        lyrics: [],
+        lyricsId: 5890615,
+        previewStart: null, // Spotify preview has no reliable start metadata.
       },
       {
         title: "髮如雪",
@@ -125,7 +134,8 @@ export const SITE = {
         url: "https://open.spotify.com/track/1jEAOrekJF0h2Rvf6mpCLd",
         src: "",
         duration: 301,
-        lyrics: [],
+        lyricsId: 3050109,
+        previewStart: 79.23267,
       },
       {
         title: "Moonlight Mile (2009 Mix)",
@@ -136,7 +146,8 @@ export const SITE = {
         url: "https://open.spotify.com/track/3w7hnMNX4zVZeBJ6LisTjT",
         src: "",
         duration: 357,
-        lyrics: [],
+        lyricsId: 27100169,
+        previewStart: 227.06708,
       },
       {
         title: "流年",
@@ -147,7 +158,8 @@ export const SITE = {
         url: "https://open.spotify.com/track/7wL87unK7Vi96HM0I5vgB0",
         src: "",
         duration: 276,
-        lyrics: [],
+        lyricsId: 25287192,
+        previewStart: 100.34166,
       },
     ],
   },

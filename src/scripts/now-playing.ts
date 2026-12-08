@@ -1,6 +1,10 @@
 import { soundGain } from "@/scripts/sound";
-
-type LyricLine = { at: number; text: string };
+import {
+  findLyricIndex,
+  parseLrc,
+  resolveLyricsTime,
+  type SyncedLyricLine,
+} from "@/utils/lyrics";
 
 type MusicTrack = {
   title: string;
@@ -12,12 +16,16 @@ type MusicTrack = {
   isLocal: boolean;
   spotifyUri: string;
   duration: number;
-  lyrics: LyricLine[];
+  lyricsId: number | null;
+  previewStart: number | null;
 };
 
 type MusicLabels = {
   eyebrow: string;
-  enjoy: string;
+  lyricsLoading: string;
+  lyricsUnavailable: string;
+  lyricsPreviewUnavailable: string;
+  lyricsSource: string;
   open: string;
   play: string;
   pause: string;
@@ -36,6 +44,17 @@ type MusicPayload = {
   tracks: MusicTrack[];
   labels: MusicLabels;
 };
+
+type LyricsRecord = {
+  id: number;
+  lines: SyncedLyricLine[];
+};
+
+type LyricsStatus = "idle" | "loading" | "ready" | "unavailable";
+
+const LYRICS_CLIENT = "J.Deng Blog/1.0 (https://jdeng1999.github.io/)";
+const LYRICS_CACHE_PREFIX = "jdeng:lyrics:lrclib:v1:";
+const LYRICS_FETCH_DELAY_MS = 280;
 
 type SpotifyPlaybackData = {
   isPaused: boolean;
@@ -535,6 +554,7 @@ const initNowPlaying = () => {
   let isDragging = false;
   let positionMs = 0;
   let durationMs = tracks[initialTrackIndex]!.duration * 1000;
+  let actualPlaybackDurationMs = 0;
   let requestedPlay = false;
   let connecting = false;
   let pendingSpotify: {
@@ -566,12 +586,14 @@ const initNowPlaying = () => {
         Number.isFinite(audio.duration) && audio.duration > 0
           ? audio.duration * 1000
           : tracks[initialTrackIndex]!.duration * 1000;
+      actualPlaybackDurationMs = durationMs;
       isPlaying = !audio.paused;
     } else {
       positionMs = globalPlayer.positionMs;
       isPlaying = globalPlayer.playing;
       if (globalPlayer.spotifyDuration > 0) {
         durationMs = globalPlayer.spotifyDuration;
+        actualPlaybackDurationMs = globalPlayer.spotifyDuration;
       }
     }
   } else if (storedState) {
@@ -585,6 +607,264 @@ const initNowPlaying = () => {
 
   const cardTrackIndex = (card: HTMLElement) =>
     Number(card.dataset.npTrackIndex) || 0;
+
+  const lyricsCache = new Map<number, LyricsRecord | null>();
+  const lyricsStatus = new Map<number, LyricsStatus>();
+  const lyricsRequests = new Map<number, Promise<LyricsRecord | null>>();
+  let lyricsPrefetchStarted = false;
+
+  const readCachedLyrics = (trackIndex: number): LyricsRecord | null => {
+    const track = tracks[trackIndex];
+    if (!track?.lyricsId) return null;
+
+    try {
+      const raw = sessionStorage.getItem(
+        `${LYRICS_CACHE_PREFIX}${track.lyricsId}`
+      );
+      if (!raw) return null;
+      const cached = JSON.parse(raw) as Partial<LyricsRecord>;
+      if (cached.id !== track.lyricsId || !Array.isArray(cached.lines)) {
+        return null;
+      }
+      const lines = cached.lines.filter(
+        line =>
+          Number.isFinite(line?.timeMs) &&
+          typeof line?.text === "string" &&
+          line.text.trim().length > 0
+      );
+      return lines.length ? { id: track.lyricsId, lines } : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const cacheLyrics = (trackIndex: number, record: LyricsRecord) => {
+    lyricsCache.set(trackIndex, record);
+    lyricsStatus.set(trackIndex, "ready");
+    try {
+      sessionStorage.setItem(
+        `${LYRICS_CACHE_PREFIX}${record.id}`,
+        JSON.stringify(record)
+      );
+    } catch {
+      /* storage can be unavailable */
+    }
+  };
+
+  const fetchLyricsRecord = async (track: MusicTrack) => {
+    if (!track.lyricsId) throw new Error("No lyrics source configured");
+
+    const response = await fetch(
+      `https://lrclib.net/api/get/${track.lyricsId}`,
+      {
+        headers: {
+          Accept: "application/json",
+          "Lrclib-Client": LYRICS_CLIENT,
+        },
+      }
+    );
+    if (!response.ok) {
+      throw new Error(`Lyrics request failed with ${response.status}`);
+    }
+
+    const body = (await response.json()) as {
+      duration?: number;
+      instrumental?: boolean;
+      syncedLyrics?: string | null;
+    };
+    if (body.instrumental || !body.syncedLyrics) {
+      throw new Error("Synced lyrics are not available");
+    }
+
+    const recordDuration = Number(body.duration);
+    if (
+      Number.isFinite(recordDuration) &&
+      Math.abs(recordDuration - track.duration) > 3
+    ) {
+      throw new Error("Lyrics duration does not match this track");
+    }
+
+    const lines = parseLrc(body.syncedLyrics);
+    if (!lines.length) throw new Error("No timed lyric lines found");
+    return { id: track.lyricsId, lines } satisfies LyricsRecord;
+  };
+
+  const ensureLyricsForTrack = (
+    trackIndex: number
+  ): Promise<LyricsRecord | null> => {
+    const pending = lyricsRequests.get(trackIndex);
+    if (pending) return pending;
+
+    if (lyricsCache.has(trackIndex)) {
+      const cached = lyricsCache.get(trackIndex) ?? null;
+      lyricsStatus.set(trackIndex, cached ? "ready" : "unavailable");
+      return Promise.resolve(cached);
+    }
+
+    const track = tracks[trackIndex];
+    if (!track) return Promise.resolve(null);
+
+    const saved = readCachedLyrics(trackIndex);
+    if (saved) {
+      cacheLyrics(trackIndex, saved);
+      paintAllCards();
+      return Promise.resolve(saved);
+    }
+
+    if (!track.lyricsId) {
+      lyricsCache.set(trackIndex, null);
+      lyricsStatus.set(trackIndex, "unavailable");
+      paintAllCards();
+      return Promise.resolve(null);
+    }
+
+    lyricsStatus.set(trackIndex, "loading");
+    paintAllCards();
+
+    const request = fetchLyricsRecord(track)
+      .then(record => {
+        cacheLyrics(trackIndex, record);
+        return record;
+      })
+      .catch(() => {
+        lyricsCache.set(trackIndex, null);
+        lyricsStatus.set(trackIndex, "unavailable");
+        return null;
+      })
+      .finally(() => {
+        lyricsRequests.delete(trackIndex);
+        paintAllCards();
+      });
+
+    lyricsRequests.set(trackIndex, request);
+    return request;
+  };
+
+  const prefetchAllLyrics = async () => {
+    if (lyricsPrefetchStarted) return;
+    lyricsPrefetchStarted = true;
+
+    const order = [
+      playbackIndex,
+      index,
+      ...tracks.map((_, trackIndex) => trackIndex),
+    ].filter(
+      (trackIndex, position, all) => all.indexOf(trackIndex) === position
+    );
+
+    for (const [position, trackIndex] of order.entries()) {
+      await ensureLyricsForTrack(trackIndex);
+      if (position < order.length - 1) {
+        await new Promise(resolve =>
+          window.setTimeout(resolve, LYRICS_FETCH_DELAY_MS)
+        );
+      }
+    }
+  };
+
+  const paintedLyrics = new WeakMap<HTMLElement, string>();
+  const focusedLyric = new WeakMap<HTMLElement, number>();
+
+  const paintCardLyrics = (card: HTMLElement, force = false) => {
+    const viewport = card.querySelector<HTMLElement>("[data-np-lyrics]");
+    const list = card.querySelector<HTMLElement>("[data-np-lyrics-list]");
+    const message = card.querySelector<HTMLElement>("[data-np-lyrics-message]");
+    if (!viewport || !list || !message) return;
+
+    const trackIndex = cardTrackIndex(card);
+    const track = tracks[trackIndex];
+    if (!track) return;
+
+    const status = lyricsStatus.get(trackIndex) ?? "idle";
+    const record = lyricsCache.get(trackIndex) ?? null;
+    const isPlayback = trackIndex === playbackIndex;
+    const lyricTime = resolveLyricsTime({
+      isPlayback,
+      source,
+      positionMs: isPlayback ? positionMs : 0,
+      previewStart: track.previewStart,
+      actualPlaybackDurationMs,
+      trackDurationMs: track.duration * 1000,
+    });
+
+    if (status !== "ready" || !record || lyricTime == null) {
+      const state =
+        status === "unavailable" || (status === "ready" && lyricTime == null)
+          ? "unavailable"
+          : "loading";
+      const messageText =
+        status === "ready" && lyricTime == null
+          ? labels.lyricsPreviewUnavailable
+          : status === "unavailable"
+            ? labels.lyricsUnavailable
+            : labels.lyricsLoading;
+      const signature = `${state}|${trackIndex}|${messageText}`;
+      if (!force && paintedLyrics.get(card) === signature) return;
+
+      paintedLyrics.set(card, signature);
+      viewport.dataset.npLyricsState = state;
+      message.textContent = messageText;
+      return;
+    }
+
+    const listKey = String(record.id);
+    const listChanged = list.dataset.lyricsKey !== listKey;
+    if (listChanged) {
+      const fragment = document.createDocumentFragment();
+      record.lines.forEach(line => {
+        const item = document.createElement("p");
+        item.className = "np-lyric";
+        item.textContent = line.text;
+        fragment.appendChild(item);
+      });
+      list.replaceChildren(fragment);
+      list.dataset.lyricsKey = listKey;
+      focusedLyric.delete(viewport);
+    }
+
+    const currentIndex = findLyricIndex(record.lines, lyricTime);
+    const focusIndex = currentIndex >= 0 ? currentIndex : 0;
+    const lineIsActive =
+      isPlayback && currentIndex >= 0 && (isPlaying || positionMs > 0);
+    const signature = `ready|${record.id}|${currentIndex}|${lineIsActive ? 1 : 0}|${trackIndex}`;
+    if (!force && !listChanged && paintedLyrics.get(card) === signature) {
+      return;
+    }
+
+    paintedLyrics.set(card, signature);
+    viewport.dataset.npLyricsState = "ready";
+    list
+      .querySelectorAll(".np-lyric.is-current, .np-lyric.is-upcoming")
+      .forEach(node => node.classList.remove("is-current", "is-upcoming"));
+
+    const activeLine = list.children[focusIndex];
+    if (!(activeLine instanceof HTMLElement)) return;
+    activeLine.classList.add(lineIsActive ? "is-current" : "is-upcoming");
+
+    const previousFocus = focusedLyric.get(viewport);
+    if (listChanged || force || previousFocus !== focusIndex) {
+      const top = Math.max(
+        0,
+        Math.min(
+          activeLine.offsetTop -
+            (viewport.clientHeight - activeLine.offsetHeight) / 2,
+          viewport.scrollHeight - viewport.clientHeight
+        )
+      );
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+      const jump =
+        force ||
+        previousFocus == null ||
+        Math.abs(previousFocus - focusIndex) > 2;
+      viewport.scrollTo({
+        top,
+        behavior: reduceMotion || jump ? "auto" : "smooth",
+      });
+      focusedLyric.set(viewport, focusIndex);
+    }
+  };
 
   const paintCardState = (card: HTMLElement) => {
     const trackIndex = cardTrackIndex(card);
@@ -666,6 +946,7 @@ const initNowPlaying = () => {
   const paintCard = (card: HTMLElement) => {
     paintCardState(card);
     paintCardProgress(card);
+    paintCardLyrics(card);
   };
 
   const paintAllCards = () => {
@@ -712,7 +993,9 @@ const initNowPlaying = () => {
 
   const paintPlaybackCards = () => {
     const paint = (card: HTMLElement) => {
-      if (cardTrackIndex(card) === playbackIndex) paintCardProgress(card);
+      if (cardTrackIndex(card) !== playbackIndex) return;
+      paintCardProgress(card);
+      paintCardLyrics(card);
     };
     deckCards.forEach(paint);
     expandedCards.forEach(({ el }) => paint(el));
@@ -758,6 +1041,7 @@ const initNowPlaying = () => {
       playback.duration > 0 && playback.position >= playback.duration - 400;
 
     if (playback.duration > 0) {
+      actualPlaybackDurationMs = playback.duration;
       durationMs = playback.duration;
       paintDuration();
     }
@@ -985,9 +1269,11 @@ const initNowPlaying = () => {
   const loadPlaybackTrack = (targetIndex: number, autoplay: boolean) => {
     const track = tracks[targetIndex];
     if (!track) return;
+    void ensureLyricsForTrack(targetIndex);
 
     playbackIndex = targetIndex;
     localPlayToken += 1;
+    actualPlaybackDurationMs = 0;
     // `endedHandled` intentionally survives a Spotify end-of-preview handoff:
     // stale playback updates from the previous URI must not skip a track.
     // The next update below the end threshold clears it again.
@@ -1273,6 +1559,7 @@ const initNowPlaying = () => {
 
     setActiveCard(deckCards[0]!);
     index = (((previousIndex + moved) % count) + count) % count;
+    void ensureLyricsForTrack(index);
     applyDeckWindow();
     paintAllCards();
     syncStageHeight();
@@ -1410,6 +1697,7 @@ const initNowPlaying = () => {
     const next = ((centerIndex % count) + count) % count;
     const deferContent = expandedOpen && !expandedClosing;
     index = next;
+    void ensureLyricsForTrack(next);
     if (deferContent) {
       deckPendingCenter = next;
     } else {
@@ -1634,7 +1922,8 @@ const initNowPlaying = () => {
       source,
       isPreview: source === "spotify",
       isLocal: source === "local",
-      lyrics: track.lyrics.map(line => line.text),
+      lyrics:
+        lyricsCache.get(playbackIndex)?.lines.map(line => line.text) ?? [],
     };
   };
 
@@ -1654,6 +1943,7 @@ const initNowPlaying = () => {
     "loadedmetadata",
     () => {
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        actualPlaybackDurationMs = audio.duration * 1000;
         durationMs = audio.duration * 1000;
         paintDuration();
       }
@@ -2787,6 +3077,7 @@ const initNowPlaying = () => {
   function openExpanded() {
     if (expandedClosing) cancelExpandedClose();
     if (expandedOpen) return;
+    void prefetchAllLyrics();
 
     deckSuspended = false;
     settleDeck();
@@ -3163,6 +3454,9 @@ const initNowPlaying = () => {
     loadPlaybackTrack(0, false);
   }
 
+  void ensureLyricsForTrack(playbackIndex);
+  if (index !== playbackIndex) void ensureLyricsForTrack(index);
+
   paintDuration();
   paintProgress(positionMs);
   saveMusicState(true);
@@ -3190,7 +3484,10 @@ const initNowPlaying = () => {
         card.querySelector<HTMLElement>("[data-np-eyebrow]"),
         labels.eyebrow
       );
-      setLabel(card.querySelector<HTMLElement>(".np-enjoy"), labels.enjoy);
+      const lyrics = card.querySelector<HTMLElement>("[data-np-lyrics]");
+      if (lyrics && lyrics.title !== labels.lyricsSource) {
+        lyrics.title = labels.lyricsSource;
+      }
       setLabelAttr(card.querySelector("[data-np-link]"), labels.open);
       setLabelAttr(card.querySelector("[data-np-seek]"), labels.seek);
       setLabelAttr(card.querySelector("[data-np-prev]"), labels.previous);
@@ -3210,6 +3507,9 @@ const initNowPlaying = () => {
     // from the new labels instead of hard-coding the server defaults.
     deckCards.forEach(paintCardState);
     expandedCards.forEach(({ el }) => paintCardState(el));
+    deckCards.forEach(card => paintCardLyrics(card, true));
+    expandedCards.forEach(({ el }) => paintCardLyrics(el, true));
+    if (expandedFly) paintCardLyrics(expandedFly, true);
     setMode(playMode);
 
     // Keep the inline JSON in sync in case the player is ever initialised
@@ -3332,6 +3632,7 @@ const initNowPlaying = () => {
         warmObserver = null;
         const track = tracks[index];
         if (track && !track.isLocal) void connectSpotify(track, false);
+        void prefetchAllLyrics();
 
         // Decode covers before the user browses, so switching cards does not
         // flash an empty or half-painted artwork.
@@ -3350,12 +3651,12 @@ const initNowPlaying = () => {
 
   // ── Public API used by the hero terminal ──────────────────────
   window.__blogMusic = {
-    tracks: tracks.map(track => ({
+    tracks: tracks.map((track, trackIndex) => ({
       title: track.title,
       artist: track.artist,
       album: track.album,
       duration: track.duration,
-      lyrics: track.lyrics.map(line => line.text),
+      lyrics: lyricsCache.get(trackIndex)?.lines.map(line => line.text) ?? [],
       isLocal: track.isLocal,
     })),
     getState,

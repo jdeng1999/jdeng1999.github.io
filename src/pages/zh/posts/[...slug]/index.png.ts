@@ -11,14 +11,22 @@ export async function getStaticPaths() {
   }
 
   const posts = await getCollection("blog").then(p =>
-    p.filter(
-      post =>
-        postFilter(post) && !post.data.ogImage && post.id.startsWith("en/")
-    )
+    p.filter(post => postFilter(post) && !post.data.ogImage)
   );
 
-  return posts.map(post => ({
-    params: { slug: getPath(post.id, post.filePath, false) },
+  // Prefer a native Chinese entry when both locales share a slug. English
+  // entries remain the fallback for the posts that are English-only.
+  const postsBySlug = new Map<string, CollectionEntry<"blog">>();
+  for (const post of posts) {
+    const slug = getPath(post.id, post.filePath, false);
+    const existing = postsBySlug.get(slug);
+    if (!existing || post.id.startsWith("zh/")) {
+      postsBySlug.set(slug, post);
+    }
+  }
+
+  return [...postsBySlug].map(([slug, post]) => ({
+    params: { slug },
     props: post,
   }));
 }

@@ -4,6 +4,40 @@ main .sticky-hero.sticky-hero {
   position: sticky;
   top: 0;
   z-index: 0;
+  --hero-top-veil-strong: color-mix(
+    in srgb,
+    var(--background) 76%,
+    transparent
+  );
+  --hero-top-veil-mid: color-mix(in srgb, var(--background) 46%, transparent);
+  --hero-top-veil-soft: color-mix(in srgb, var(--background) 18%, transparent);
+}
+
+/* A quiet wash at the image's lower edge lets the photo resolve into the
+   page surface instead of ending on a hard horizontal cut. */
+main .sticky-hero.sticky-hero::after {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1;
+  height: clamp(4rem, 8vw, 6.5rem);
+  background: var(--background);
+  content: "";
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgb(0 0 0 / 24%) 35%,
+    rgb(0 0 0 / 72%) 72%,
+    #000 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgb(0 0 0 / 24%) 35%,
+    rgb(0 0 0 / 72%) 72%,
+    #000 100%
+  );
+  pointer-events: none;
 }
 
 .hero-content-layer {
@@ -55,4 +89,94 @@ main[class~="pb-12"] > .hero-content-layer {
   .hero-content-layer {
     min-height: 15.625rem;
   }
+
+  main .sticky-hero.sticky-hero::after {
+    height: 3.5rem;
+  }
+
+  html[data-theme="light"] .sticky-hero::before {
+    background: linear-gradient(
+      180deg,
+      var(--hero-top-veil-strong) 0,
+      var(--hero-top-veil-mid) 2.25rem,
+      var(--hero-top-veil-soft) 4.25rem,
+      transparent 6rem
+    );
+  }
+}
+
+html[lang="zh"]
+  :is(
+    .about-hero-title,
+    .posts-hero-title,
+    .tags-hero-title,
+    .archive-hero-title,
+    .galleries-hero-title
+  ) {
+  letter-spacing: 0.1em;
+  text-indent: 0.05em;
+}
+
+html[data-theme="light"] {
+  --hero-chrome-fg: #31343a;
+  --hero-chrome-fg-soft: rgb(49 52 58 / 82%);
+}
+
+html[data-theme="light"] .sticky-hero {
+  --hero-top-veil-strong: color-mix(
+    in srgb,
+    var(--background) 92%,
+    transparent
+  );
+  --hero-top-veil-mid: color-mix(in srgb, var(--background) 54%, transparent);
+  --hero-top-veil-soft: color-mix(in srgb, var(--background) 10%, transparent);
+}
+
+html[data-theme="dark"] {
+  --hero-chrome-fg: #f6f7f8;
+  --hero-chrome-fg-soft: rgb(246 247 248 / 84%);
+}
+
+html[data-theme]
+  body:has(.sticky-hero)
+  #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+  .header-scrolled-filter {
+  --foreground: var(--hero-chrome-fg);
+  --color-foreground: var(--hero-chrome-fg);
+  color: var(--hero-chrome-fg);
+  transition: color 0.3s ease;
+}
+
+html[data-theme]
+  body:has(.sticky-hero)
+  #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+  .site-brand {
+  color: var(--hero-chrome-fg);
+}
+
+html[data-theme]
+  body:has(.sticky-hero)
+  #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+  :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip) {
+  color: var(--hero-chrome-fg-soft);
+}
+
+html[data-theme]
+  body:has(.sticky-hero)
+  #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+  :is(
+    .nav-link.nav-active,
+    .nav-link:hover,
+    .nav-icon-btn:hover,
+    .nav-search-btn:hover,
+    .nav-lang-chip:hover
+  ) {
+  color: var(--hero-chrome-fg);
+}
+
+html[data-theme]
+  body:has(.sticky-hero)
+  #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+  .hamburger-line {
+  background: var(--hero-chrome-fg-soft);
 }

@@ -8,7 +8,7 @@
  *   2. If that file is missing, the card falls back to Spotify's official
  *      iFrame API (which streams a 30s preview to anonymous visitors).
  *
- * The card shows the current track, controls, and a short "enjoy" line; the
+ * The card shows the current track, real-time synced lyrics, and controls; the
  * footer deck is a four-layer stack that advances one track per gesture.
  * Tapping a non-control area of the front card lifts the whole deck into a
  * centered 3D carousel of every track in the playlist.
@@ -20,7 +20,10 @@ import { SITE } from "@/config";
 
 interface Props {
   label?: string;
-  enjoyLabel?: string;
+  lyricsLoadingLabel?: string;
+  lyricsUnavailableLabel?: string;
+  lyricsPreviewUnavailableLabel?: string;
+  lyricsSourceLabel?: string;
   openLabel?: string;
   playLabel?: string;
   pauseLabel?: string;
@@ -38,7 +41,10 @@ interface Props {
 
 const {
   label = "On repeat",
-  enjoyLabel = "Enjoy the music ~",
+  lyricsLoadingLabel = "Loading lyrics…",
+  lyricsUnavailableLabel = "Synced lyrics unavailable",
+  lyricsPreviewUnavailableLabel = "No reliable sync for this preview",
+  lyricsSourceLabel = "Lyrics via LRCLIB",
   openLabel = "Open in Spotify",
   playLabel = "Play",
   pauseLabel = "Pause",
@@ -78,7 +84,8 @@ const tracks = SITE.spotify.tracks.map(track => {
     isLocal: Boolean(isLocal),
     spotifyUri: match ? `spotify:track:${match[1]}` : "",
     duration: track.duration,
-    lyrics: [...track.lyrics],
+    lyricsId: track.lyricsId,
+    previewStart: track.previewStart,
   };
 });
 
@@ -93,7 +100,10 @@ const payload = {
   tracks,
   labels: {
     eyebrow: label,
-    enjoy: enjoyLabel,
+    lyricsLoading: lyricsLoadingLabel,
+    lyricsUnavailable: lyricsUnavailableLabel,
+    lyricsPreviewUnavailable: lyricsPreviewUnavailableLabel,
+    lyricsSource: lyricsSourceLabel,
     open: openLabel,
     play: playLabel,
     pause: pauseLabel,
@@ -120,7 +130,8 @@ const totalLabel = formatTime(first.duration);
   data-np-playing="false"
 >
   <div class="np-aura" aria-hidden="true">
-    {Array.from({ length: 6 }).map(() => (
+    <span class="np-aura-prism"></span>
+    {Array.from({ length: 12 }).map(() => (
       <i />
     ))}
   </div>
@@ -192,7 +203,22 @@ const totalLabel = formatTime(first.duration);
             </p>
           </div>
 
-          <p class="np-enjoy">{enjoyLabel}</p>
+          <div
+            class="np-lyrics"
+            data-np-lyrics
+            data-np-lyrics-state="loading"
+            data-lyrics-source="lrclib"
+            title={lyricsSourceLabel}
+          >
+            <div class="np-lyrics-list" data-np-lyrics-list></div>
+            <p
+              class="np-lyrics-message"
+              data-np-lyrics-message
+              aria-live="polite"
+            >
+              {lyricsLoadingLabel}
+            </p>
+          </div>
 
           <div class="np-progress">
             <span class="np-time" data-np-current>
@@ -689,32 +715,132 @@ const totalLabel = formatTime(first.duration);
     opacity: 0.5;
   }
 
-  .np-enjoy {
+  .np-lyrics {
     position: relative;
-    display: flex;
-    align-items: center;
-    min-height: 1.75rem;
-    margin: 0.55rem 0 0;
-    padding-left: 0.75rem;
-    font-size: 0.74rem;
-    line-height: 1.5;
-    letter-spacing: 0.06em;
-    color: color-mix(in srgb, var(--color-foreground) 64%, transparent);
+    height: 3.2rem;
+    margin-top: 0.45rem;
+    overflow: hidden;
+    color: color-mix(in srgb, var(--color-foreground) 54%, transparent);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 17%,
+      #000 83%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 17%,
+      #000 83%,
+      transparent 100%
+    );
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
-  .np-enjoy::before {
+  .np-lyrics::-webkit-scrollbar {
+    display: none;
+  }
+
+  .np-lyrics-list {
+    padding-block: 1.45rem;
+  }
+
+  :global(.np-lyric) {
+    position: relative;
+    display: block;
+    height: 1.35rem;
+    margin: 0;
+    padding: 0 0 0 0.7rem;
+    overflow: hidden;
+    font-size: 0.64rem;
+    line-height: 1.35rem;
+    opacity: 0.34;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    word-break: normal;
+    transition:
+      opacity 0.32s ease,
+      color 0.32s ease,
+      transform 0.32s ease;
+  }
+
+  :global(.np-lyric)::before {
     position: absolute;
-    top: 50%;
+    top: 0.12rem;
+    bottom: 0.12rem;
     left: 0;
     width: 1px;
-    height: 1.3rem;
     background: linear-gradient(
       to bottom,
       color-mix(in srgb, var(--color-accent) 42%, transparent),
       transparent
     );
     content: "";
-    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity 0.32s ease;
+  }
+
+  :global(.np-lyric.is-current) {
+    color: var(--color-foreground);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    opacity: 1;
+    transform: translateX(0.1rem);
+  }
+
+  :global(.np-lyric.is-current)::before {
+    opacity: 0.72;
+  }
+
+  :global(.np-lyric.is-upcoming) {
+    color: color-mix(in srgb, var(--color-foreground) 78%, transparent);
+    opacity: 0.64;
+  }
+
+  :global(.np-lyric.is-upcoming)::before {
+    opacity: 0.28;
+  }
+
+  .np-lyrics-message {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding-left: 0.7rem;
+    overflow: hidden;
+    font-size: 0.62rem;
+    line-height: 1.35rem;
+    color: color-mix(in srgb, var(--color-foreground) 46%, transparent);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .np-lyrics[data-np-lyrics-state="ready"] .np-lyrics-message {
+    display: none;
+  }
+
+  .np-lyrics[data-np-lyrics-state="loading"] .np-lyrics-list,
+  .np-lyrics[data-np-lyrics-state="unavailable"] .np-lyrics-list {
+    display: none;
+  }
+
+  .np-lyrics[data-np-lyrics-state="loading"] .np-lyrics-message {
+    animation: np-lyrics-pulse 2.4s ease-in-out infinite;
+  }
+
+  @keyframes np-lyrics-pulse {
+    0%,
+    100% {
+      opacity: 0.42;
+    }
+    50% {
+      opacity: 0.82;
+    }
   }
 
   .np-progress {
@@ -1106,7 +1232,9 @@ const totalLabel = formatTime(first.duration);
     inset: 0;
     color: color-mix(in srgb, var(--color-accent) 84%, #ffffff);
     z-index: 0;
-    overflow: visible;
+    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 2.75rem;
     pointer-events: none;
   }
 
@@ -1130,6 +1258,64 @@ const totalLabel = formatTime(first.duration);
     animation: np-aura-breathe 7.6s ease-in-out infinite;
   }
 
+  /* A very soft edge wash keeps the particles from reading as isolated
+     pixels floating outside the card. */
+  .np-aura::after {
+    position: absolute;
+    top: 7%;
+    right: -2.55rem;
+    width: 4.5rem;
+    height: 82%;
+    border-radius: 50%;
+    background: radial-gradient(
+      ellipse at 50% 46%,
+      color-mix(in srgb, currentColor 9%, transparent),
+      color-mix(in srgb, currentColor 3%, transparent) 48%,
+      transparent 72%
+    );
+    content: "";
+    filter: blur(18px);
+    opacity: 0.42;
+    pointer-events: none;
+    z-index: -1;
+    animation: np-aura-edge 10.5s ease-in-out -3.4s infinite;
+  }
+
+  /* One slowly turning prism gives the dust field a focal point instead of
+     leaving every glint at the same visual weight. */
+  .np-aura-prism {
+    position: absolute;
+    top: 13%;
+    right: -1.35rem;
+    width: 0.8rem;
+    height: 0.8rem;
+    background: radial-gradient(
+      circle at 50% 50%,
+      #ffffff 0 10%,
+      color-mix(in srgb, currentColor 70%, #ffffff) 30%,
+      color-mix(in srgb, currentColor 24%, transparent) 62%,
+      transparent 100%
+    );
+    clip-path: polygon(
+      50% 0%,
+      59% 40%,
+      100% 50%,
+      59% 60%,
+      50% 100%,
+      41% 60%,
+      0% 50%,
+      41% 40%
+    );
+    content: "";
+    filter: drop-shadow(0 0 0.28rem currentColor)
+      drop-shadow(0 0 0.8rem color-mix(in srgb, currentColor 45%, transparent));
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: 50% 50%;
+    animation: np-aura-prism 8.4s ease-in-out -2.6s infinite;
+    will-change: transform, opacity;
+  }
+
   .np-aura i {
     position: absolute;
     left: var(--x, 50%);
@@ -1139,11 +1325,12 @@ const totalLabel = formatTime(first.duration);
     border-radius: 50%;
     background: currentColor;
     box-shadow:
-      0 0 2px currentColor,
-      0 0 6px 1px color-mix(in srgb, currentColor 22%, transparent);
-    opacity: 0;
-    animation: np-spark-rise var(--d, 8s) ease-in-out infinite;
-    animation-delay: var(--delay, 0s);
+      0 0 0.12rem currentColor,
+      0 0 0.55rem color-mix(in srgb, currentColor 34%, transparent),
+      0 0 1.25rem color-mix(in srgb, currentColor 12%, transparent);
+    opacity: var(--o, 0.48);
+    transform: translate3d(0, 0, 0) scale(1);
+    animation: np-aura-drift var(--d, 9s) ease-in-out var(--delay, 0s) infinite;
     will-change: transform, opacity;
   }
 
@@ -1156,85 +1343,188 @@ const totalLabel = formatTime(first.duration);
     content: "";
     opacity: 0;
     transform: translate(-50%, -50%);
+    transition: opacity 0.2s ease;
   }
 
   .np-aura i::before {
-    width: 0.5rem;
+    width: var(--fw, 0.58rem);
     height: 1px;
     background: linear-gradient(
       90deg,
       transparent,
-      currentColor 38%,
+      color-mix(in srgb, currentColor 80%, transparent) 34%,
       #ffffff 50%,
-      currentColor 62%,
+      color-mix(in srgb, currentColor 80%, transparent) 66%,
       transparent
     );
   }
 
   .np-aura i::after {
     width: 1px;
-    height: 0.5rem;
+    height: var(--fh, 0.58rem);
     background: linear-gradient(
       180deg,
       transparent,
-      currentColor 38%,
+      color-mix(in srgb, currentColor 80%, transparent) 34%,
       #ffffff 50%,
-      currentColor 62%,
+      color-mix(in srgb, currentColor 80%, transparent) 66%,
       transparent
     );
   }
 
-  .np-aura i:nth-child(4n)::before,
-  .np-aura i:nth-child(4n)::after {
-    opacity: 0.18;
+  .np-aura i:nth-of-type(1) {
+    --x: calc(100% + 1.35rem);
+    --y: 14%;
+    --s: 2.4px;
+    --o: 0.66;
+    --d: 9.4s;
+    --delay: -2.1s;
+    --dx: 0.35rem;
+    --dy: -1.1rem;
+    --fw: 1rem;
+    --fh: 0.9rem;
   }
 
-  .np-aura i:nth-child(1) {
-    --x: calc(100% + 0.65rem);
-    --y: 34%;
-    --s: 2.6px;
-    --d: 8.6s;
-    --delay: -1.2s;
+  .np-aura i:nth-of-type(2) {
+    --x: calc(100% + 2.25rem);
+    --y: 29%;
+    --s: 1.4px;
+    --o: 0.4;
+    --d: 11.2s;
+    --delay: -6.4s;
+    --dx: -0.2rem;
+    --dy: -0.65rem;
   }
 
-  .np-aura i:nth-child(2) {
-    --x: calc(100% + 1rem);
-    --y: 58%;
-    --s: 1.9px;
-    --d: 9.8s;
-    --delay: -4.4s;
-  }
-
-  .np-aura i:nth-child(3) {
-    --x: calc(100% + 0.4rem);
-    --y: 76%;
-    --s: 3px;
-    --d: 10.4s;
-    --delay: -6.1s;
-  }
-
-  .np-aura i:nth-child(4) {
-    --x: -0.65rem;
-    --y: 22%;
-    --s: 1.9px;
-    --d: 9.2s;
-    --delay: -2.8s;
-  }
-
-  .np-aura i:nth-child(5) {
-    --x: -1rem;
-    --y: 55%;
-    --s: 2.5px;
-    --d: 11s;
-    --delay: -7.3s;
-  }
-
-  .np-aura i:nth-child(6) {
-    --x: 72%;
-    --y: calc(100% + 0.5rem);
-    --s: 1.9px;
+  .np-aura i:nth-of-type(3) {
+    --x: calc(100% + 0.55rem);
+    --y: 43%;
+    --s: 2.8px;
+    --o: 0.58;
     --d: 8.8s;
-    --delay: -3.5s;
+    --delay: -4.2s;
+    --dx: 0.15rem;
+    --dy: -1.4rem;
+    --fw: 0.82rem;
+    --fh: 0.82rem;
+  }
+
+  .np-aura i:nth-of-type(4) {
+    --x: calc(100% + 2.5rem);
+    --y: 58%;
+    --s: 1.2px;
+    --o: 0.42;
+    --d: 12.4s;
+    --delay: -8.1s;
+    --dx: 0.15rem;
+    --dy: 0.35rem;
+  }
+
+  .np-aura i:nth-of-type(5) {
+    --x: calc(100% + 1.05rem);
+    --y: 70%;
+    --s: 2.1px;
+    --o: 0.52;
+    --d: 10.2s;
+    --delay: -1.4s;
+    --dx: -0.35rem;
+    --dy: -0.95rem;
+  }
+
+  .np-aura i:nth-of-type(6) {
+    --x: calc(100% + 1.8rem);
+    --y: 86%;
+    --s: 2.2px;
+    --o: 0.58;
+    --d: 9.8s;
+    --delay: -5.7s;
+    --dx: 0.2rem;
+    --dy: 0.45rem;
+    --fw: 0.9rem;
+    --fh: 0.84rem;
+  }
+
+  .np-aura i:nth-of-type(7) {
+    --x: -0.75rem;
+    --y: 20%;
+    --s: 1.8px;
+    --o: 0.45;
+    --d: 9.6s;
+    --delay: -3.1s;
+    --dx: -0.3rem;
+    --dy: -0.8rem;
+  }
+
+  .np-aura i:nth-of-type(8) {
+    --x: -1.55rem;
+    --y: 42%;
+    --s: 1.2px;
+    --o: 0.32;
+    --d: 12s;
+    --delay: -7.5s;
+    --dx: 0.2rem;
+    --dy: -0.4rem;
+  }
+
+  .np-aura i:nth-of-type(9) {
+    --x: -0.5rem;
+    --y: 72%;
+    --s: 2.2px;
+    --o: 0.48;
+    --d: 8.6s;
+    --delay: -4.8s;
+    --dx: -0.2rem;
+    --dy: -1.1rem;
+    --fw: 0.78rem;
+    --fh: 0.72rem;
+  }
+
+  .np-aura i:nth-of-type(10) {
+    --x: 34%;
+    --y: calc(100% + 0.6rem);
+    --s: 1.7px;
+    --o: 0.42;
+    --d: 10.8s;
+    --delay: -2.8s;
+    --dx: 0.4rem;
+    --dy: -0.35rem;
+  }
+
+  .np-aura i:nth-of-type(11) {
+    --x: 72%;
+    --y: calc(100% + 0.9rem);
+    --s: 1.3px;
+    --o: 0.36;
+    --d: 11.6s;
+    --delay: -6.9s;
+    --dx: -0.3rem;
+    --dy: -0.25rem;
+  }
+
+  .np-aura i:nth-of-type(12) {
+    --x: 52%;
+    --y: calc(100% + 0.35rem);
+    --s: 2.4px;
+    --o: 0.5;
+    --d: 9.2s;
+    --delay: -0.9s;
+    --dx: 0.2rem;
+    --dy: -0.9rem;
+    --fw: 0.86rem;
+    --fh: 0.8rem;
+  }
+
+  .np-aura i:nth-of-type(1)::before,
+  .np-aura i:nth-of-type(1)::after,
+  .np-aura i:nth-of-type(3)::before,
+  .np-aura i:nth-of-type(3)::after,
+  .np-aura i:nth-of-type(6)::before,
+  .np-aura i:nth-of-type(6)::after,
+  .np-aura i:nth-of-type(9)::before,
+  .np-aura i:nth-of-type(9)::after,
+  .np-aura i:nth-of-type(12)::before,
+  .np-aura i:nth-of-type(12)::after {
+    opacity: 0.62;
   }
 
   @keyframes np-aura-breathe {
@@ -1249,22 +1539,61 @@ const totalLabel = formatTime(first.duration);
     }
   }
 
-  @keyframes np-spark-rise {
-    0% {
-      opacity: 0;
-      transform: translateY(0.5rem) scale(0.4);
-    }
-    10% {
-      opacity: 0.55;
-      transform: translateY(0) scale(1);
-    }
-    70% {
-      opacity: 0.18;
-      transform: translateY(-3.5rem) scale(0.65);
-    }
+  @keyframes np-aura-prism {
+    0%,
     100% {
-      opacity: 0;
-      transform: translateY(-6rem) scale(0.3);
+      opacity: 0.18;
+      transform: scale(0.35) rotate(0deg);
+    }
+    22% {
+      opacity: 0.92;
+      transform: scale(1) rotate(16deg);
+    }
+    52% {
+      opacity: 0.44;
+      transform: scale(0.72) rotate(32deg);
+    }
+    76% {
+      opacity: 0.8;
+      transform: scale(0.92) rotate(8deg);
+    }
+  }
+
+  @keyframes np-aura-edge {
+    0%,
+    100% {
+      opacity: 0.28;
+      transform: scaleY(0.94);
+    }
+    50% {
+      opacity: 0.52;
+      transform: scaleY(1.04);
+    }
+  }
+
+  @keyframes np-aura-drift {
+    0%,
+    100% {
+      opacity: 0.04;
+      transform: translate3d(0, 0.35rem, 0) scale(0.45);
+    }
+    18% {
+      opacity: var(--o, 0.48);
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    52% {
+      opacity: calc(var(--o, 0.48) * 0.6);
+      transform: translate3d(var(--dx, 0.15rem), var(--dy, -0.75rem), 0)
+        scale(0.92);
+    }
+    82% {
+      opacity: var(--o, 0.48);
+      transform: translate3d(
+          calc(var(--dx, 0.15rem) * 0.4),
+          calc(var(--dy, -0.75rem) * 0.45),
+          0
+        )
+        scale(0.78);
     }
   }
 
@@ -1393,12 +1722,6 @@ const totalLabel = formatTime(first.duration);
   .np-expand-card .np-meta,
   .np-fly-card .np-meta {
     margin-top: 0.2rem;
-  }
-
-  .np-expand-card .np-enjoy,
-  .np-fly-card .np-enjoy {
-    min-height: 1.15rem;
-    margin-top: 0.28rem;
   }
 
   .np-expand-card .np-progress,
@@ -1621,6 +1944,10 @@ const totalLabel = formatTime(first.duration);
   }
 
   @media (max-width: 640px) {
+    .np-aura {
+      overflow-clip-margin: 1.5rem;
+    }
+
     .np-expand-stage {
       width: 100%;
     }
@@ -1676,7 +2003,17 @@ const totalLabel = formatTime(first.duration);
       display: none;
     }
 
-    .np-enjoy {
+    .np-lyrics {
+      height: 3rem;
+    }
+
+    :global(.np-lyric) {
+      height: 1.3rem;
+      font-size: 0.6rem;
+      line-height: 1.3rem;
+    }
+
+    :global(.np-lyric.is-current) {
       font-size: 0.66rem;
     }
 
@@ -1703,9 +2040,22 @@ const totalLabel = formatTime(first.duration);
       opacity: 0.5;
     }
 
+    .np-aura::after {
+      animation: none;
+      opacity: 0.38;
+      transform: none;
+    }
+
+    .np-aura-prism {
+      animation: none;
+      opacity: 0.62;
+      transform: scale(0.9);
+    }
+
     .np-aura i {
       animation: none;
-      opacity: 0;
+      opacity: var(--o, 0.48);
+      transform: translate3d(0, 0, 0) scale(0.9);
     }
 
     .np-card,
@@ -1726,6 +2076,14 @@ const totalLabel = formatTime(first.duration);
 
     .now-playing[data-np-loading="true"] .np-toggle {
       animation: none;
+    }
+
+    .np-lyrics[data-np-lyrics-state="loading"] .np-lyrics-message {
+      animation: none;
+    }
+
+    :global(.np-lyric) {
+      transition: none;
     }
   }
 </style>
