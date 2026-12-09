@@ -551,6 +551,9 @@ const initNowPlaying = () => {
     });
   };
 
+  const frontDeckCard = () =>
+    deckCards.find(card => card.dataset.npRole === "0") ?? deckCards[0]!;
+
   let source: "local" | "spotify" = "local";
   let isPlaying = false;
   let isDragging = false;
@@ -1728,14 +1731,16 @@ const initNowPlaying = () => {
     dragPointerId = -1;
     pendingMoves.length = 0;
     wheelAccum = 0;
-    setActiveCard(deckCards[0]!);
     if (deferContent) {
+      setActiveCard(deckCards[0]!);
       // The front card still shows the previous track, so setActiveCard
       // restored the old index. Keep the browsed one for state and for the
       // deferred content flush on close.
       index = next;
     } else {
+      index = next;
       applyDeckWindow();
+      setActiveCard(deckCards[0]!);
     }
     renderDeck();
     paintAllCards();
@@ -3204,6 +3209,9 @@ const initNowPlaying = () => {
 
     deckSuspended = false;
     settleDeck();
+    // The expanded centre must come from the card that is actually on top of
+    // the collapsed deck, not from a potentially stale browsed index.
+    setActiveCard(frontDeckCard());
     deckSuspended = true;
     createExpanded();
     if (!expandedDialog || !expandedStage) {
