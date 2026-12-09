@@ -2245,29 +2245,6 @@ const totalLabel = formatTime(first.duration);
       opacity: 0.62;
     }
 
-    .np-expand-card .np-lyrics,
-    .np-expand-card .np-progress,
-    .np-expand-card .np-controls {
-      transition: opacity 0.18s ease;
-    }
-
-    .np-expand-card .np-body {
-      transition: opacity 0.18s ease;
-    }
-
-    .np-expand.is-switching .np-expand-card:not([data-center="true"]) .np-body {
-      opacity: 0;
-      transition: none;
-      pointer-events: none;
-    }
-
-    .np-expand-card:not([data-center="true"]) .np-lyrics,
-    .np-expand-card:not([data-center="true"]) .np-progress,
-    .np-expand-card:not([data-center="true"]) .np-controls {
-      opacity: 0;
-      pointer-events: none;
-    }
-
     .np-expand-card .np-controls {
       margin-bottom: 0.7rem;
       padding-top: 0.15rem;

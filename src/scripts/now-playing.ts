@@ -2247,7 +2247,6 @@ const initNowPlaying = () => {
   let expandedWheelShift = 0;
   let expandedOpenTimer = 0;
   let expandedCloseTimer = 0;
-  let expandedSwitchTimer = 0;
   let expandedReturnFocus: HTMLElement | null = null;
   let expandedPreviousOverflow = "";
   let expandedFly: HTMLElement | null = null;
@@ -2890,16 +2889,11 @@ const initNowPlaying = () => {
 
     const outerHalf = (expandedBaseH * expandedCenterScale * 0.56) / 2;
     const maxHalf = window.innerHeight * 0.43;
-    const stepDivisor = compact ? 2.2 : 4;
-    expandedStep = clamp(
-      (maxHalf - outerHalf) / stepDivisor,
-      compact ? 44 : 36,
-      compact ? 64 : 88
-    );
+    expandedStep = clamp((maxHalf - outerHalf) / 4, 36, 88);
     const centerHeight = expandedBaseH * expandedCenterScale;
-    expandedBelowSteps = (
-      compact ? [0.92, 1.28, 1.56, 1.78] : [0.86, 1.2, 1.46, 1.68]
-    ).map(factor => factor * centerHeight);
+    expandedBelowSteps = [0.86, 1.2, 1.46, 1.68].map(
+      factor => factor * centerHeight
+    );
 
     if (expandedWheel) {
       const half = (expandedBaseW * expandedCenterScale) / 2;
@@ -2922,9 +2916,9 @@ const initNowPlaying = () => {
 
     const count = tracks.length;
     const compact = expandedCompactQuery.matches;
-    const visibleRadius = compact ? 1 : 4;
-    const scaleFactors = compact ? [1, 0.92] : [1, 0.9, 0.78, 0.66, 0.56];
-    const opacityFactors = compact ? [1, 0.76] : [1, 0.94, 0.74, 0.48, 0.24];
+    const visibleRadius = 4;
+    const scaleFactors = [1, 0.9, 0.78, 0.66, 0.56];
+    const opacityFactors = [1, 0.94, 0.74, 0.48, 0.24];
     const blurFactors = [0, 0.8, 2.2, 4.2, 7];
 
     expandedCards.forEach(({ el, trackIndex }) => {
@@ -2947,11 +2941,9 @@ const initNowPlaying = () => {
       const offsetY =
         offset === 0
           ? 0
-          : compact
-            ? offset * expandedStep
-            : offset > 0
-              ? -offset * expandedStep
-              : (expandedBelowSteps[abs - 1] ?? 0);
+          : offset > 0
+            ? -offset * expandedStep
+            : (expandedBelowSteps[abs - 1] ?? 0);
 
       // Mobile cards are laid out at their final width and only move through
       // translate/scale. Avoid zoom, CSS filters and 3D rotations there: their
@@ -2973,13 +2965,10 @@ const initNowPlaying = () => {
           : blurFactors[abs]! > 0.01
             ? `blur(${blurFactors[abs]}px)`
             : "none";
-      el.style.zIndex =
-        abs === 0
-          ? "50"
-          : String(Math.max(1, compact ? 50 - abs : 50 - offset));
+      el.style.zIndex = abs === 0 ? "50" : String(Math.max(1, 50 - offset));
       el.dataset.npExpandOffset = String(offset);
 
-      const clickable = abs >= 1 && abs <= visibleRadius;
+      const clickable = abs >= 1 && abs <= 3;
       el.dataset.clickable = String(clickable);
       el.dataset.center = String(abs === 0);
       el.style.pointerEvents = clickable || abs === 0 ? "auto" : "none";
@@ -3110,7 +3099,6 @@ const initNowPlaying = () => {
     expandedRevealTimers = [];
     window.clearTimeout(expandedOpenTimer);
     window.clearTimeout(expandedCloseTimer);
-    window.clearTimeout(expandedSwitchTimer);
   };
 
   const finishExpandedReveal = () => {
@@ -3160,13 +3148,6 @@ const initNowPlaying = () => {
     shiftExpandedWheel(delta);
     setDeckWindow(next);
     renderExpanded();
-    if (expandedCompactQuery.matches) {
-      expandedDialog?.classList.add("is-switching");
-      window.clearTimeout(expandedSwitchTimer);
-      expandedSwitchTimer = window.setTimeout(() => {
-        expandedDialog?.classList.remove("is-switching");
-      }, 400);
-    }
   }
 
   const selectExpanded = (trackIndex: number) => {
@@ -3212,7 +3193,7 @@ const initNowPlaying = () => {
     expandedOpen = false;
     expandedInteractionReady = false;
     document.body.style.overflow = expandedPreviousOverflow;
-    expandedDialog?.classList.remove("is-closing", "is-switching");
+    expandedDialog?.classList.remove("is-closing");
   };
 
   function openExpanded() {
@@ -3259,7 +3240,6 @@ const initNowPlaying = () => {
     expandedDialog.classList.remove(
       "is-open",
       "is-closing",
-      "is-switching",
       "is-wheel-ready",
       "is-ui-ready"
     );
@@ -3458,7 +3438,6 @@ const initNowPlaying = () => {
       dialog.classList.remove(
         "is-open",
         "is-closing",
-        "is-switching",
         "is-wheel-ready",
         "is-ui-ready"
       );
@@ -3766,7 +3745,6 @@ const initNowPlaying = () => {
         expandedDialog.classList.remove(
           "is-open",
           "is-closing",
-          "is-switching",
           "is-wheel-ready",
           "is-ui-ready"
         );
