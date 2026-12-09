@@ -205,10 +205,10 @@ const galleries = rawGalleries
     --hero-fade-mask: linear-gradient(
       to bottom,
       transparent 0%,
-      transparent 40%,
-      rgb(0 0 0 / 12%) 54%,
-      rgb(0 0 0 / 48%) 72%,
-      rgb(0 0 0 / 84%) 90%,
+      transparent 50%,
+      rgb(0 0 0 / 12%) 62%,
+      rgb(0 0 0 / 48%) 78%,
+      rgb(0 0 0 / 84%) 92%,
       #000 100%
     );
   }
@@ -278,10 +278,11 @@ const galleries = rawGalleries
 
   @media (min-width: 768px) {
     .galleries-hero {
-      min-height: max(28.125rem, calc(26vw + 1.5rem));
+      min-height: 26.125rem;
       padding: 9.375rem 1.5rem 3rem;
       margin-bottom: 1.25rem;
-      --hero-fade-height: 3rem;
+      --hero-fade-height: 2rem;
+      --hero-image-position: 50% 0%;
     }
 
     .galleries-hero-title {
@@ -296,6 +297,54 @@ const galleries = rawGalleries
 
     .galleries-hero-meta {
       margin-top: 1rem;
+    }
+  }
+
+  @media (max-width: 1080px) {
+    .galleries-hero {
+      --hero-image-height: 122%;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .galleries-hero {
+      --hero-image-position: 50% 15%;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .galleries-hero {
+      --hero-image-position: 50% 20.5%;
+    }
+  }
+
+  @media (min-width: 1360px) {
+    .galleries-hero {
+      --hero-image-position: 50% 24.5%;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    .galleries-hero {
+      --hero-image-position: 50% 26.5%;
+    }
+  }
+
+  @media (min-width: 1600px) {
+    .galleries-hero {
+      --hero-image-position: 50% 30%;
+    }
+  }
+
+  @media (min-width: 1800px) {
+    .galleries-hero {
+      --hero-image-position: 50% 33%;
+    }
+  }
+
+  @media (min-width: 1900px) {
+    .galleries-hero {
+      --hero-image-position: 50% 33.5%;
     }
   }
 </style>

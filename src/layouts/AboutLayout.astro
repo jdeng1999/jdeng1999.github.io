@@ -180,16 +180,16 @@ const t = useTranslations(locale);
     margin-bottom: 1rem;
     background: #808080;
     color: #fff;
-    --hero-image-position: 50% 40%;
+    --hero-image-position: 50% 42%;
     --hero-fade-height: 3.5rem;
     --hero-fade-height-mobile: 3.5rem;
     --hero-fade-mask: linear-gradient(
       to bottom,
       transparent 0%,
-      transparent 40%,
-      rgb(0 0 0 / 12%) 54%,
-      rgb(0 0 0 / 48%) 72%,
-      rgb(0 0 0 / 84%) 90%,
+      transparent 50%,
+      rgb(0 0 0 / 12%) 62%,
+      rgb(0 0 0 / 48%) 78%,
+      rgb(0 0 0 / 84%) 92%,
       #000 100%
     );
   }
@@ -245,10 +245,10 @@ const t = useTranslations(locale);
 
   @media (min-width: 768px) {
     .about-hero {
-      min-height: max(26.125rem, calc(19.1vw + 7rem));
+      min-height: 26.125rem;
       padding: 9.375rem 1.5rem 3rem;
       margin-bottom: 1.25rem;
-      --hero-fade-height: 3rem;
+      --hero-fade-height: 2rem;
     }
 
     .about-hero-title {
