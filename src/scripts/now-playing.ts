@@ -2011,9 +2011,17 @@ const initNowPlaying = () => {
     !(target instanceof Element) ||
     !target.closest("button, a, input, [role='slider'], [role='button']");
 
+  const deckCardAtPoint = (clientX: number, clientY: number) => {
+    const hit = document.elementFromPoint(clientX, clientY);
+    if (!(hit instanceof Element)) return null;
+    const card = hit.closest<HTMLElement>("[data-np-card], .np-clone");
+    return card && deckCards.includes(card) ? card : null;
+  };
+
   stack.addEventListener("pointerdown", event => {
     if (event.button !== 0 || !canStartDeckDrag(event.target)) return;
     if (visibleCount < 2) return;
+    if (!deckCardAtPoint(event.clientX, event.clientY)) return;
 
     event.preventDefault();
     draggingDeck = true;
@@ -2122,6 +2130,7 @@ const initNowPlaying = () => {
   root.addEventListener(
     "wheel",
     event => {
+      if (!deckCardAtPoint(event.clientX, event.clientY)) return;
       event.preventDefault();
       if (visibleCount < 2) return;
 

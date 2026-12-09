@@ -372,7 +372,7 @@ const totalLabel = formatTime(first.duration);
     min-width: 0;
     user-select: none;
     -webkit-user-select: none;
-    touch-action: none;
+    touch-action: pan-y;
     overscroll-behavior: contain;
   }
 
@@ -390,13 +390,13 @@ const totalLabel = formatTime(first.duration);
     padding-top: 5.45rem;
     margin-top: -2rem;
     contain: paint;
-    touch-action: none;
+    touch-action: pan-y;
   }
 
   .np-stage {
     position: relative;
     overflow: visible;
-    touch-action: none;
+    touch-action: pan-y;
     -webkit-user-select: none;
     user-select: none;
   }
@@ -441,6 +441,7 @@ const totalLabel = formatTime(first.duration);
       inset 0 1px 0 color-mix(in srgb, var(--color-foreground) 6%, transparent);
     transform-origin: 50% 0%;
     will-change: transform, opacity, filter;
+    touch-action: none;
     transition: box-shadow 0.25s ease;
   }
 
