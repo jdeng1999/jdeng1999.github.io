@@ -30,22 +30,28 @@ main .sticky-hero.sticky-hero::after {
   inset-inline: 0;
   bottom: 0;
   z-index: 1;
-  height: clamp(4rem, 8vw, 6.5rem);
+  height: var(--hero-fade-height, clamp(4rem, 8vw, 6.5rem));
   background: var(--background);
   content: "";
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgb(0 0 0 / 24%) 35%,
-    rgb(0 0 0 / 72%) 72%,
-    #000 100%
+  mask-image: var(
+    --hero-fade-mask,
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgb(0 0 0 / 24%) 35%,
+      rgb(0 0 0 / 72%) 72%,
+      #000 100%
+    )
   );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgb(0 0 0 / 24%) 35%,
-    rgb(0 0 0 / 72%) 72%,
-    #000 100%
+  -webkit-mask-image: var(
+    --hero-fade-mask,
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgb(0 0 0 / 24%) 35%,
+      rgb(0 0 0 / 72%) 72%,
+      #000 100%
+    )
   );
   pointer-events: none;
 }
@@ -101,7 +107,7 @@ main[class~="pb-12"] > .hero-content-layer {
   }
 
   main .sticky-hero.sticky-hero::after {
-    height: 3.5rem;
+    height: var(--hero-fade-height-mobile, 3.5rem);
   }
 }
 

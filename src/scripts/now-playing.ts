@@ -509,7 +509,9 @@ const initNowPlaying = () => {
     card.dataset.npTrackIndex = String(trackIndex);
 
     const coverEl = card.querySelector<HTMLImageElement>("[data-np-cover]");
-    if (coverEl) coverEl.src = track.cover;
+    if (coverEl && coverEl.getAttribute("src") !== track.cover) {
+      coverEl.src = track.cover;
+    }
     setText(card, "[data-np-title]", track.title);
     setText(card, "[data-np-hover-title]", track.title);
     setText(card, "[data-np-artist]", track.artist);
@@ -707,19 +709,19 @@ const initNowPlaying = () => {
     const saved = readCachedLyrics(trackIndex);
     if (saved) {
       cacheLyrics(trackIndex, saved);
-      paintAllCards();
+      paintTrackCards(trackIndex);
       return Promise.resolve(saved);
     }
 
     if (!track.lyricsId) {
       lyricsCache.set(trackIndex, null);
       lyricsStatus.set(trackIndex, "unavailable");
-      paintAllCards();
+      paintTrackCards(trackIndex);
       return Promise.resolve(null);
     }
 
     lyricsStatus.set(trackIndex, "loading");
-    paintAllCards();
+    paintTrackCards(trackIndex);
 
     const request = fetchLyricsRecord(track)
       .then(record => {
@@ -733,7 +735,7 @@ const initNowPlaying = () => {
       })
       .finally(() => {
         lyricsRequests.delete(trackIndex);
-        paintAllCards();
+        paintTrackCards(trackIndex);
       });
 
     lyricsRequests.set(trackIndex, request);
@@ -954,6 +956,14 @@ const initNowPlaying = () => {
     expandedCards.forEach(({ el }) => paintCard(el));
   };
 
+  const paintTrackCards = (trackIndex: number) => {
+    const paint = (card: HTMLElement) => {
+      if (cardTrackIndex(card) === trackIndex) paintCard(card);
+    };
+    deckCards.forEach(paint);
+    expandedCards.forEach(({ el }) => paint(el));
+  };
+
   const emitState = () => {
     window.dispatchEvent(
       new CustomEvent("blog-music:state", { detail: getState() })
@@ -994,6 +1004,7 @@ const initNowPlaying = () => {
   const paintPlaybackCards = () => {
     const paint = (card: HTMLElement) => {
       if (cardTrackIndex(card) !== playbackIndex) return;
+      paintCardState(card);
       paintCardProgress(card);
       paintCardLyrics(card);
     };
@@ -1008,7 +1019,7 @@ const initNowPlaying = () => {
     if (!changed) return;
     root.dataset.npPlaying = String(playing);
     expandedDialog?.classList.toggle("is-playing", playing);
-    paintAllCards();
+    paintPlaybackCards();
     saveMusicState();
     emitState();
   };
@@ -1271,6 +1282,7 @@ const initNowPlaying = () => {
     if (!track) return;
     void ensureLyricsForTrack(targetIndex);
 
+    const previousPlaybackIndex = playbackIndex;
     playbackIndex = targetIndex;
     localPlayToken += 1;
     actualPlaybackDurationMs = 0;
@@ -1281,7 +1293,10 @@ const initNowPlaying = () => {
     durationMs = track.duration * 1000;
     positionMs = 0;
     setPlaying(false);
-    paintAllCards();
+    if (previousPlaybackIndex !== targetIndex) {
+      paintTrackCards(previousPlaybackIndex);
+    }
+    paintTrackCards(targetIndex);
 
     if (track.isLocal && !localFailed) {
       source = "local";
@@ -2232,6 +2247,7 @@ const initNowPlaying = () => {
   let expandedWheelShift = 0;
   let expandedOpenTimer = 0;
   let expandedCloseTimer = 0;
+  let expandedSwitchTimer = 0;
   let expandedReturnFocus: HTMLElement | null = null;
   let expandedPreviousOverflow = "";
   let expandedFly: HTMLElement | null = null;
@@ -2250,6 +2266,8 @@ const initNowPlaying = () => {
   let expandedMobilePreviewFrame = 0;
   let expandedMobileAxis: "pending" | "vertical" | "horizontal" = "pending";
   let expandedMobilePointer = -1;
+  const expandedCompactQuery = window.matchMedia("(max-width: 860px)");
+  let expandedCoversWarmed = false;
   let deckReturnFinals: Array<{
     card: HTMLElement;
     opacity: string;
@@ -2277,6 +2295,19 @@ const initNowPlaying = () => {
       width,
       height,
     };
+  };
+
+  const warmExpandedCovers = () => {
+    if (expandedCoversWarmed) return;
+    expandedCoversWarmed = true;
+    tracks.forEach(track => {
+      const image = new Image();
+      image.decoding = "async";
+      image.src = track.cover;
+      void image.decode?.().catch(() => {
+        /* the card image will still load normally */
+      });
+    });
   };
 
   const makeFlyCard = (trackIndex: number) => {
@@ -2542,6 +2573,12 @@ const initNowPlaying = () => {
         body.setAttribute("aria-hidden", "true");
       }
       applyCardContent(el, track, trackIndex);
+      const expandedCover =
+        el.querySelector<HTMLImageElement>("[data-np-cover]");
+      if (expandedCover) {
+        expandedCover.loading = "eager";
+        expandedCover.decoding = "async";
+      }
       el.dataset.npExpandOffset = "0";
 
       const isCenter = () =>
@@ -2827,19 +2864,42 @@ const initNowPlaying = () => {
   };
 
   const measureExpanded = () => {
-    expandedBaseW = serverCard.offsetWidth || 480;
-    expandedBaseH = serverCard.offsetHeight || 200;
+    const compact = expandedCompactQuery.matches;
+    expandedBaseW = compact
+      ? Math.min(Math.max(window.innerWidth - 48, 272), 336)
+      : serverCard.offsetWidth || 480;
+    expandedCenterScale = compact
+      ? 1
+      : clamp(
+          Math.min(window.innerWidth * 0.94, 940) / expandedBaseW,
+          1.02,
+          1.3
+        );
 
-    const maxWidth = Math.min(window.innerWidth * 0.94, 940);
-    expandedCenterScale = clamp(maxWidth / expandedBaseW, 1.02, 1.3);
+    if (compact) {
+      expandedCards.forEach(({ el }) => el.style.removeProperty("zoom"));
+      expandedDialog?.style.removeProperty("--np-expand-h");
+    }
+    expandedStage?.style.setProperty("--np-expand-w", `${expandedBaseW}px`);
+    expandedBaseH = compact
+      ? expandedCards.find(item => item.trackIndex === expandedCenter)?.el
+          .offsetHeight ||
+        serverCard.offsetHeight ||
+        200
+      : serverCard.offsetHeight || 200;
 
     const outerHalf = (expandedBaseH * expandedCenterScale * 0.56) / 2;
     const maxHalf = window.innerHeight * 0.43;
-    expandedStep = clamp((maxHalf - outerHalf) / 4, 36, 88);
-    const centerHeight = expandedBaseH * expandedCenterScale;
-    expandedBelowSteps = [0.86, 1.2, 1.46, 1.68].map(
-      factor => factor * centerHeight
+    const stepDivisor = compact ? 2.2 : 4;
+    expandedStep = clamp(
+      (maxHalf - outerHalf) / stepDivisor,
+      compact ? 44 : 36,
+      compact ? 64 : 88
     );
+    const centerHeight = expandedBaseH * expandedCenterScale;
+    expandedBelowSteps = (
+      compact ? [0.92, 1.28, 1.56, 1.78] : [0.86, 1.2, 1.46, 1.68]
+    ).map(factor => factor * centerHeight);
 
     if (expandedWheel) {
       const half = (expandedBaseW * expandedCenterScale) / 2;
@@ -2855,15 +2915,16 @@ const initNowPlaying = () => {
     }
 
     expandedDialog?.style.setProperty("--np-expand-h", `${expandedBaseH}px`);
-    expandedStage?.style.setProperty("--np-expand-w", `${expandedBaseW}px`);
   };
 
   const renderExpanded = () => {
     if (!expandedStage) return;
 
     const count = tracks.length;
-    const scaleFactors = [1, 0.9, 0.78, 0.66, 0.56];
-    const opacityFactors = [1, 0.94, 0.74, 0.48, 0.24];
+    const compact = expandedCompactQuery.matches;
+    const visibleRadius = compact ? 1 : 4;
+    const scaleFactors = compact ? [1, 0.92] : [1, 0.9, 0.78, 0.66, 0.56];
+    const opacityFactors = compact ? [1, 0.76] : [1, 0.94, 0.74, 0.48, 0.24];
     const blurFactors = [0, 0.8, 2.2, 4.2, 7];
 
     expandedCards.forEach(({ el, trackIndex }) => {
@@ -2872,7 +2933,7 @@ const initNowPlaying = () => {
       if (offset < -count / 2) offset += count;
 
       const abs = Math.abs(offset);
-      if (abs > 4) {
+      if (abs > visibleRadius) {
         el.hidden = true;
         el.dataset.clickable = "false";
         el.tabIndex = -1;
@@ -2886,29 +2947,39 @@ const initNowPlaying = () => {
       const offsetY =
         offset === 0
           ? 0
-          : offset > 0
-            ? -offset * expandedStep
-            : (expandedBelowSteps[abs - 1] ?? 0);
+          : compact
+            ? offset * expandedStep
+            : offset > 0
+              ? -offset * expandedStep
+              : (expandedBelowSteps[abs - 1] ?? 0);
 
-      // The card is laid out at its enlarged size via zoom instead of being
-      // transform-scaled up: transformed text was re-rastered at the small
-      // layout size and looked blurry. Transforms below stay relative.
-      el.style.zoom = String(expandedCenterScale);
-      const zoom = expandedCenterScale || 1;
-      el.style.transform = `translate(-50%, -50%) translateY(${
-        offsetY / zoom
-      }px) translateZ(${(-abs * 18) / zoom}px) rotateX(${angle}deg) scale(${scale})`;
+      // Mobile cards are laid out at their final width and only move through
+      // translate/scale. Avoid zoom, CSS filters and 3D rotations there: their
+      // combination forces repeated raster tiles and causes visible seams.
+      if (compact) {
+        el.style.removeProperty("zoom");
+        el.style.transform = `translate(-50%, -50%) translate3d(0, ${offsetY}px, 0) scale(${scale})`;
+      } else {
+        el.style.zoom = String(expandedCenterScale);
+        const zoom = expandedCenterScale || 1;
+        el.style.transform = `translate(-50%, -50%) translateY(${
+          offsetY / zoom
+        }px) translateZ(${(-abs * 18) / zoom}px) rotateX(${angle}deg) scale(${scale})`;
+      }
       el.style.opacity = String(opacityFactors[abs]!);
       el.style.filter =
-        abs === 0
+        compact || abs === 0
           ? "none"
           : blurFactors[abs]! > 0.01
             ? `blur(${blurFactors[abs]}px)`
             : "none";
-      el.style.zIndex = abs === 0 ? "50" : String(Math.max(1, 50 - offset));
+      el.style.zIndex =
+        abs === 0
+          ? "50"
+          : String(Math.max(1, compact ? 50 - abs : 50 - offset));
       el.dataset.npExpandOffset = String(offset);
 
-      const clickable = abs >= 1 && abs <= 3;
+      const clickable = abs >= 1 && abs <= visibleRadius;
       el.dataset.clickable = String(clickable);
       el.dataset.center = String(abs === 0);
       el.style.pointerEvents = clickable || abs === 0 ? "auto" : "none";
@@ -2955,10 +3026,11 @@ const initNowPlaying = () => {
   };
 
   const hideExpandedForIntro = () => {
+    const compact = expandedCompactQuery.matches;
     expandedCards.forEach(({ el }) => {
       el.style.visibility = "hidden";
       el.style.opacity = "0";
-      el.style.filter = "blur(7px)";
+      el.style.filter = compact ? "none" : "blur(7px)";
       el.tabIndex = -1;
       el.setAttribute("aria-hidden", "true");
       const body = getBody(el);
@@ -3038,6 +3110,7 @@ const initNowPlaying = () => {
     expandedRevealTimers = [];
     window.clearTimeout(expandedOpenTimer);
     window.clearTimeout(expandedCloseTimer);
+    window.clearTimeout(expandedSwitchTimer);
   };
 
   const finishExpandedReveal = () => {
@@ -3049,6 +3122,7 @@ const initNowPlaying = () => {
   };
 
   const revealExpandedRing = () => {
+    if (expandedCompactQuery.matches) return;
     expandedRevealTimers.push(
       window.setTimeout(() => revealExpandedPair(1), 40)
     );
@@ -3086,8 +3160,13 @@ const initNowPlaying = () => {
     shiftExpandedWheel(delta);
     setDeckWindow(next);
     renderExpanded();
-    paintAllCards();
-    syncExpandedProgress();
+    if (expandedCompactQuery.matches) {
+      expandedDialog?.classList.add("is-switching");
+      window.clearTimeout(expandedSwitchTimer);
+      expandedSwitchTimer = window.setTimeout(() => {
+        expandedDialog?.classList.remove("is-switching");
+      }, 400);
+    }
   }
 
   const selectExpanded = (trackIndex: number) => {
@@ -3133,12 +3212,13 @@ const initNowPlaying = () => {
     expandedOpen = false;
     expandedInteractionReady = false;
     document.body.style.overflow = expandedPreviousOverflow;
-    expandedDialog?.classList.remove("is-closing");
+    expandedDialog?.classList.remove("is-closing", "is-switching");
   };
 
   function openExpanded() {
     if (expandedClosing) cancelExpandedClose();
     if (expandedOpen) return;
+    warmExpandedCovers();
     void prefetchAllLyrics();
 
     deckSuspended = false;
@@ -3164,7 +3244,8 @@ const initNowPlaying = () => {
     expandedInteractionReady = false;
     renderExpanded();
     captureExpandedFinals();
-    hideExpandedForIntro();
+    const compact = expandedCompactQuery.matches;
+    if (!compact) hideExpandedForIntro();
     syncExpandedProgress();
 
     expandedReturnFocus =
@@ -3178,6 +3259,7 @@ const initNowPlaying = () => {
     expandedDialog.classList.remove(
       "is-open",
       "is-closing",
+      "is-switching",
       "is-wheel-ready",
       "is-ui-ready"
     );
@@ -3195,6 +3277,29 @@ const initNowPlaying = () => {
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
+
+    if (compact) {
+      const dialog = expandedDialog;
+      expandedCards.forEach(({ el }) => {
+        const final = expandedFinalStyles.get(el);
+        el.style.visibility = "visible";
+        if (final) {
+          el.style.opacity = final.opacity;
+          el.style.filter = final.filter;
+          el.style.transform = final.transform;
+          el.style.zIndex = final.zIndex;
+        }
+        el.removeAttribute("aria-hidden");
+      });
+      showExpandedCenter();
+      finishExpandedReveal();
+      window.setTimeout(() => {
+        if (expandedOpen && !expandedClosing) {
+          dialog.classList.add("is-open");
+        }
+      }, 16);
+      return;
+    }
 
     if (reduce) {
       expandedDialog.classList.add("is-open");
@@ -3326,27 +3431,6 @@ const initNowPlaying = () => {
       paintAllCards();
     }
 
-    measureExpanded();
-    const center = expandedCards.find(
-      item => item.trackIndex === expandedCenter
-    );
-    const source = center
-      ? center.el.getBoundingClientRect()
-      : expandedTargetRect();
-    const target = activeCard.getBoundingClientRect();
-    const fly = makeFlyCard(expandedCenter);
-    fly.style.width = `${expandedBaseW}px`;
-    fly.style.left = `${source.left}px`;
-    fly.style.top = `${source.top}px`;
-    fly.style.transform = `scale(${source.width / expandedBaseW})`;
-
-    if (center) center.el.style.visibility = "hidden";
-
-    dialog.appendChild(fly);
-    expandedFly = fly;
-    dialog.classList.remove("is-open");
-    dialog.classList.add("is-closing");
-
     const revealDeck = (index: number) => {
       if (index >= deckReturnFinals.length) {
         expandedRevealTimers.push(
@@ -3368,13 +3452,13 @@ const initNowPlaying = () => {
 
     const finishClose = () => {
       window.clearTimeout(expandedCloseTimer);
-      if (expandedFly !== fly) return;
-      fly.remove();
+      expandedFly?.remove();
       expandedFly = null;
       if (dialog.open) dialog.close();
       dialog.classList.remove(
         "is-open",
         "is-closing",
+        "is-switching",
         "is-wheel-ready",
         "is-ui-ready"
       );
@@ -3400,8 +3484,48 @@ const initNowPlaying = () => {
       }
     };
 
-    if (reduce) {
+    const compact = expandedCompactQuery.matches;
+    if (compact) {
+      dialog.classList.remove("is-open");
+      dialog.classList.add("is-closing");
+      if (reduce) {
+        finishClose();
+      } else {
+        expandedCloseTimer = window.setTimeout(() => {
+          if (expandedClosing) finishClose();
+        }, 320);
+      }
+      return;
+    }
+
+    measureExpanded();
+    const center = expandedCards.find(
+      item => item.trackIndex === expandedCenter
+    );
+    const source = center
+      ? center.el.getBoundingClientRect()
+      : expandedTargetRect();
+    const target = activeCard.getBoundingClientRect();
+    const fly = makeFlyCard(expandedCenter);
+    fly.style.width = `${expandedBaseW}px`;
+    fly.style.left = `${source.left}px`;
+    fly.style.top = `${source.top}px`;
+    fly.style.transform = `scale(${source.width / expandedBaseW})`;
+
+    if (center) center.el.style.visibility = "hidden";
+
+    dialog.appendChild(fly);
+    expandedFly = fly;
+    dialog.classList.remove("is-open");
+    dialog.classList.add("is-closing");
+
+    const finishFlyClose = () => {
+      if (expandedFly !== fly) return;
       finishClose();
+    };
+
+    if (reduce) {
+      finishFlyClose();
       return;
     }
 
@@ -3416,9 +3540,9 @@ const initNowPlaying = () => {
     });
 
     fly.addEventListener("transitionend", event => {
-      if (event.propertyName === "transform") finishClose();
+      if (event.propertyName === "transform") finishFlyClose();
     });
-    expandedCloseTimer = window.setTimeout(finishClose, 560);
+    expandedCloseTimer = window.setTimeout(finishFlyClose, 560);
   }
 
   window.addEventListener(
@@ -3642,6 +3766,7 @@ const initNowPlaying = () => {
         expandedDialog.classList.remove(
           "is-open",
           "is-closing",
+          "is-switching",
           "is-wheel-ready",
           "is-ui-ready"
         );

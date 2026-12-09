@@ -199,7 +199,18 @@ const galleries = rawGalleries
     margin-bottom: 1rem;
     background: #808080;
     color: #fff;
-    --hero-image-position: 50% 4%;
+    --hero-image-position: 50% 12%;
+    --hero-fade-height: 3.5rem;
+    --hero-fade-height-mobile: 3.5rem;
+    --hero-fade-mask: linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent 40%,
+      rgb(0 0 0 / 12%) 54%,
+      rgb(0 0 0 / 48%) 72%,
+      rgb(0 0 0 / 84%) 90%,
+      #000 100%
+    );
   }
 
   .galleries-hero::before {
@@ -267,9 +278,10 @@ const galleries = rawGalleries
 
   @media (min-width: 768px) {
     .galleries-hero {
-      min-height: 26.125rem;
+      min-height: max(28.125rem, calc(26vw + 1.5rem));
       padding: 9.375rem 1.5rem 3rem;
       margin-bottom: 1.25rem;
+      --hero-fade-height: 3rem;
     }
 
     .galleries-hero-title {

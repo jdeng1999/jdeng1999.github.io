@@ -2186,15 +2186,109 @@ const totalLabel = formatTime(first.duration);
   }
 
   @media (max-width: 860px) {
+    .np-expand-stage {
+      perspective: none;
+      transform: translate3d(0, 10px, 0) scale(0.985);
+      transition:
+        opacity 0.28s ease,
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .np-expand.is-open .np-expand-stage {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .np-expand.is-swiping .np-expand-stage {
+      transition: none;
+    }
+
+    html[data-theme] .np-expand-glass {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      transition: opacity 0.28s ease;
+    }
+
+    html[data-theme] .np-expand::before,
+    html[data-theme] .np-expand::after {
+      filter: none;
+      mix-blend-mode: normal;
+      animation: none;
+    }
+
+    .np-expand-halo {
+      filter: none;
+      animation: none;
+    }
+
+    .np-expand-card {
+      isolation: auto;
+      contain: layout style;
+      filter: none !important;
+      will-change: transform, opacity;
+      transform-style: flat;
+      box-shadow:
+        0 18px 42px -28px rgba(0, 0, 0, 0.58),
+        0 0 0 1px color-mix(in srgb, var(--color-foreground) 8%, transparent);
+    }
+
+    .np-expand-card .np-hover-title {
+      display: none;
+    }
+
+    .np-expand-card .np-art {
+      box-shadow: 0 8px 18px -14px
+        color-mix(in srgb, var(--color-foreground) 70%, transparent);
+    }
+
+    .np-expand-card .np-art-sheen {
+      mix-blend-mode: normal;
+      opacity: 0.62;
+    }
+
+    .np-expand-card .np-lyrics,
+    .np-expand-card .np-progress,
+    .np-expand-card .np-controls {
+      transition: opacity 0.18s ease;
+    }
+
+    .np-expand-card .np-body {
+      transition: opacity 0.18s ease;
+    }
+
+    .np-expand.is-switching .np-expand-card:not([data-center="true"]) .np-body {
+      opacity: 0;
+      transition: none;
+      pointer-events: none;
+    }
+
+    .np-expand-card:not([data-center="true"]) .np-lyrics,
+    .np-expand-card:not([data-center="true"]) .np-progress,
+    .np-expand-card:not([data-center="true"]) .np-controls {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .np-expand-card .np-controls {
+      margin-bottom: 0.7rem;
+      padding-top: 0.15rem;
+    }
+
+    .np-expand-card .np-meta {
+      margin-top: 0.18rem;
+    }
+
+    .np-expand-card .np-progress {
+      padding-top: 0.15rem;
+    }
+
     .np-expand-wheel {
       display: none;
     }
 
     .np-expand[data-ready="true"] .np-expand-card {
       transition:
-        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.34s ease,
-        filter 0.34s ease;
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.24s ease;
     }
   }
 
