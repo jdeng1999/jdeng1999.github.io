@@ -2258,6 +2258,8 @@ const initNowPlaying = () => {
   let expandedInteractionReady = false;
   let expandedRevealTimers: number[] = [];
   let expandedSuppressClickUntil = 0;
+  let expandedSuppressOpeningClick = false;
+  let expandedOpeningClickTimer = 0;
   let expandedMobileDrag = false;
   let expandedMobileMoved = false;
   let expandedMobileTriggered = false;
@@ -2707,6 +2709,9 @@ const initNowPlaying = () => {
         if (event.button !== 0) return;
         if (!expandedOpen || expandedClosing || !expandedInteractionReady)
           return;
+        // A fresh press on the expanded surface is a real user interaction,
+        // not the click synthesized by the gesture that opened the dialog.
+        expandedSuppressOpeningClick = false;
         const target = event.target;
         // Sliders and the carousel wheel own their gestures. Buttons remain
         // eligible: a tap activates them, while a vertical drag becomes a
@@ -2847,7 +2852,13 @@ const initNowPlaying = () => {
     dialog.addEventListener(
       "click",
       event => {
-        if (performance.now() >= expandedSuppressClickUntil) return;
+        if (
+          !expandedSuppressOpeningClick &&
+          performance.now() >= expandedSuppressClickUntil
+        ) {
+          return;
+        }
+        expandedSuppressOpeningClick = false;
         // A swipe that began on a control button must not also trigger that
         // button when the finger lifts.
         event.preventDefault();
@@ -3104,6 +3115,7 @@ const initNowPlaying = () => {
     expandedRevealTimers = [];
     window.clearTimeout(expandedOpenTimer);
     window.clearTimeout(expandedCloseTimer);
+    window.clearTimeout(expandedOpeningClickTimer);
   };
 
   const finishExpandedReveal = () => {
@@ -3177,6 +3189,7 @@ const initNowPlaying = () => {
 
     expandedClosing = false;
     clearExpandedTimers();
+    expandedSuppressOpeningClick = false;
 
     if (expandedFly) {
       expandedFly.remove();
@@ -3258,6 +3271,18 @@ const initNowPlaying = () => {
       hint.textContent = window.matchMedia("(max-width: 860px)").matches
         ? "SWIPE · TAP ×"
         : "↑ ↓ · ESC";
+    }
+    // Touch input emits a click after the opening pointerup. The expanded
+    // surface is interactive by then, so that synthetic click can land on a
+    // neighbouring stack card and replace the just-synced centre. Suppress
+    // only that opening click on mobile; desktop keeps its existing timing.
+    window.clearTimeout(expandedOpeningClickTimer);
+    expandedSuppressOpeningClick = false;
+    if (compact) {
+      expandedSuppressOpeningClick = true;
+      expandedOpeningClickTimer = window.setTimeout(() => {
+        expandedSuppressOpeningClick = false;
+      }, 700);
     }
     if (!expandedDialog.open) expandedDialog.showModal();
     expandedDialog.focus({ preventScroll: true });
@@ -3363,6 +3388,7 @@ const initNowPlaying = () => {
   function closeExpanded() {
     if (!expandedOpen || expandedClosing) return;
     expandedClosing = true;
+    expandedSuppressOpeningClick = false;
     expandedInteractionReady = false;
     deckSuspended = true;
     setExpandedCenterInteractive(false);
