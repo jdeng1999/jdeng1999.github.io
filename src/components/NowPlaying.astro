@@ -1176,6 +1176,11 @@ const totalLabel = formatTime(first.duration);
   /* ── Expanded nine-card carousel ─────────────────────────────── */
   .np-expand {
     --np-expand-gold: #f0c35f;
+    --np-expand-cool: #8bb9d7;
+    --np-expand-vignette: #030611;
+    --np-expand-flare-opacity: 0.62;
+    --np-expand-bokeh-opacity: 0.68;
+    --np-expand-halo-opacity: 0.92;
     position: fixed;
     inset: 0;
     width: 100%;
@@ -1188,18 +1193,23 @@ const totalLabel = formatTime(first.duration);
     border: 0;
     background: transparent;
     color: var(--color-foreground);
+    isolation: isolate;
     -webkit-user-select: none;
     user-select: none;
     touch-action: none;
   }
 
   html[data-theme="light"] .np-expand {
-    --np-expand-gold: #a97421;
+    --np-expand-gold: #b87a2c;
+    --np-expand-cool: #739fbe;
+    --np-expand-vignette: #657181;
+    --np-expand-flare-opacity: 0.46;
+    --np-expand-bokeh-opacity: 0.58;
+    --np-expand-halo-opacity: 0.9;
   }
 
-  /* A restrained constellation for the expanded record carousel. The stars
-     sit behind the cards, so they add depth without competing with artwork or
-     controls. */
+  /* Two cinematic background layers sit behind the carousel: a broad,
+     diffused lens flare and a handful of out-of-focus light pools. */
   .np-expand::before,
   .np-expand::after {
     position: absolute;
@@ -1213,80 +1223,93 @@ const totalLabel = formatTime(first.duration);
 
   .np-expand::before {
     z-index: 1;
-    background-image:
+    background:
       radial-gradient(
-        circle at 22% 28%,
-        color-mix(in srgb, var(--np-expand-gold) 82%, #ffffff) 0 1px,
-        transparent 1.8px
+        ellipse 32% 13% at 68% 31%,
+        color-mix(in srgb, var(--np-expand-gold) 20%, transparent),
+        transparent 72%
       ),
       radial-gradient(
-        circle at 71% 21%,
-        color-mix(in srgb, var(--color-accent) 68%, #ffffff) 0 1px,
-        transparent 1.8px
+        ellipse 54% 34% at 67% 34%,
+        color-mix(in srgb, var(--np-expand-gold) 10%, transparent),
+        transparent 76%
       ),
       radial-gradient(
-        circle at 39% 77%,
-        color-mix(in srgb, var(--np-expand-gold) 65%, #ffffff) 0 1.2px,
-        transparent 2px
+        ellipse 25% 51% at 27% 73%,
+        color-mix(in srgb, var(--np-expand-cool) 8%, transparent),
+        transparent 78%
       ),
-      radial-gradient(
-        circle at 83% 67%,
-        color-mix(in srgb, var(--color-accent) 50%, #ffffff) 0 0.8px,
-        transparent 1.5px
+      linear-gradient(
+        116deg,
+        transparent 30%,
+        color-mix(in srgb, var(--np-expand-gold) 5%, transparent) 46%,
+        color-mix(in srgb, #ffffff 6%, transparent) 53%,
+        transparent 70%
       );
-    background-position:
-      0 0,
-      7rem 3rem,
-      2rem 9rem,
-      11rem 1rem;
-    background-size:
-      19rem 15rem,
-      27rem 22rem,
-      23rem 18rem,
-      31rem 25rem;
-    animation: np-expand-stars 22s linear infinite;
-    mask-image: radial-gradient(
-      ellipse 72% 70% at 50% 50%,
-      #000 10%,
-      rgba(0, 0, 0, 0.72) 54%,
-      transparent 100%
-    );
-    -webkit-mask-image: radial-gradient(
-      ellipse 72% 70% at 50% 50%,
-      #000 10%,
-      rgba(0, 0, 0, 0.72) 54%,
-      transparent 100%
-    );
+    filter: blur(26px) saturate(1.06);
+    mix-blend-mode: screen;
+    transform: translate3d(-1%, 0.7%, 0) scale(1.03);
+    animation: np-expand-flare 26s ease-in-out -7s infinite alternate;
   }
 
   .np-expand::after {
-    inset: 9% 8%;
+    inset: -10%;
     border-radius: 50%;
     background:
       radial-gradient(
-        ellipse at 50% 48%,
-        color-mix(in srgb, var(--np-expand-gold) 8%, transparent),
-        transparent 61%
+        circle 10rem at 16% 28%,
+        color-mix(in srgb, var(--np-expand-gold) 14%, transparent),
+        color-mix(in srgb, var(--np-expand-gold) 5%, transparent) 48%,
+        transparent 74%
       ),
       radial-gradient(
-        ellipse at 16% 28%,
-        color-mix(in srgb, var(--color-accent) 5%, transparent),
-        transparent 52%
+        circle 15rem at 84% 71%,
+        color-mix(in srgb, var(--np-expand-cool) 10%, transparent),
+        color-mix(in srgb, var(--np-expand-cool) 4%, transparent) 44%,
+        transparent 73%
       ),
       radial-gradient(
-        ellipse at 84% 72%,
-        color-mix(in srgb, var(--np-expand-gold) 5%, transparent),
-        transparent 54%
+        circle 7rem at 70% 17%,
+        color-mix(in srgb, var(--np-expand-gold) 9%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        circle 18rem at 48% 86%,
+        color-mix(in srgb, var(--np-expand-cool) 7%, transparent),
+        transparent 75%
       );
-    filter: blur(10px);
+    filter: blur(20px) saturate(0.94);
+    mix-blend-mode: screen;
+    transform: translate3d(-1.2%, 0.8%, 0) scale(1.03);
+    animation: np-expand-bokeh 34s ease-in-out -11s infinite alternate;
+    mask-image: radial-gradient(
+      ellipse 76% 74% at 50% 50%,
+      #000 16%,
+      rgba(0, 0, 0, 0.72) 62%,
+      transparent 100%
+    );
+    -webkit-mask-image: radial-gradient(
+      ellipse 76% 74% at 50% 50%,
+      #000 16%,
+      rgba(0, 0, 0, 0.72) 62%,
+      transparent 100%
+    );
+  }
+
+  html[data-theme="light"] .np-expand::before {
+    mix-blend-mode: normal;
+  }
+
+  html[data-theme="light"] .np-expand::after {
+    mix-blend-mode: multiply;
   }
 
   .np-expand.is-open::before {
-    opacity: 0.78;
+    opacity: var(--np-expand-flare-opacity);
   }
 
   .np-expand.is-open::after {
-    opacity: 0.8;
+    opacity: var(--np-expand-bokeh-opacity);
   }
 
   .np-expand.is-closing::before,
@@ -1295,20 +1318,21 @@ const totalLabel = formatTime(first.duration);
     transition-delay: 0s;
   }
 
-  @keyframes np-expand-stars {
+  @keyframes np-expand-flare {
     from {
-      background-position:
-        0 0,
-        7rem 3rem,
-        2rem 9rem,
-        11rem 1rem;
+      transform: translate3d(-1%, 0.7%, 0) scale(1.03);
     }
     to {
-      background-position:
-        3rem -5rem,
-        4rem -4rem,
-        6rem 3rem,
-        7rem -5rem;
+      transform: translate3d(1.1%, -0.8%, 0) scale(1.06);
+    }
+  }
+
+  @keyframes np-expand-bokeh {
+    from {
+      transform: translate3d(-1.2%, 0.8%, 0) scale(1.03);
+    }
+    to {
+      transform: translate3d(1.3%, -0.9%, 0) scale(1.06);
     }
   }
 
@@ -1317,29 +1341,65 @@ const totalLabel = formatTime(first.duration);
     top: 50%;
     left: 50%;
     z-index: 0;
-    width: min(56rem, 88vw);
-    height: min(34rem, 60vh);
+    width: min(66rem, 108vw);
+    height: min(46rem, 82vh);
     border-radius: 50%;
-    background: radial-gradient(
-      ellipse at center,
-      color-mix(in srgb, var(--np-expand-gold) 15%, transparent),
-      color-mix(in srgb, var(--color-accent) 6%, transparent) 42%,
-      transparent 70%
-    );
-    filter: blur(18px);
+    background:
+      radial-gradient(
+        ellipse 56% 52% at 48% 45%,
+        color-mix(in srgb, var(--np-expand-gold) 14%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 64% 54% at 62% 56%,
+        color-mix(in srgb, var(--np-expand-cool) 7%, transparent),
+        transparent 76%
+      );
+    filter: blur(34px) saturate(1.04);
     opacity: 0;
     pointer-events: none;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%) scale(0.99);
     transition: opacity 0.55s ease 0.04s;
+    animation: np-expand-halo-breathe 23s ease-in-out -6s infinite alternate;
   }
 
   .np-expand.is-open .np-expand-halo {
-    opacity: 1;
+    opacity: var(--np-expand-halo-opacity);
   }
 
   .np-expand.is-closing .np-expand-halo {
     opacity: 0;
     transition-delay: 0s;
+  }
+
+  html[data-theme="light"] .np-expand-halo {
+    background:
+      radial-gradient(
+        ellipse 56% 52% at 48% 45%,
+        color-mix(in srgb, var(--np-expand-gold) 20%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 64% 54% at 62% 56%,
+        color-mix(in srgb, var(--np-expand-cool) 10%, transparent),
+        transparent 76%
+      );
+  }
+
+  @keyframes np-expand-halo-breathe {
+    from {
+      transform: translate(-50%, -50%) scale(0.99);
+    }
+    to {
+      transform: translate(-50%, -50%) scale(1.025);
+    }
+  }
+
+  /* The footer card keeps its own aura when collapsed. Hide that aura while
+     the modal is open so no glitter shines through the glass backdrop. */
+  body:has(.np-expand[open]) .np-aura {
+    visibility: hidden;
+    opacity: 0;
   }
 
   .np-aura {
@@ -1740,15 +1800,51 @@ const totalLabel = formatTime(first.duration);
     z-index: 0;
     background:
       radial-gradient(
-        58% 58% at 50% 46%,
+        ellipse 68% 62% at 50% 44%,
         color-mix(in srgb, var(--color-background) 30%, transparent),
-        transparent 72%
+        transparent 76%
       ),
-      color-mix(in srgb, var(--color-background) 44%, transparent);
-    -webkit-backdrop-filter: blur(22px) saturate(1.2);
-    backdrop-filter: blur(22px) saturate(1.2);
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-background) 82%, transparent),
+        color-mix(in srgb, var(--color-background) 70%, transparent) 52%,
+        color-mix(in srgb, var(--color-background) 86%, transparent)
+      );
+    background-color: color-mix(
+      in srgb,
+      var(--color-background) 86%,
+      transparent
+    );
+    box-shadow: inset 0 0 18vmax
+      color-mix(in srgb, var(--np-expand-vignette) 30%, transparent);
+    -webkit-backdrop-filter: blur(30px) saturate(1.1) brightness(0.72);
+    backdrop-filter: blur(30px) saturate(1.1) brightness(0.72);
     opacity: 0;
     transition: opacity 0.45s ease;
+  }
+
+  html[data-theme="light"] .np-expand-glass {
+    background:
+      radial-gradient(
+        ellipse 68% 62% at 50% 44%,
+        color-mix(in srgb, var(--color-background) 42%, transparent),
+        transparent 76%
+      ),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-background) 74%, transparent),
+        color-mix(in srgb, var(--color-background) 64%, transparent) 52%,
+        color-mix(in srgb, var(--color-background) 78%, transparent)
+      );
+    background-color: color-mix(
+      in srgb,
+      var(--color-background) 88%,
+      transparent
+    );
+    box-shadow: inset 0 0 20vmax
+      color-mix(in srgb, var(--np-expand-vignette) 12%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(0.96) brightness(1.02);
+    backdrop-filter: blur(26px) saturate(0.96) brightness(1.02);
   }
 
   .np-expand.is-open .np-expand-glass {
@@ -1770,7 +1866,14 @@ const totalLabel = formatTime(first.duration);
     perspective: 1100px;
     perspective-origin: 50% 50%;
     opacity: 0;
-    transition: opacity 0.5s ease;
+    will-change: transform, opacity;
+    transition:
+      opacity 0.5s ease,
+      transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .np-expand.is-swiping .np-expand-stage {
+    transition: none;
   }
 
   .np-expand.is-open .np-expand-stage {
@@ -2086,6 +2189,13 @@ const totalLabel = formatTime(first.duration);
     .np-expand-wheel {
       display: none;
     }
+
+    .np-expand[data-ready="true"] .np-expand-card {
+      transition:
+        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.34s ease,
+        filter 0.34s ease;
+    }
   }
 
   .now-playing[data-np-loading="true"] .np-toggle {
@@ -2173,7 +2283,9 @@ const totalLabel = formatTime(first.duration);
       transform: translate3d(0, 0, 0) scale(0.9);
     }
 
-    .np-expand::before {
+    .np-expand::before,
+    .np-expand::after,
+    .np-expand-halo {
       animation: none;
     }
 

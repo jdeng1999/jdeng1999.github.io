@@ -363,10 +363,6 @@ const showGrain = SITE.backdropEffects.grain;
       {showGrain && <div class="site-grain"></div>}
     </div>
 
-    <div id="overlay-scrollbar" aria-hidden="true">
-      <span class="overlay-scrollbar-thumb"></span>
-    </div>
-
     <slot />
 
     <!-- Persisted host for the expanded music carousel, so a locale switch can
@@ -441,66 +437,6 @@ const showGrain = SITE.backdropEffects.grain;
 
 <script>
   let langCleanup: AbortController | null = null;
-
-  type OverlayScrollbarWindow = Window & {
-    __overlayScrollbarFrame?: number;
-    __overlayScrollbarTimer?: number;
-    __syncOverlayScrollbar?: () => void;
-    __overlayScrollbarBound?: boolean;
-  };
-
-  const overlayWindow = window as OverlayScrollbarWindow;
-  const syncOverlayScrollbar = () => {
-    const track = document.getElementById("overlay-scrollbar");
-    const thumb = track?.querySelector<HTMLElement>(".overlay-scrollbar-thumb");
-    if (!track || !thumb) return;
-
-    const root = document.documentElement;
-    const max = root.scrollHeight - window.innerHeight;
-    if (max <= 1) {
-      track.dataset.visible = "false";
-      track.dataset.scrolling = "false";
-      return;
-    }
-
-    const thumbHeight = Math.max(
-      44,
-      Math.round((window.innerHeight / root.scrollHeight) * window.innerHeight)
-    );
-    const travel = Math.max(0, window.innerHeight - thumbHeight - 8);
-    const progress = Math.min(1, Math.max(0, window.scrollY / max));
-
-    thumb.style.height = `${thumbHeight}px`;
-    thumb.style.transform = `translate3d(0, ${4 + travel * progress}px, 0)`;
-    track.dataset.visible = "true";
-  };
-
-  overlayWindow.__syncOverlayScrollbar = syncOverlayScrollbar;
-  if (!overlayWindow.__overlayScrollbarBound) {
-    overlayWindow.__overlayScrollbarBound = true;
-    const onScroll = () => {
-      const track = document.getElementById("overlay-scrollbar");
-      if (track) track.dataset.scrolling = "true";
-      window.clearTimeout(overlayWindow.__overlayScrollbarTimer);
-      overlayWindow.__overlayScrollbarTimer = window.setTimeout(() => {
-        const current = document.getElementById("overlay-scrollbar");
-        if (current) current.dataset.scrolling = "false";
-      }, 650);
-
-      if (overlayWindow.__overlayScrollbarFrame) return;
-      overlayWindow.__overlayScrollbarFrame = window.requestAnimationFrame(
-        () => {
-          overlayWindow.__overlayScrollbarFrame = undefined;
-          syncOverlayScrollbar();
-        }
-      );
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", syncOverlayScrollbar);
-    document.addEventListener("astro:page-load", syncOverlayScrollbar);
-  }
-  syncOverlayScrollbar();
 
   // Restore the saved scroll position as early as possible after a language
   // swap so the page never paints at the top before settling.

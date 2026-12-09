@@ -362,22 +362,16 @@ html[data-theme="dark"] .code-file-name-chip {
   font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.12;
+  line-height: 1.16;
   /* background-clip: text only paints inside the border box. With the tight
      editorial leading, CJK glyph tops can fall just outside that box and be
      cut off. Extend the paint area without changing the heading's flow size. */
   padding-block: 0.12em;
   margin-block: -0.12em;
-  width: fit-content;
   max-width: 100%;
   margin-inline: auto;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-  text-wrap: nowrap;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  touch-action: pan-x;
+  overflow-wrap: break-word;
+  text-wrap: balance;
   background: linear-gradient(
     135deg,
     var(--accent) 0%,
@@ -390,13 +384,10 @@ html[data-theme="dark"] .code-file-name-chip {
   -webkit-text-fill-color: transparent;
 }
 
-.post-title::-webkit-scrollbar {
-  display: none;
-}
-
-.post-title:focus-visible {
-  outline: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent);
-  outline-offset: 0.25rem;
+@media (max-width: 767px) {
+  .post-title {
+    line-height: 1.18;
+  }
 }
 
 /* Hero Aurora glow layer — gradient-only, no filter:blur (avoids repaint) */

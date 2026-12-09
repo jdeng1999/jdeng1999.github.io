@@ -3,6 +3,7 @@
 main .sticky-hero.sticky-hero {
   position: sticky;
   top: 0;
+  margin-top: -0.27rem;
   z-index: 0;
   --hero-top-veil-strong: transparent;
   --hero-top-veil-mid: transparent;

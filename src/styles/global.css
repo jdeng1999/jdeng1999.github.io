@@ -244,14 +244,8 @@ i {
   html {
     @apply scroll-smooth;
     overflow-y: auto;
-    scrollbar-width: none;
-    scrollbar-gutter: auto;
-    -ms-overflow-style: none;
+    scrollbar-gutter: stable;
     background-color: var(--background);
-  }
-  html::-webkit-scrollbar {
-    width: 0;
-    height: 0;
   }
   body {
     @apply flex min-h-svh flex-col bg-background font-app text-foreground selection:bg-accent/75 selection:text-background;
@@ -266,51 +260,6 @@ i {
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
-  }
-}
-
-/* Native scrollbars reserve a layout gutter on Windows. Keep the document
-   edge-to-edge and paint a quiet overlay thumb above the page instead. */
-#overlay-scrollbar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 90;
-  width: 10px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.22s ease;
-}
-
-#overlay-scrollbar[data-visible="true"] {
-  opacity: 0.65;
-}
-
-#overlay-scrollbar[data-scrolling="true"] {
-  opacity: 0.95;
-}
-
-#overlay-scrollbar .overlay-scrollbar-thumb {
-  position: absolute;
-  right: 2px;
-  top: 0;
-  width: 4px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--foreground) 52%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--background) 32%, transparent);
-  will-change: transform, height;
-}
-
-@media (max-width: 767px) {
-  #overlay-scrollbar {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #overlay-scrollbar {
-    transition: none;
   }
 }
 

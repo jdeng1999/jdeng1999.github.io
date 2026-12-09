@@ -2243,6 +2243,11 @@ const initNowPlaying = () => {
   let expandedMobileTriggered = false;
   let expandedMobileStartY = 0;
   let expandedMobileStartX = 0;
+  let expandedMobileLastY = 0;
+  let expandedMobileLastTime = 0;
+  let expandedMobileVelocity = 0;
+  let expandedMobilePreviewY = 0;
+  let expandedMobilePreviewFrame = 0;
   let expandedMobileAxis: "pending" | "vertical" | "horizontal" = "pending";
   let expandedMobilePointer = -1;
   let deckReturnFinals: Array<{
@@ -2633,6 +2638,28 @@ const initNowPlaying = () => {
       return { el, trackIndex };
     });
 
+    const paintExpandedSwipePreview = () => {
+      expandedMobilePreviewFrame = 0;
+      if (!expandedMobileDrag || !expandedStage) return;
+      expandedStage.style.transform = `translate3d(0, ${expandedMobilePreviewY}px, 0)`;
+    };
+
+    const resetExpandedSwipe = () => {
+      if (expandedMobilePreviewFrame) {
+        window.cancelAnimationFrame(expandedMobilePreviewFrame);
+        expandedMobilePreviewFrame = 0;
+      }
+      dialog.classList.remove("is-swiping");
+      if (expandedStage) expandedStage.style.transform = "";
+      expandedMobileDrag = false;
+      expandedMobileMoved = false;
+      expandedMobileTriggered = false;
+      expandedMobileAxis = "pending";
+      expandedMobilePointer = -1;
+      expandedMobileVelocity = 0;
+      expandedMobilePreviewY = 0;
+    };
+
     dialog.addEventListener(
       "pointerdown",
       event => {
@@ -2640,9 +2667,9 @@ const initNowPlaying = () => {
         if (!expandedOpen || expandedClosing || !expandedInteractionReady)
           return;
         const target = event.target;
-        // Sliders already own their gesture (and stop propagation), so only
-        // plain inputs need to be excluded here. Control buttons stay in the
-        // gesture: a tap runs them, a vertical drag browses the carousel.
+        // Sliders and the carousel wheel own their gestures. Buttons remain
+        // eligible: a tap activates them, while a vertical drag becomes a
+        // full-surface card swipe.
         if (
           target instanceof Element &&
           target.closest(
@@ -2652,20 +2679,24 @@ const initNowPlaying = () => {
           return;
         }
 
-        // Only a drag that starts on the focused card flips the carousel;
-        // the empty space and the blurred cards around it stay inert.
-        const centerCard = expandedCards.find(
-          item => item.trackIndex === expandedCenter
-        )?.el;
-        const bounds = centerCard?.getBoundingClientRect();
-        if (
-          !bounds ||
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        ) {
-          return;
+        // Touch and pen gestures work anywhere on the expanded surface. Keep
+        // large-screen mouse dragging limited to the focused card as before.
+        const fullSurfaceGesture =
+          event.pointerType !== "mouse" || window.innerWidth <= 860;
+        if (!fullSurfaceGesture) {
+          const centerCard = expandedCards.find(
+            item => item.trackIndex === expandedCenter
+          )?.el;
+          const bounds = centerCard?.getBoundingClientRect();
+          if (
+            !bounds ||
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom
+          ) {
+            return;
+          }
         }
 
         expandedMobileDrag = true;
@@ -2675,6 +2706,10 @@ const initNowPlaying = () => {
         expandedMobilePointer = event.pointerId;
         expandedMobileStartY = event.clientY;
         expandedMobileStartX = event.clientX;
+        expandedMobileLastY = event.clientY;
+        expandedMobileLastTime = event.timeStamp;
+        expandedMobileVelocity = 0;
+        expandedMobilePreviewY = 0;
       },
       { passive: true }
     );
@@ -2689,32 +2724,45 @@ const initNowPlaying = () => {
         const dx = event.clientX - expandedMobileStartX;
 
         if (expandedMobileAxis === "pending") {
-          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+          if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
           expandedMobileAxis =
-            Math.abs(dy) > Math.abs(dx) ? "vertical" : "horizontal";
+            Math.abs(dy) >= Math.abs(dx) ? "vertical" : "horizontal";
           if (expandedMobileAxis === "horizontal") {
-            // Horizontal gestures belong to the content under the finger.
-            expandedMobileDrag = false;
-            expandedMobilePointer = -1;
+            // Horizontal movement belongs to the content under the finger.
+            resetExpandedSwipe();
             return;
           }
+          dialog.classList.add("is-swiping");
         }
 
         if (expandedMobileAxis !== "vertical") return;
 
-        if (Math.abs(dy) > 6) {
+        if (!expandedMobileMoved) {
           expandedMobileMoved = true;
-          // Keep the press from becoming a click on a control button once
-          // the gesture reads as a swipe.
-          expandedSuppressClickUntil = performance.now() + 600;
+          // A swipe must not become a control-button click when the finger
+          // eventually lifts.
+          expandedSuppressClickUntil = performance.now() + 650;
         }
 
-        if (!expandedMobileTriggered && Math.abs(dy) > 30) {
-          expandedMobileTriggered = true;
-          selectExpanded(expandedCenter + (dy < 0 ? -1 : 1));
+        const dt = Math.max(1, event.timeStamp - expandedMobileLastTime);
+        const instantVelocity = (event.clientY - expandedMobileLastY) / dt;
+        expandedMobileVelocity =
+          expandedMobileVelocity * 0.58 + instantVelocity * 0.42;
+        expandedMobileLastY = event.clientY;
+        expandedMobileLastTime = event.timeStamp;
+
+        // A small amount of direct movement keeps the deck attached to the
+        // finger without turning the transition into a long drag.
+        const resistance = Math.abs(dy) > 72 ? 0.1 : 0.17;
+        expandedMobilePreviewY =
+          Math.sign(dy) * Math.min(Math.abs(dy) * resistance, 30);
+        if (!expandedMobilePreviewFrame) {
+          expandedMobilePreviewFrame = window.requestAnimationFrame(
+            paintExpandedSwipePreview
+          );
         }
 
-        if (expandedMobileMoved && event.cancelable) event.preventDefault();
+        if (event.cancelable) event.preventDefault();
       },
       { passive: false }
     );
@@ -2722,20 +2770,34 @@ const initNowPlaying = () => {
     const endExpandedSwipe = (event: PointerEvent) => {
       if (!expandedMobileDrag || event.pointerId !== expandedMobilePointer)
         return;
+
+      const cancelled = event.type === "pointercancel";
       const dy = event.clientY - expandedMobileStartY;
+      const recent =
+        event.timeStamp - expandedMobileLastTime < 90
+          ? expandedMobileVelocity
+          : 0;
+      const threshold = Math.min(52, Math.max(36, window.innerHeight * 0.052));
+      const dragged = Math.abs(dy) >= threshold;
+      const flicked = Math.abs(recent) >= 0.52 && Math.abs(dy) >= 18;
       const moved = expandedMobileMoved || expandedMobileAxis === "vertical";
-      let suppressClick = moved;
-      if (!expandedMobileTriggered && Math.abs(dy) > 30) {
-        expandedMobileTriggered = true;
-        suppressClick = true;
+      const shouldSuppressClick = moved || expandedMobileTriggered;
+
+      if (
+        !cancelled &&
+        expandedMobileAxis === "vertical" &&
+        (dragged || flicked)
+      ) {
+        // Move the carousel with the finger: an upward swipe brings the card
+        // below into focus, while a downward swipe brings the one above down.
         selectExpanded(expandedCenter + (dy < 0 ? -1 : 1));
+        expandedMobileTriggered = true;
       }
-      expandedMobileDrag = false;
-      expandedMobileMoved = false;
-      expandedMobileTriggered = false;
-      expandedMobileAxis = "pending";
-      expandedMobilePointer = -1;
-      if (suppressClick) expandedSuppressClickUntil = performance.now() + 350;
+
+      resetExpandedSwipe();
+      if (shouldSuppressClick) {
+        expandedSuppressClickUntil = performance.now() + 450;
+      }
     };
 
     dialog.addEventListener("pointerup", endExpandedSwipe);
@@ -3212,6 +3274,19 @@ const initNowPlaying = () => {
     deckSuspended = true;
     setExpandedCenterInteractive(false);
     clearExpandedTimers();
+    if (expandedMobilePreviewFrame) {
+      window.cancelAnimationFrame(expandedMobilePreviewFrame);
+      expandedMobilePreviewFrame = 0;
+    }
+    expandedDialog?.classList.remove("is-swiping");
+    if (expandedStage) expandedStage.style.transform = "";
+    expandedMobileDrag = false;
+    expandedMobileMoved = false;
+    expandedMobileTriggered = false;
+    expandedMobileAxis = "pending";
+    expandedMobilePointer = -1;
+    expandedMobileVelocity = 0;
+    expandedMobilePreviewY = 0;
 
     if (expandedFly) {
       expandedFly.remove();
