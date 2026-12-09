@@ -2277,8 +2277,6 @@ const initNowPlaying = () => {
   let expandedMobileLastY = 0;
   let expandedMobileLastTime = 0;
   let expandedMobileVelocity = 0;
-  let expandedMobilePreviewY = 0;
-  let expandedMobilePreviewFrame = 0;
   let expandedMobileAxis: "pending" | "vertical" | "horizontal" = "pending";
   let expandedMobilePointer = -1;
   let deckSyncTimer = 0;
@@ -2718,26 +2716,13 @@ const initNowPlaying = () => {
       return { el, trackIndex };
     });
 
-    const paintExpandedSwipePreview = () => {
-      expandedMobilePreviewFrame = 0;
-      if (!expandedMobileDrag || !expandedStage) return;
-      expandedStage.style.transform = `translate3d(0, ${expandedMobilePreviewY}px, 0)`;
-    };
-
     const resetExpandedSwipe = () => {
-      if (expandedMobilePreviewFrame) {
-        window.cancelAnimationFrame(expandedMobilePreviewFrame);
-        expandedMobilePreviewFrame = 0;
-      }
-      dialog.classList.remove("is-swiping");
-      if (expandedStage) expandedStage.style.transform = "";
       expandedMobileDrag = false;
       expandedMobileMoved = false;
       expandedMobileTriggered = false;
       expandedMobileAxis = "pending";
       expandedMobilePointer = -1;
       expandedMobileVelocity = 0;
-      expandedMobilePreviewY = 0;
     };
 
     dialog.addEventListener(
@@ -2792,7 +2777,6 @@ const initNowPlaying = () => {
         expandedMobileLastY = event.clientY;
         expandedMobileLastTime = event.timeStamp;
         expandedMobileVelocity = 0;
-        expandedMobilePreviewY = 0;
       },
       { passive: true }
     );
@@ -2815,7 +2799,6 @@ const initNowPlaying = () => {
             resetExpandedSwipe();
             return;
           }
-          dialog.classList.add("is-swiping");
         }
 
         if (expandedMobileAxis !== "vertical") return;
@@ -2833,17 +2816,6 @@ const initNowPlaying = () => {
           expandedMobileVelocity * 0.58 + instantVelocity * 0.42;
         expandedMobileLastY = event.clientY;
         expandedMobileLastTime = event.timeStamp;
-
-        // A small amount of direct movement keeps the deck attached to the
-        // finger without turning the transition into a long drag.
-        const resistance = Math.abs(dy) > 72 ? 0.1 : 0.17;
-        expandedMobilePreviewY =
-          Math.sign(dy) * Math.min(Math.abs(dy) * resistance, 30);
-        if (!expandedMobilePreviewFrame) {
-          expandedMobilePreviewFrame = window.requestAnimationFrame(
-            paintExpandedSwipePreview
-          );
-        }
 
         if (event.cancelable) event.preventDefault();
       },
@@ -3433,19 +3405,12 @@ const initNowPlaying = () => {
     deckSuspended = true;
     setExpandedCenterInteractive(false);
     clearExpandedTimers();
-    if (expandedMobilePreviewFrame) {
-      window.cancelAnimationFrame(expandedMobilePreviewFrame);
-      expandedMobilePreviewFrame = 0;
-    }
-    expandedDialog?.classList.remove("is-swiping");
-    if (expandedStage) expandedStage.style.transform = "";
     expandedMobileDrag = false;
     expandedMobileMoved = false;
     expandedMobileTriggered = false;
     expandedMobileAxis = "pending";
     expandedMobilePointer = -1;
     expandedMobileVelocity = 0;
-    expandedMobilePreviewY = 0;
 
     if (expandedFly) {
       expandedFly.remove();
