@@ -2281,6 +2281,7 @@ const initNowPlaying = () => {
   let expandedMobilePreviewFrame = 0;
   let expandedMobileAxis: "pending" | "vertical" | "horizontal" = "pending";
   let expandedMobilePointer = -1;
+  let deckSyncTimer = 0;
   const expandedCompactQuery = window.matchMedia("(max-width: 860px)");
   let expandedCoversWarmed = false;
   let deckReturnFinals: Array<{
@@ -2323,6 +2324,33 @@ const initNowPlaying = () => {
         /* the card image will still load normally */
       });
     });
+  };
+
+  const syncPendingDeckWindow = () => {
+    window.clearTimeout(deckSyncTimer);
+    deckSyncTimer = 0;
+    if (deckPendingCenter === null) return;
+
+    const target = deckPendingCenter;
+    deckPendingCenter = null;
+    index = target;
+    applyDeckWindowContent();
+    setActiveCard(frontDeckCard());
+    deckCards.forEach(paintCard);
+    syncStageHeight();
+  };
+
+  const scheduleDeckWindowSync = () => {
+    window.clearTimeout(deckSyncTimer);
+    if (!expandedOpen || expandedClosing || deckPendingCenter === null) return;
+
+    // Let the visible carousel settle first. This work happens off the current
+    // gesture path and only touches the hidden footer deck.
+    deckSyncTimer = window.setTimeout(() => {
+      if (!expandedOpen || expandedClosing) return;
+      deckSyncTimer = 0;
+      syncPendingDeckWindow();
+    }, 420);
   };
 
   const makeFlyCard = (trackIndex: number) => {
@@ -3125,6 +3153,8 @@ const initNowPlaying = () => {
     window.clearTimeout(expandedOpenTimer);
     window.clearTimeout(expandedCloseTimer);
     window.clearTimeout(expandedOpeningClickTimer);
+    window.clearTimeout(deckSyncTimer);
+    deckSyncTimer = 0;
   };
 
   const finishExpandedReveal = () => {
@@ -3174,6 +3204,7 @@ const initNowPlaying = () => {
     shiftExpandedWheel(delta);
     setDeckWindow(next);
     renderExpanded();
+    scheduleDeckWindowSync();
   }
 
   const selectExpanded = (trackIndex: number) => {
@@ -3433,45 +3464,20 @@ const initNowPlaying = () => {
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    deckReturnFinals = deckCards.map(card => ({
-      card,
-      opacity: card.style.opacity || "1",
-      filter: card.style.filter || "none",
-    }));
-    root!.dataset.npReturning = "true";
-    deckCards.forEach(card => {
-      card.style.opacity = "0";
-      card.style.filter = "blur(2px)";
-    });
-
-    // Flush any deck content deferred while the carousel was open, now that
-    // the footer cards are invisible for the close transition.
+    window.clearTimeout(deckSyncTimer);
+    deckSyncTimer = 0;
     if (deckPendingCenter !== null) {
-      index = deckPendingCenter;
-      deckPendingCenter = null;
-      applyDeckWindowContent();
-      setActiveCard(deckCards[0]!);
-      paintAllCards();
+      // A close can happen before the idle sync window; flush the already
+      // selected track immediately and let the return reuse those cards.
+      syncPendingDeckWindow();
+    } else {
+      setActiveCard(frontDeckCard());
     }
 
-    const revealDeck = (index: number) => {
-      if (index >= deckReturnFinals.length) {
-        expandedRevealTimers.push(
-          window.setTimeout(() => {
-            if (!expandedOpen) delete root!.dataset.npReturning;
-            deckSuspended = false;
-          }, 240)
-        );
-        return;
-      }
-
-      const entry = deckReturnFinals[index]!;
-      entry.card.style.opacity = entry.opacity;
-      entry.card.style.filter = entry.filter;
-      expandedRevealTimers.push(
-        window.setTimeout(() => revealDeck(index + 1), index === 0 ? 20 : 65)
-      );
-    };
+    deckSuspended = false;
+    measureDeck();
+    renderDeck();
+    deckSuspended = true;
 
     const finishClose = () => {
       window.clearTimeout(expandedCloseTimer);
@@ -3493,17 +3499,14 @@ const initNowPlaying = () => {
       expandedClosing = false;
       expandedReturnFocus?.focus({ preventScroll: true });
       expandedReturnFocus = null;
-
-      if (reduce) {
-        deckReturnFinals.forEach(entry => {
-          entry.card.style.opacity = entry.opacity;
-          entry.card.style.filter = entry.filter;
-        });
-        delete root!.dataset.npReturning;
-        deckSuspended = false;
-      } else {
-        revealDeck(0);
-      }
+      delete root!.dataset.npReturning;
+      deckReturnFinals.forEach(entry => {
+        entry.card.style.opacity = entry.opacity;
+        entry.card.style.filter = entry.filter;
+      });
+      deckReturnFinals = [];
+      deckSuspended = false;
+      renderDeck();
     };
 
     const compact = expandedCompactQuery.matches;
@@ -3515,10 +3518,21 @@ const initNowPlaying = () => {
       } else {
         expandedCloseTimer = window.setTimeout(() => {
           if (expandedClosing) finishClose();
-        }, 320);
+        }, 280);
       }
       return;
     }
+
+    deckReturnFinals = deckCards.map(card => ({
+      card,
+      opacity: card.style.opacity || "1",
+      filter: card.style.filter || "none",
+    }));
+    root!.dataset.npReturning = "true";
+    deckCards.forEach(card => {
+      card.style.opacity = "0";
+      card.style.filter = "blur(2px)";
+    });
 
     measureExpanded();
     const center = expandedCards.find(
@@ -3533,6 +3547,7 @@ const initNowPlaying = () => {
     fly.style.left = `${source.left}px`;
     fly.style.top = `${source.top}px`;
     fly.style.transform = `scale(${source.width / expandedBaseW})`;
+    fly.style.transitionDuration = "0.34s, 0.18s";
 
     if (center) center.el.style.visibility = "hidden";
 
@@ -3564,7 +3579,7 @@ const initNowPlaying = () => {
     fly.addEventListener("transitionend", event => {
       if (event.propertyName === "transform") finishFlyClose();
     });
-    expandedCloseTimer = window.setTimeout(finishFlyClose, 560);
+    expandedCloseTimer = window.setTimeout(finishFlyClose, 460);
   }
 
   window.addEventListener(
