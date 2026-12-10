@@ -2263,6 +2263,9 @@ const initNowPlaying = () => {
   let expandedCloseTimer = 0;
   let expandedReturnFocus: HTMLElement | null = null;
   let expandedPreviousOverflow = "";
+  let expandedPreviousRootOverflow = "";
+  let expandedPreviousRootWidth = "";
+  let expandedPreviousScrollbarGutter = "";
   let expandedFly: HTMLElement | null = null;
   let expandedInteractionReady = false;
   let expandedRevealTimers: number[] = [];
@@ -3223,6 +3226,10 @@ const initNowPlaying = () => {
     expandedOpen = false;
     expandedInteractionReady = false;
     document.body.style.overflow = expandedPreviousOverflow;
+    document.documentElement.style.overflow = expandedPreviousRootOverflow;
+    document.documentElement.style.width = expandedPreviousRootWidth;
+    document.documentElement.style.scrollbarGutter =
+      expandedPreviousScrollbarGutter;
     expandedDialog?.classList.remove("is-closing");
   };
 
@@ -3266,7 +3273,18 @@ const initNowPlaying = () => {
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+    expandedPreviousRootOverflow = document.documentElement.style.overflow;
+    expandedPreviousScrollbarGutter =
+      document.documentElement.style.scrollbarGutter;
     expandedPreviousOverflow = document.body.style.overflow;
+    expandedPreviousRootWidth = document.documentElement.style.width;
+    const scrollbarWidth =
+      window.innerWidth - document.documentElement.clientWidth;
+    if (scrollbarWidth > 0) {
+      document.documentElement.style.scrollbarGutter = "auto";
+      document.documentElement.style.width = `calc(100% - ${scrollbarWidth}px)`;
+    }
+    document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     expandedOpen = true;
 
@@ -3378,17 +3396,38 @@ const initNowPlaying = () => {
       );
     });
 
+    let finishingOpen = false;
     const finishOpen = () => {
       window.clearTimeout(expandedOpenTimer);
-      if (expandedFly !== fly) return;
-      fly.remove();
-      expandedFly = null;
+      if (finishingOpen || expandedFly !== fly) return;
+      finishingOpen = true;
+
+      // Paint the real centre card underneath the fly card first. Removing the
+      // fly in the same frame can expose a temporarily un-rasterized layer and
+      // appears as a second render after the card has reached the centre.
+      const centerCard = expandedCards.find(
+        item => item.trackIndex === expandedCenter
+      )?.el;
+      if (centerCard) centerCard.style.transition = "none";
       showExpandedCenter();
       expandedDialog?.classList.add("is-open");
-      finishExpandedReveal();
-      expandedRevealTimers.push(
-        window.setTimeout(() => revealExpandedRing(), 20)
-      );
+      window.requestAnimationFrame(() => {
+        if (expandedFly !== fly) {
+          centerCard?.style.removeProperty("transition");
+          return;
+        }
+        fly.remove();
+        expandedFly = null;
+        finishExpandedReveal();
+        if (centerCard) {
+          window.requestAnimationFrame(() => {
+            centerCard.style.removeProperty("transition");
+          });
+        }
+        expandedRevealTimers.push(
+          window.setTimeout(() => revealExpandedRing(), 20)
+        );
+      });
     };
 
     fly.addEventListener("transitionend", event => {
@@ -3422,6 +3461,10 @@ const initNowPlaying = () => {
       expandedOpen = false;
       expandedClosing = false;
       document.body.style.overflow = expandedPreviousOverflow;
+      document.documentElement.style.overflow = expandedPreviousRootOverflow;
+      document.documentElement.style.width = expandedPreviousRootWidth;
+      document.documentElement.style.scrollbarGutter =
+        expandedPreviousScrollbarGutter;
       return;
     }
 
@@ -3460,6 +3503,10 @@ const initNowPlaying = () => {
         if (el.style.visibility === "hidden") el.style.visibility = "";
       });
       document.body.style.overflow = expandedPreviousOverflow;
+      document.documentElement.style.overflow = expandedPreviousRootOverflow;
+      document.documentElement.style.width = expandedPreviousRootWidth;
+      document.documentElement.style.scrollbarGutter =
+        expandedPreviousScrollbarGutter;
       expandedOpen = false;
       expandedClosing = false;
       expandedReturnFocus?.focus({ preventScroll: true });
@@ -3470,8 +3517,10 @@ const initNowPlaying = () => {
         entry.card.style.filter = entry.filter;
       });
       deckReturnFinals = [];
+      // The deck was already rendered at the close start. Reapplying the same
+      // transforms in the reveal frame forces another composite pass at the
+      // exact moment the fly card is removed, which reads as a tiny reposition.
       deckSuspended = false;
-      renderDeck();
     };
 
     const compact = expandedCompactQuery.matches;
@@ -3533,6 +3582,7 @@ const initNowPlaying = () => {
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        fly.classList.add("is-returning");
         fly.style.transform = `translate(${
           target.left - source.left
         }px, ${target.top - source.top}px) scale(${
@@ -3788,6 +3838,10 @@ const initNowPlaying = () => {
       delete root!.dataset.npReturning;
       deckReturnFinals = [];
       document.body.style.overflow = expandedPreviousOverflow;
+      document.documentElement.style.overflow = expandedPreviousRootOverflow;
+      document.documentElement.style.width = expandedPreviousRootWidth;
+      document.documentElement.style.scrollbarGutter =
+        expandedPreviousScrollbarGutter;
       // Stop any in-flight embed boot or delayed seek owned by this page.
       lifecycle.abort();
     },
@@ -3797,6 +3851,7 @@ const initNowPlaying = () => {
   document.addEventListener("astro:after-swap", () => {
     if (!root.isConnected || !expandedOpen) return;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
 
     // Persisting the dialog through the page swap can drop it from the top
     // layer in some browsers even though it is still `open`; restore the

@@ -1792,7 +1792,7 @@ const totalLabel = formatTime(first.duration);
   }
 
   .np-expand::backdrop {
-    background: transparent;
+    background: var(--color-background);
   }
 
   .np-expand-glass {
@@ -1942,6 +1942,29 @@ const totalLabel = formatTime(first.duration);
   .np-expand-card .np-progress,
   .np-fly-card .np-progress {
     padding-top: 0.3rem;
+  }
+
+  /* Match the footer card's internal spacing as the returning fly card lands.
+     The expanded layout uses extra space for the stacked cards; keeping it
+     until the fly is removed makes the real card appear to settle a second
+     time. These are layout properties, but only one desktop fly card is
+     involved, so the transition stays small and finishes with the transform. */
+  .np-fly-card.is-returning .np-controls {
+    margin-bottom: 0;
+    padding-top: 0.6rem;
+    transition:
+      margin-bottom 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+      padding-top 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .np-fly-card.is-returning .np-meta {
+    margin-top: 0.45rem;
+    transition: margin-top 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .np-fly-card.is-returning .np-progress {
+    padding-top: 0.7rem;
+    transition: padding-top 0.34s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .np-expand-card:focus-visible {
