@@ -534,7 +534,7 @@ const gotoHint = t("shortcuts.group.gotoHelp").replace("{g}", "G");
     const isZh =
       location.pathname === "/zh" || location.pathname.startsWith("/zh/");
     const prefix = isZh ? "/zh" : "";
-    const path = target === "home" ? prefix || "/" : `${prefix}/${target}`;
+    const path = target === "home" ? `${prefix}/index/` : `${prefix}/${target}`;
     closeShortcuts();
     void navigate(path);
   };

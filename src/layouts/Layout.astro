@@ -27,6 +27,7 @@ type Props = {
   next?: string;
   structuredData?: Record<string, unknown>;
   tags?: string[];
+  preloadIndexHeroFont?: boolean;
 };
 
 const {
@@ -43,6 +44,7 @@ const {
   next,
   structuredData: structuredDataProp,
   tags,
+  preloadIndexHeroFont = true,
 } = Astro.props;
 
 const locale = Astro.currentLocale || SITE.lang || "en";
@@ -160,6 +162,7 @@ const showGrain = SITE.backdropEffects.grain;
     <link rel="alternate" hreflang="zh" href={zhUrl} />
     <link rel="alternate" hreflang="x-default" href={enUrl} />
     <meta name="generator" content={Astro.generator} />
+    <slot name="head" />
 
     <!-- Relational Pagination Links -->
     {prev && <link rel="prev" href={prev} />}
@@ -186,13 +189,15 @@ const showGrain = SITE.backdropEffects.grain;
       type="font/woff2"
       crossorigin
     />
-    <link
-      rel="preload"
-      href={heroFont}
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
+    {preloadIndexHeroFont && (
+      <link
+        rel="preload"
+        href={heroFont}
+        as="font"
+        type="font/woff2"
+        crossorigin
+      />
+    )}
 
     <!-- General Meta Tags -->
     <title>{title}</title>

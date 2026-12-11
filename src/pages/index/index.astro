@@ -1,0 +1,1789 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Socials from "@/components/Socials.astro";
+import LinkButton from "@/components/LinkButton.astro";
+import Card from "@/components/Card.astro";
+import getSortedPosts from "@/utils/getSortedPosts";
+import IconRss from "@/assets/icons/IconRss.svg";
+import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+import { SITE } from "@/config";
+import { SOCIALS } from "@/constants";
+import CodeGlitch from "@/components/CodeGlitch.astro";
+import TechMarquee from "@/components/TechMarquee.astro";
+import HeroTerminal from "@/components/HeroTerminal.astro";
+import SurpriseMeButton from "@/components/SurpriseMeButton.astro";
+import { useTranslations } from "@/i18n/utils";
+import { getEntryPath } from "@/utils/contentEntry";
+import { getLocalizedTitle } from "@/utils/localizedTitle";
+import { getReadingTime } from "@/utils/readingTime";
+
+const locale = Astro.currentLocale || "en";
+const t = useTranslations(locale);
+const introVariantIds: Array<"en" | "zh"> = [
+  locale === "zh" ? "zh" : "en",
+  locale === "zh" ? "en" : "zh",
+];
+const introVariants = introVariantIds.map(id => ({
+  id,
+  t: useTranslations(id),
+  active: id === locale,
+}));
+const prefix = locale === "zh" ? "/zh" : "";
+const contentLocale = locale;
+
+const [blogPosts, galleryPosts] = await Promise.all([
+  getCollection("blog", ({ id }) => id.startsWith(`${contentLocale}/`)),
+  SITE.showGalleries && SITE.showGalleriesInIndex
+    ? getCollection("galleries", ({ id }) => id.startsWith(`${contentLocale}/`))
+    : Promise.resolve([]),
+]);
+const posts = [...blogPosts, ...galleryPosts];
+
+const sortedPosts = getSortedPosts(posts);
+const featuredPosts = sortedPosts.filter(
+  ({ data }) => "featured" in data && data.featured
+);
+const recentPosts = sortedPosts.filter(
+  ({ data }) => !("featured" in data && data.featured)
+);
+
+const terminalPosts = sortedPosts.map(post => ({
+  title: getLocalizedTitle(post.id, post.data.title, locale),
+  href: `${prefix}${getEntryPath(post)}`,
+}));
+
+const surprisePosts = sortedPosts.map(post => ({
+  title: getLocalizedTitle(post.id, post.data.title, locale),
+  href: `${prefix}${getEntryPath(post)}`,
+  tag: post.data.tags?.[0] || "dev",
+  readingTime: getReadingTime(post.body ?? "", locale),
+  description: post.data.description,
+}));
+
+const surpriseLabels = {
+  label: t("surprise.label"),
+  title: t("surprise.title"),
+  selecting: t("surprise.selecting"),
+  shuffling: t("surprise.shuffling"),
+  found: t("surprise.found"),
+  read: t("surprise.read"),
+  respin: t("surprise.respin"),
+  close: t("surprise.close"),
+  pickAria: t("surprise.pickAria"),
+};
+
+const whatIDo =
+  locale === "zh"
+    ? [
+        {
+          title: "后端工程",
+          icon: "server" as const,
+          items: [
+            "Java 与 Spring Boot",
+            "REST API 与整洁架构",
+            "MySQL、Redis、Maven",
+          ],
+        },
+        {
+          title: "前端与界面",
+          icon: "layout" as const,
+          items: ["Astro 与 Tailwind CSS", "响应式与可访问布局", "交互细节"],
+        },
+        {
+          title: "DevOps 与交付",
+          icon: "terminal" as const,
+          items: ["Docker 与 Linux", "Git 工作流", "构建与部署自动化"],
+        },
+      ]
+    : [
+        {
+          title: "Backend Engineering",
+          icon: "server" as const,
+          items: [
+            "Java & Spring Boot services",
+            "REST APIs & clean architecture",
+            "MySQL, Redis & Maven",
+          ],
+        },
+        {
+          title: "Frontend & Interfaces",
+          icon: "layout" as const,
+          items: [
+            "Astro & Tailwind CSS",
+            "Responsive, accessible layouts",
+            "Interaction details",
+          ],
+        },
+        {
+          title: "DevOps & Delivery",
+          icon: "terminal" as const,
+          items: [
+            "Docker & Linux",
+            "Git workflows",
+            "Build & deploy automation",
+          ],
+        },
+      ];
+
+const whatIcons = {
+  server: `<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h2M11 16.5h2"/>`,
+  layout: `<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 21V9"/>`,
+  terminal: `<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>`,
+} as const;
+---
+
+<Layout>
+  <Header />
+
+  <main id="main-content" data-layout="index" class="relative app-layout">
+    <div class="home-intro">
+      <div class="home-stage home-stage--intro">
+        <!-- ═══════════════════ HERO ═══════════════════ -->
+        <section
+          id="hero"
+          class="hero-section relative pt-2 pb-5 sm:pt-3 sm:pb-7"
+        >
+          <div class="relative z-10">
+            <div class="hero-copy">
+              <!-- Terminal prompt badge + interactive shell -->
+              <HeroTerminal posts={terminalPosts} />
+
+              <p class="hero-greeting">
+                <span class="hero-greeting-dot" aria-hidden="true"></span>
+                {t("index.heroGreeting")}
+                <span class="hero-name">
+                  J. Deng
+                  <span class="hero-name-native">(邓佳)</span>
+                </span>
+              </p>
+
+              <div class="hero-role-grid">
+                <h1 class="hero-role">
+                  <span class="hero-role-line">Software</span>
+                  <span class="hero-role-line hero-role-accent">Engineer</span>
+                </h1>
+
+                <div class="hero-intro-panel">
+                  <div class="hero-intro-stack">
+                    {introVariants.map(variant => (
+                      <p
+                        class:list={[
+                          "hero-intro",
+                          { "is-active": variant.active },
+                        ]}
+                        aria-hidden={variant.active ? undefined : "true"}
+                      >
+                        {variant.t("index.heroIntroBefore")}
+                        <span class="shiny-accent">
+                          {variant.t("index.heroIntroHighlight")}
+                        </span>
+                        {variant.t("index.heroIntroAfter")}
+                        <span class="hero-intro-tail">
+                          {variant.t("index.heroIntroTail")}
+                        </span>
+                      </p>
+                    ))}
+                  </div>
+
+                  <div class="hero-surprise-row">
+                    <SurpriseMeButton
+                      posts={surprisePosts}
+                      labels={surpriseLabels}
+                    />
+                  </div>
+
+                  <div class="hero-meta-row">
+                    <p class="hero-written">
+                      {t("index.writtenBy")}
+                      <LinkButton
+                        class="font-medium underline decoration-dashed underline-offset-4 hover:text-accent"
+                        href={SITE.profile}
+                        target="_blank"
+                      >
+                        {SITE.author}
+                      </LinkButton>
+                    </p>
+
+                    {SOCIALS.length > 0 && (
+                      <div class="hero-socials">
+                        <Socials />
+                        <a
+                          target="_blank"
+                          href={`${prefix}/rss.xml`}
+                          class="hero-rss"
+                          aria-label="RSS Feed"
+                          title="RSS Feed"
+                        >
+                          <IconRss width={16} height={16} />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ═══════════════════ TECH STACK ═══════════════════ -->
+        <div class="home-intro-bottom">
+          <TechMarquee label={t("index.techStack")} />
+        </div>
+      </div>
+
+      <!-- ═══════════════════ WHAT I DO ═══════════════════ -->
+      <section
+        id="what-i-do"
+        class="what-section home-stage home-stage--what relative"
+      >
+        <div class="what-head">
+          <div class="what-head-copy">
+            <h2 class="what-title">{t("index.whatIDo")}</h2>
+          </div>
+          <div class="what-head-line" aria-hidden="true"></div>
+        </div>
+
+        <div class="what-grid">
+          <div class="what-list">
+            {whatIDo.map((item, index) => (
+              <details class="what-item" open={index === 0}>
+                <summary>
+                  <span class="what-icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      set:html={whatIcons[item.icon]}
+                    />
+                  </span>
+                  <span class="what-item-title">{item.title}</span>
+                  <svg
+                    class="what-chevron"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </summary>
+                <ul class="what-items">
+                  {item.items.map(entry => (
+                    <li>
+                      <span class="what-bullet" aria-hidden="true" />
+                      <span>{entry}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
+
+          <div class="what-visual">
+            <div class="what-visual-rain">
+              <CodeGlitch />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══════════════════ FEATURED ═══════════════════ -->
+    {featuredPosts.length > 0 && (
+      <section id="featured" class="featured-section pb-6">
+        <div class="mb-5 flex items-center gap-3">
+          <h2 class="flex items-center gap-2 text-sm font-bold tracking-widest text-accent uppercase">
+            <svg
+              class="size-4"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+              aria-hidden="true"
+            >
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+            {t("index.featured")}
+          </h2>
+          <div class="h-px flex-1 bg-border/20" />
+          {featuredPosts.length > 2 && (
+            <div class="featured-controls">
+              <span class="featured-counter" data-featured-counter>
+                01 / {String(featuredPosts.length).padStart(2, "0")}
+              </span>
+              <button
+                type="button"
+                class="featured-arrow"
+                data-featured-prev
+                aria-label={locale === "zh" ? "上一篇" : "Previous"}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="featured-arrow"
+                data-featured-next
+                aria-label={locale === "zh" ? "下一篇" : "Next"}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div
+          class:list={[
+            "featured-rail",
+            featuredPosts.length > 2 && "is-scrollable",
+          ]}
+          data-featured-rail
+        >
+          <ul class="featured-track" role="list">
+            {featuredPosts.map((data, index) => (
+              <Card
+                variant="h3"
+                featured={true}
+                id={data.id}
+                collection={data.collection}
+                data={data.data}
+                body={data.body}
+                filePath={data.filePath}
+                loading={index < 2 ? "eager" : "lazy"}
+                fetchpriority={index < 2 ? "high" : "auto"}
+              />
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+
+    <!-- ═══════════════════ RECENT POSTS ═══════════════════ -->
+    {recentPosts.length > 0 && (
+      <section id="recent-posts" class="pt-6 pb-6">
+        <div class="mb-6 flex items-center gap-3">
+          <h2 class="text-sm font-bold tracking-widest uppercase">
+            {t("index.recent")}
+          </h2>
+          <div class="h-px flex-1 bg-border/20" />
+          <span class="font-firacode text-xs text-accent/80 select-none">
+            [{recentPosts.slice(0, SITE.postPerIndex).length}/
+            {recentPosts.length}]
+          </span>
+        </div>
+        <ul
+          class:list={[
+            SITE.indexPostsGrid &&
+              "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3",
+          ]}
+        >
+          {recentPosts.map(
+            (data, index) =>
+              index < SITE.postPerIndex && (
+                <Card
+                  variant="h3"
+                  id={data.id}
+                  collection={data.collection}
+                  data={data.data}
+                  body={data.body}
+                  filePath={data.filePath}
+                  sequence={index + 1}
+                  loading={index < 2 ? "eager" : "lazy"}
+                  fetchpriority={index < 2 ? "high" : "auto"}
+                />
+              )
+          )}
+        </ul>
+
+        <!-- ═══════════════════ CTA ═══════════════════ -->
+        <div class="mt-8 mb-4 flex justify-center w-full">
+          <LinkButton
+            href={`${prefix}/posts/`}
+            class="group inline-flex items-center w-full sm:w-auto justify-center gap-2 rounded-xl border border-accent/20 bg-accent/10 px-8 py-4 text-base font-bold text-accent transition-all duration-300 hover:border-accent hover:bg-accent/20 hover:shadow-xl hover:shadow-accent/20 hover:-translate-y-0.5"
+          >
+            {t("index.exploreAll")}
+            <IconArrowRight class="inline-block transition-transform duration-300 group-hover:translate-x-1 rtl:-rotate-180" />
+          </LinkButton>
+        </div>
+      </section>
+    )}
+
+    <!-- Bare scroll cue: only visible at the top of the home page -->
+    <button
+      type="button"
+      class="scroll-cue"
+      data-scroll-cue
+      data-visible="false"
+      aria-label={locale === "zh" ? "前往文章" : "Scroll to articles"}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  /* ── First screen: hero + marquee + What I do ── */
+  .home-intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100svh - 4.5rem);
+    padding-bottom: 3.5rem;
+  }
+
+  /* Structural wrapper is invisible on desktop; the hero and marquee behave
+     as direct children of the home intro. */
+  .home-stage--intro {
+    display: contents;
+  }
+
+  .hero-section {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .home-intro-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    margin-top: clamp(0.9rem, 2vh, 1.7rem);
+  }
+
+  .what-section {
+    margin-top: clamp(1.9rem, 3.8vh, 3.1rem);
+  }
+
+  .scroll-cue {
+    position: fixed;
+    z-index: 30;
+    bottom: 1.4rem;
+    left: 50%;
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: color-mix(in srgb, var(--color-foreground) 38%, transparent);
+    cursor: pointer;
+    transform: translateX(-50%);
+    transition: color 0.2s ease;
+  }
+
+  .scroll-cue svg {
+    width: 1.35rem;
+    height: 1.35rem;
+    animation: scroll-cue-bob 3.4s ease-in-out infinite;
+  }
+
+  @keyframes scroll-cue-bob {
+    0%,
+    100% {
+      transform: translateY(-3px);
+    }
+    50% {
+      transform: translateY(3px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-cue svg {
+      animation: none;
+    }
+  }
+
+  .scroll-cue:hover {
+    color: var(--color-accent);
+  }
+
+  .scroll-cue:focus-visible {
+    border-radius: 999px;
+    outline: 2px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+    outline-offset: 3px;
+  }
+
+  .scroll-cue[data-visible="false"] {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+
+  @media (max-width: 640px) {
+    .scroll-cue {
+      bottom: calc(0.9rem + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .home-intro {
+      min-height: calc(100svh - 4.25rem);
+      padding-bottom: 3.25rem;
+    }
+  }
+
+  /* ── Hero ── */
+  .hero-copy {
+    min-width: 0;
+  }
+
+  .hero-greeting {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 0.35rem;
+    font-family: var(--font-firacode), ui-monospace, monospace;
+    font-size: 0.76rem;
+    letter-spacing: 0.08em;
+    color: color-mix(in srgb, var(--color-foreground) 48%, transparent);
+  }
+
+  .hero-greeting-dot {
+    width: 0.38rem;
+    height: 0.38rem;
+    flex: none;
+    border-radius: 999px;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 4px
+      color-mix(in srgb, var(--color-accent) 10%, transparent);
+  }
+
+  .hero-name {
+    color: var(--color-foreground);
+    letter-spacing: 0.06em;
+  }
+
+  .hero-name-native {
+    color: color-mix(in srgb, var(--color-foreground) 45%, transparent);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+
+  .hero-role-grid {
+    display: grid;
+    gap: 1.4rem 2.5rem;
+    margin-top: 1.1rem;
+  }
+
+  .hero-role {
+    margin: 0;
+    padding-bottom: 0.05em;
+    font-family:
+      "Plus Jakarta Sans Hero", "Instrument Sans Variable", sans-serif;
+    font-size: clamp(3.6rem, 8.4vw, 7.2rem);
+    font-weight: 600;
+    font-style: normal;
+    font-synthesis: none;
+    line-height: 0.94;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .hero-role-line {
+    display: block;
+  }
+
+  .hero-role-accent {
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+    background: linear-gradient(
+      120deg,
+      var(--color-accent) 0%,
+      color-mix(in oklab, var(--color-accent) 45%, var(--color-foreground)) 45%,
+      var(--color-accent) 100%
+    );
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: hero-shine 7s ease-in-out infinite;
+  }
+
+  .hero-intro-panel {
+    position: relative;
+    align-self: end;
+    max-width: 37rem;
+    padding-left: 1.7rem;
+  }
+
+  /* Simple hairline rule: uniform thickness from top to bottom */
+  .hero-intro-panel::before {
+    position: absolute;
+    top: 0.2rem;
+    bottom: 0.35rem;
+    left: 0;
+    width: 1px;
+    background: color-mix(in srgb, var(--color-foreground) 12%, transparent);
+    content: "";
+  }
+
+  .hero-intro {
+    margin: 0;
+    font-family: var(--font-prose);
+    font-size: 1.14rem;
+    font-weight: 430;
+    line-height: 1.8;
+    letter-spacing: 0.002em;
+    color: color-mix(in srgb, var(--color-foreground) 72%, transparent);
+    text-wrap: pretty;
+  }
+
+  .hero-surprise-row {
+    display: flex;
+    align-items: center;
+    margin-top: 0.85rem;
+  }
+
+  /* All locales share the same footprint, so switching language can never
+     move the divider, meta row or socials. */
+  .hero-intro-stack {
+    display: grid;
+  }
+
+  .hero-intro-stack > .hero-intro {
+    grid-area: 1 / 1;
+  }
+
+  .hero-intro-stack > .hero-intro:not(.is-active) {
+    visibility: hidden;
+  }
+
+  .hero-intro-tail {
+    font-family: var(--font-accent);
+    font-style: italic;
+    font-synthesis: none;
+    font-weight: 400;
+    font-size: 1.16em;
+    letter-spacing: 0.005em;
+    color: color-mix(in srgb, var(--color-accent) 82%, var(--color-foreground));
+  }
+
+  .shiny-accent {
+    font-weight: 600;
+    background: linear-gradient(
+      120deg,
+      var(--color-accent) 15%,
+      color-mix(in oklab, var(--color-accent) 35%, #ffffff) 50%,
+      var(--color-accent) 85%
+    );
+    background-size: 240% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: hero-shine 4.5s linear infinite;
+  }
+
+  .hero-meta-row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1rem;
+    margin-top: 1.1rem;
+    padding-top: 0.85rem;
+  }
+
+  .hero-meta-row::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: color-mix(in srgb, var(--color-foreground) 12%, transparent);
+    content: "";
+  }
+
+  .hero-written {
+    margin: 0;
+    font-size: 0.78rem;
+    color: color-mix(in srgb, var(--color-foreground) 46%, transparent);
+  }
+
+  .hero-socials {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+  }
+
+  .hero-socials::before {
+    width: 1px;
+    height: 1.15rem;
+    margin-right: 0.9rem;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--color-foreground) 18%, transparent),
+      transparent
+    );
+    content: "";
+  }
+
+  .hero-rss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-left: 0.1rem;
+    color: color-mix(in srgb, var(--color-foreground) 38%, transparent);
+    transition:
+      color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .hero-rss:hover {
+    color: var(--color-accent);
+    transform: translateY(-1px);
+  }
+
+  .hero-rss :global(svg) {
+    stroke: currentColor;
+    stroke-width: 2.2;
+  }
+
+  @media (min-width: 1024px) {
+    .hero-role-grid {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      align-items: end;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .hero-intro-panel {
+      max-width: 100%;
+    }
+  }
+
+  /* ── Mobile paged home: three deliberate stages ── */
+  @media (max-width: 767px) {
+    .home-intro {
+      min-height: 0;
+      padding-bottom: 0;
+      justify-content: flex-start;
+    }
+
+    .home-stage--intro,
+    .home-stage--what {
+      min-height: calc(100svh - 4.5rem);
+    }
+
+    .home-stage--intro {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-bottom: 2.8rem;
+    }
+
+    .home-stage--what {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      margin-top: 2rem;
+      margin-bottom: 2.5rem;
+      padding-top: 1.5rem;
+      padding-bottom: 3rem;
+    }
+
+    /* Let the code rain use nearly the full phone width instead of
+       disappearing into wide edge fades. */
+    .what-grid .what-visual-rain {
+      -webkit-mask-image:
+        linear-gradient(
+          to right,
+          transparent 0%,
+          #000 4%,
+          #000 96%,
+          transparent 100%
+        ),
+        linear-gradient(to bottom, #000 0%, #000 98%, transparent 100%);
+      mask-image:
+        linear-gradient(
+          to right,
+          transparent 0%,
+          #000 4%,
+          #000 96%,
+          transparent 100%
+        ),
+        linear-gradient(to bottom, #000 0%, #000 98%, transparent 100%);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .hero-role {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: baseline;
+      gap: 0.22em;
+      font-size: clamp(1.75rem, 8.9vw, 3.3rem);
+      letter-spacing: -0.02em;
+      line-height: 1.02;
+      white-space: nowrap;
+    }
+
+    .hero-role-line {
+      display: inline;
+    }
+  }
+
+  /* ── What I do ── */
+  .what-section {
+    position: relative;
+  }
+
+  .what-head {
+    display: flex;
+    align-items: end;
+    gap: 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .what-head-line {
+    flex: 1;
+    height: 1px;
+    margin-bottom: 0.35rem;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-foreground) 9%, transparent),
+      transparent
+    );
+  }
+
+  .what-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    word-spacing: 0.06em;
+  }
+
+  .what-grid {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .what-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.62rem;
+    min-width: 0;
+  }
+
+  .what-item {
+    overflow: hidden;
+    border: 1px solid
+      color-mix(in srgb, var(--color-foreground) 9%, transparent);
+    border-radius: 0.8rem;
+    background: color-mix(
+      in srgb,
+      var(--color-foreground) 2.5%,
+      var(--color-background)
+    );
+    transition: border-color 0.12s ease;
+  }
+
+  .what-item[open] {
+    border-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
+    background:
+      linear-gradient(
+        120deg,
+        color-mix(in srgb, var(--color-accent) 7%, transparent),
+        transparent 65%
+      ),
+      color-mix(in srgb, var(--color-foreground) 2.5%, var(--color-background));
+  }
+
+  .what-item summary {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.64rem 0.9rem;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .what-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .what-item summary:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+    outline-offset: -3px;
+  }
+
+  .what-icon {
+    display: inline-grid;
+    flex: none;
+    width: 1.85rem;
+    height: 1.85rem;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--color-accent) 18%, transparent);
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+    color: var(--color-accent);
+  }
+
+  .what-icon :global(svg) {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+
+  .what-item-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .what-chevron {
+    flex: none;
+    width: 0.95rem;
+    height: 0.95rem;
+    color: color-mix(in srgb, var(--color-foreground) 36%, transparent);
+    transition: transform 0.25s ease;
+  }
+
+  .what-item[open] .what-chevron {
+    transform: rotate(180deg);
+  }
+
+  .what-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0.02rem 0.9rem 0.78rem 3.35rem;
+    list-style: none;
+    font-size: 0.76rem;
+    line-height: 1.38;
+    color: color-mix(in srgb, var(--color-foreground) 56%, transparent);
+    animation: what-items-in 0.22s ease-out;
+  }
+
+  @keyframes what-items-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .what-items li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .what-items li > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .what-bullet {
+    width: 0.28rem;
+    height: 0.28rem;
+    flex: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-accent) 70%, transparent);
+  }
+
+  .what-visual {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.45rem;
+    min-width: 0;
+    padding: 0.25rem 0;
+  }
+
+  .what-visual-rain {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-height: 19rem;
+    -webkit-mask-image:
+      linear-gradient(
+        to right,
+        transparent 0%,
+        #000 4%,
+        #000 96%,
+        transparent 100%
+      ),
+      linear-gradient(to bottom, #000 0%, #000 98%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(
+        to right,
+        transparent 0%,
+        #000 4%,
+        #000 96%,
+        transparent 100%
+      ),
+      linear-gradient(to bottom, #000 0%, #000 98%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  /* The glyph needs a panel proportioned like the desktop column; on the
+     stacked layout a full-width canvas would leave the mark tiny in the middle. */
+  @media (max-width: 1023px) {
+    .what-visual-rain {
+      width: min(100%, 26rem);
+      margin-inline: auto;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .what-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 2rem;
+    }
+
+    .what-list {
+      width: calc(100% - clamp(2rem, 3vw, 3.5rem));
+    }
+  }
+
+  /* Keep the whole first screen (hero + marquee + What I do) visible on shorter viewports */
+  @media (max-height: 960px) and (min-width: 1024px) {
+    .hero-role {
+      font-size: clamp(3.2rem, 7vw, 6rem);
+    }
+
+    .what-visual-rain {
+      min-height: 13rem;
+    }
+  }
+
+  @media (max-height: 860px) and (min-width: 1024px) {
+    .hero-role {
+      font-size: clamp(3.2rem, 7vw, 6.1rem);
+    }
+
+    .what-visual-rain {
+      min-height: 12rem;
+    }
+  }
+
+  @media (max-height: 800px) {
+    .hero-role {
+      font-size: clamp(2.75rem, 5.9vw, 5rem);
+    }
+
+    .hero-greeting {
+      margin-top: 0.15rem;
+    }
+
+    .hero-role-grid {
+      margin-top: 0.85rem;
+    }
+
+    .hero-meta-row {
+      margin-top: 1rem;
+      padding-top: 0.8rem;
+    }
+
+    .what-head {
+      margin-bottom: 0.8rem;
+    }
+
+    .what-item summary {
+      padding: 0.6rem 0.85rem;
+    }
+
+    .what-visual-rain {
+      min-height: 11rem;
+    }
+  }
+
+  /* Very short viewports: favour showing the whole first screen */
+  @media (max-height: 820px) {
+    .hero-role {
+      font-size: clamp(2.6rem, 5.4vw, 4.7rem);
+    }
+
+    .hero-intro {
+      font-size: 1.04rem;
+      line-height: 1.62;
+    }
+
+    .hero-meta-row {
+      margin-top: 0.85rem;
+      padding-top: 0.65rem;
+    }
+
+    .home-intro-bottom {
+      margin-top: 0.7rem;
+    }
+
+    .what-section {
+      margin-top: 0.75rem;
+    }
+
+    .what-head {
+      margin-bottom: 0.6rem;
+    }
+
+    .what-title {
+      font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+    }
+
+    .what-item summary {
+      padding: 0.48rem 0.8rem;
+    }
+
+    .what-icon {
+      width: 1.7rem;
+      height: 1.7rem;
+    }
+  }
+
+  /* Keep the single-line mobile wordmark on short phones too. */
+  @media (max-width: 767px) {
+    .hero-role {
+      font-size: clamp(1.75rem, 8.9vw, 3.3rem);
+    }
+  }
+
+  /* ── Featured carousel ── */
+  #what-i-do,
+  #featured,
+  #recent-posts {
+    scroll-margin-top: 5.5rem;
+  }
+
+  .featured-controls {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .featured-counter {
+    margin-right: 0.3rem;
+    font-family: var(--font-firacode), ui-monospace, monospace;
+    font-size: 0.56rem;
+    letter-spacing: 0.1em;
+    color: color-mix(in srgb, var(--color-foreground) 34%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .featured-arrow {
+    --chevron-optical-shift: 0.8px;
+    display: inline-grid;
+    width: 1.7rem;
+    height: 1.7rem;
+    place-items: center;
+    border: 1px solid
+      color-mix(in srgb, var(--color-foreground) 16%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-foreground) 4%, transparent);
+    color: color-mix(in srgb, var(--color-foreground) 58%, transparent);
+    cursor: pointer;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .featured-arrow:not(.is-disabled):hover {
+    border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    color: var(--color-accent);
+    transform: translateY(-1px);
+  }
+
+  .featured-arrow.is-disabled {
+    opacity: 0.3;
+    transform: none;
+  }
+
+  .featured-arrow:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+    outline-offset: 2px;
+  }
+
+  .featured-arrow svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  /* Chevrons read as pushed toward their tip when only the bounding box is
+     centred, so nudge each glyph toward the point it aims at by a hair. */
+  .featured-arrow[data-featured-prev] svg {
+    transform: translateX(calc(-1 * var(--chevron-optical-shift)));
+  }
+
+  .featured-arrow[data-featured-next] svg {
+    transform: translateX(var(--chevron-optical-shift));
+  }
+
+  .featured-rail {
+    position: relative;
+    /* A 2px bleed on either side gives the outer card borders a hairline of
+       clip room at both scroll extremes, while the card edges still line up
+       with the article list below. */
+    padding-inline: 2px;
+    margin-inline: -2px;
+  }
+
+  .featured-track {
+    display: flex;
+    gap: 1rem;
+    margin: 0;
+    /* Keep the card borders flush with the article list; the negative
+       inline margins used to push the final card's edge out of alignment. */
+    padding: 0.25rem 0;
+    list-style: none;
+  }
+
+  /* Flex children overflow the track's right padding, so this transparent
+     tail keeps a 2px slice of the final card border inside the clip at max
+     scroll without shifting the card's visual alignment. */
+  .featured-track::after {
+    content: "";
+    flex: 0 0 2px;
+    margin-left: -1rem;
+  }
+
+  .featured-track > :global(li) {
+    flex: 0 0 calc(50% - 0.5rem);
+    min-width: 0;
+    margin: 0;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+
+  /* More than two featured posts stay in the same two-column rhythm so the
+     last card lands exactly on the content edge at maximum scroll. */
+  .featured-rail.is-scrollable .featured-track > :global(li) {
+    flex-basis: calc(50% - 0.5rem);
+  }
+
+  .featured-rail.is-scrollable {
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    will-change: scroll-position;
+  }
+
+  .featured-rail.is-scrollable::-webkit-scrollbar {
+    display: none;
+  }
+
+  @keyframes featured-bump-right {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    38%,
+    58% {
+      transform: translateX(10px);
+    }
+  }
+
+  @keyframes featured-bump-left {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    38%,
+    58% {
+      transform: translateX(-10px);
+    }
+  }
+
+  .featured-track.is-bump-right {
+    animation: featured-bump-right 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .featured-track.is-bump-left {
+    animation: featured-bump-left 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (max-width: 640px) {
+    .featured-track {
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .featured-track > :global(li) {
+      flex-basis: auto;
+      width: 100%;
+    }
+
+    .featured-rail.is-scrollable .featured-track {
+      flex-direction: row;
+      gap: 0.75rem;
+    }
+
+    .featured-rail.is-scrollable .featured-track::after {
+      margin-left: -0.75rem;
+    }
+
+    .featured-rail.is-scrollable .featured-track > :global(li) {
+      flex: 0 0 100%;
+      width: auto;
+    }
+
+    .featured-counter {
+      display: none;
+    }
+
+    .featured-arrow {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+  }
+
+  @keyframes hero-shine {
+    0% {
+      background-position: 100% 50%;
+    }
+    30%,
+    70% {
+      background-position: 0% 50%;
+    }
+    100% {
+      background-position: 100% 50%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-role-accent,
+    .shiny-accent {
+      animation: none;
+    }
+
+    .what-item,
+    .what-chevron,
+    .what-icon {
+      transition: none;
+    }
+
+    .what-items {
+      animation: none;
+    }
+
+    .featured-track.is-bump-right,
+    .featured-track.is-bump-left {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const indexLayout = (document.querySelector("#main-content") as HTMLElement)
+      ?.dataset?.layout;
+    if (indexLayout) {
+      sessionStorage.setItem("backUrl", window.location.pathname);
+    }
+
+    // ── Card glow follow cursor ──
+    document.querySelectorAll<HTMLElement>(".card-glow").forEach(card => {
+      card.addEventListener("mousemove", (e: MouseEvent) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
+        card.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+      });
+    });
+
+    // ── "What I do?" behaves as a single-open accordion ──
+    const accordionItems = Array.from(
+      document.querySelectorAll<HTMLDetailsElement>(".what-item")
+    );
+    const savedAccordion = Number(localStorage.getItem("what-open"));
+    const initialAccordion =
+      Number.isInteger(savedAccordion) &&
+      savedAccordion >= 0 &&
+      savedAccordion < accordionItems.length
+        ? savedAccordion
+        : 0;
+    accordionItems.forEach((item, itemIndex) => {
+      if (item.dataset.accordionReady === "true") return;
+      item.dataset.accordionReady = "true";
+      item.open = itemIndex === initialAccordion;
+
+      const summary = item.querySelector("summary");
+      summary?.addEventListener("click", event => {
+        // Clicking the open item must not collapse it (that would move the
+        // page); clicking a closed one closes its siblings *before* the
+        // browser opens it, so two panels are never open at once.
+        if (item.open) {
+          event.preventDefault();
+          return;
+        }
+        document
+          .querySelectorAll<HTMLDetailsElement>(".what-item")
+          .forEach(other => {
+            if (other !== item) other.open = false;
+          });
+      });
+
+      item.addEventListener("toggle", () => {
+        if (!item.open) return;
+        localStorage.setItem("what-open", String(itemIndex));
+        document
+          .querySelectorAll<HTMLDetailsElement>(".what-item")
+          .forEach(other => {
+            if (other !== item) other.open = false;
+          });
+      });
+    });
+
+    // ── Home pager: mobile-only three-stage scroll + cue ──
+    const cue = document.querySelector<HTMLButtonElement>("[data-scroll-cue]");
+    if (cue && cue.dataset.cueReady !== "true") {
+      cue.dataset.cueReady = "true";
+
+      const mobileQuery = window.matchMedia("(max-width: 767px)");
+      const whatSection = document.querySelector<HTMLElement>("#what-i-do");
+      const featuredSection = document.querySelector<HTMLElement>("#featured");
+      const recentSection =
+        document.querySelector<HTMLElement>("#recent-posts");
+      const header = document.querySelector<HTMLElement>("#main-header");
+      let stageTops = [0, 0, 0];
+      let headerH = 65;
+
+      const isMobile = () => mobileQuery.matches;
+      const topOf = (element: HTMLElement | null) =>
+        element ? element.getBoundingClientRect().top + window.scrollY : 0;
+
+      const measure = () => {
+        headerH = header?.getBoundingClientRect().height ?? 65;
+        stageTops = [
+          0,
+          Math.max(0, topOf(whatSection) - headerH),
+          Math.max(0, topOf(featuredSection ?? recentSection) - headerH),
+        ];
+      };
+
+      const currentStage = () => {
+        if (!isMobile()) return -1;
+        const y = window.scrollY + headerH + 4;
+        if (y < stageTops[1] - 2) return 0;
+        if (y < stageTops[2] - 2) return 1;
+        return 2;
+      };
+
+      const smoothToStage = (stage: number) => {
+        measure();
+        const next = Math.max(0, Math.min(2, stage));
+        // Leave the header a little breathing room when jumping into a stage.
+        const target = next === 0 ? 0 : Math.max(0, stageTops[next] - 24);
+        const reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+        window.scrollTo({
+          top: target,
+          behavior: reduce ? "auto" : "smooth",
+        });
+      };
+
+      const syncCue = () => {
+        measure();
+        if (isMobile()) {
+          const stage = currentStage();
+          const visible = stage < 2;
+          cue.dataset.visible = String(visible);
+          cue.tabIndex = visible ? 0 : -1;
+          cue.setAttribute("aria-hidden", String(!visible));
+          cue.dataset.stage = String(stage);
+          return;
+        }
+
+        const visible = window.scrollY < 48;
+        cue.dataset.visible = String(visible);
+        cue.tabIndex = visible ? 0 : -1;
+        cue.setAttribute("aria-hidden", String(!visible));
+      };
+
+      cue.addEventListener("click", () => {
+        measure();
+        if (isMobile()) {
+          const stage = currentStage();
+          if (stage < 2) smoothToStage(stage + 1);
+          return;
+        }
+        (featuredSection ?? recentSection)?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+
+      // Finger swipes stay native: only the cue button performs the
+      // deliberate stage-to-stage jump.
+
+      window.addEventListener("scroll", syncCue, { passive: true });
+      window.addEventListener("resize", syncCue, { passive: true });
+      mobileQuery.addEventListener?.("change", syncCue);
+      syncCue();
+    }
+  });
+</script>
+
+<script>
+  function initFeaturedRail() {
+    const rail = document.querySelector<HTMLElement>("[data-featured-rail]");
+    if (!rail || rail.dataset.carouselReady === "true") return;
+    rail.dataset.carouselReady = "true";
+
+    const track = rail.querySelector<HTMLElement>(".featured-track");
+    const cards = track
+      ? Array.from(track.children).filter(child => child instanceof HTMLElement)
+      : [];
+    const prev = document.querySelector<HTMLButtonElement>(
+      "[data-featured-prev]"
+    );
+    const next = document.querySelector<HTMLButtonElement>(
+      "[data-featured-next]"
+    );
+    const counter = document.querySelector<HTMLElement>(
+      "[data-featured-counter]"
+    );
+
+    if (!track || cards.length === 0) return;
+
+    const pad = (value: number) => String(value).padStart(2, "0");
+    const gap = 16;
+    let scrollFrame = 0;
+    let scrollTarget = rail.scrollLeft;
+    let updateFrame = 0;
+    let bumpToken = 0;
+    let wheelTarget = rail.scrollLeft;
+    let wheelFrame = 0;
+
+    const maxScroll = () => Math.max(0, rail.scrollWidth - rail.clientWidth);
+
+    const cardWidth = () => {
+      const width = cards[0]?.getBoundingClientRect().width ?? 0;
+      return width > 0 ? width : rail.clientWidth / 2;
+    };
+
+    const stepWidth = () => cardWidth() + gap;
+
+    const update = () => {
+      updateFrame = 0;
+      const max = maxScroll();
+      const active = Math.min(
+        cards.length,
+        Math.max(1, Math.round(rail.scrollLeft / (cardWidth() + gap)) + 1)
+      );
+
+      if (counter) {
+        counter.textContent = `${pad(active)} / ${pad(cards.length)}`;
+      }
+
+      const atStart = rail.scrollLeft <= 8;
+      const atEnd = max <= 8 || rail.scrollLeft >= max - 8;
+      if (prev) {
+        prev.classList.toggle("is-disabled", atStart);
+        prev.setAttribute("aria-disabled", String(atStart));
+      }
+      if (next) {
+        next.classList.toggle("is-disabled", atEnd);
+        next.setAttribute("aria-disabled", String(atEnd));
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (updateFrame) return;
+      updateFrame = requestAnimationFrame(update);
+    };
+
+    const bump = (direction: number) => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const cls = direction < 0 ? "is-bump-right" : "is-bump-left";
+      track.classList.remove("is-bump-right", "is-bump-left");
+      // Restart the keyframe when the same edge is clicked repeatedly.
+      void track.offsetWidth;
+      track.classList.add(cls);
+      const token = ++bumpToken;
+      track.addEventListener(
+        "animationend",
+        () => {
+          if (token !== bumpToken) return;
+          track.classList.remove(cls);
+        },
+        { once: true }
+      );
+    };
+
+    const stopScroll = () => {
+      window.cancelAnimationFrame(scrollFrame);
+      scrollFrame = 0;
+      window.cancelAnimationFrame(wheelFrame);
+      wheelFrame = 0;
+    };
+
+    const animateTo = (target: number) => {
+      scrollTarget = Math.max(0, Math.min(maxScroll(), target));
+      if (scrollFrame) return;
+
+      const tick = () => {
+        const diff = scrollTarget - rail.scrollLeft;
+        if (Math.abs(diff) < 0.5) {
+          rail.scrollLeft = scrollTarget;
+          scrollFrame = 0;
+          update();
+          return;
+        }
+        rail.scrollLeft += diff * 0.22;
+        scheduleUpdate();
+        scrollFrame = requestAnimationFrame(tick);
+      };
+
+      scrollFrame = requestAnimationFrame(tick);
+    };
+
+    const move = (direction: number) => {
+      window.cancelAnimationFrame(wheelFrame);
+      wheelFrame = 0;
+      const atStart = rail.scrollLeft <= 8;
+      const atEnd = rail.scrollLeft >= maxScroll() - 8;
+      if ((direction < 0 && atStart) || (direction > 0 && atEnd)) {
+        bump(direction);
+        return;
+      }
+
+      const base = scrollFrame ? scrollTarget : rail.scrollLeft;
+      animateTo(base + direction * stepWidth());
+    };
+
+    prev?.addEventListener("click", () => move(-1));
+    next?.addEventListener("click", () => move(1));
+
+    rail.addEventListener(
+      "scroll",
+      () => {
+        if (!scrollFrame) scrollTarget = rail.scrollLeft;
+        scheduleUpdate();
+      },
+      { passive: true }
+    );
+
+    // A real hand gesture always wins over the arrow animation.
+    rail.addEventListener("pointerdown", stopScroll, { passive: true });
+
+    // Desktop uses Shift + wheel for horizontal panning; plain wheel keeps
+    // scrolling the page. Touch devices keep native horizontal panning.
+    const wheelTick = () => {
+      const max = maxScroll();
+      wheelTarget = Math.max(0, Math.min(max, wheelTarget));
+      const diff = wheelTarget - rail.scrollLeft;
+
+      if (Math.abs(diff) < 0.5) {
+        rail.scrollLeft = wheelTarget;
+        wheelFrame = 0;
+        update();
+        return;
+      }
+
+      rail.scrollLeft += diff * 0.18;
+      scheduleUpdate();
+      wheelFrame = requestAnimationFrame(wheelTick);
+    };
+
+    rail.addEventListener(
+      "wheel",
+      event => {
+        if (!event.shiftKey) {
+          stopScroll();
+          return;
+        }
+
+        const max = maxScroll();
+        if (max <= 0) return;
+
+        event.preventDefault();
+        stopScroll();
+        wheelTarget = rail.scrollLeft;
+
+        const unit =
+          event.deltaMode === WheelEvent.DOM_DELTA_LINE
+            ? 16
+            : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+              ? rail.clientWidth
+              : 1;
+        const delta =
+          (Math.abs(event.deltaX) > Math.abs(event.deltaY)
+            ? event.deltaX
+            : event.deltaY) * unit;
+
+        wheelTarget += delta;
+        wheelFrame = requestAnimationFrame(wheelTick);
+      },
+      { passive: false }
+    );
+
+    window.addEventListener("resize", () => {
+      stopScroll();
+      scrollTarget = rail.scrollLeft;
+      wheelTarget = rail.scrollLeft;
+      update();
+    });
+
+    update();
+  }
+
+  // Run immediately as well as on Astro's page-load event: a page swapped in
+  // through the client router can finish loading before this module executes,
+  // which used to leave the arrows without handlers.
+  initFeaturedRail();
+  document.addEventListener("astro:page-load", initFeaturedRail);
+</script>

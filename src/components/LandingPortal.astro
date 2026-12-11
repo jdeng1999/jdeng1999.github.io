@@ -1,0 +1,725 @@
+---
+import type { GetImageResult } from "astro";
+import IconMoon from "@/assets/icons/IconMoon.svg";
+import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
+import SiteLogo from "@/components/SiteLogo.astro";
+import { getTargetLanguageUrl, useTranslations } from "@/i18n/utils";
+
+interface Props {
+  avif: GetImageResult;
+  webp: GetImageResult;
+  fallback: GetImageResult;
+  width: number;
+  height: number;
+}
+
+const { avif, webp, fallback, width, height } = Astro.props;
+const locale = Astro.currentLocale || "en";
+const t = useTranslations(locale);
+const prefix = locale === "zh" ? "/zh" : "";
+const targetLocale = locale === "zh" ? "en" : "zh";
+const targetLanguageUrl = getTargetLanguageUrl(
+  Astro.url.pathname,
+  targetLocale
+);
+const languageLabel = targetLocale === "zh" ? "中文" : "EN";
+const languageTitle =
+  targetLocale === "zh" ? "切换到中文" : "Switch to English";
+---
+
+<a class="portal-skip" href="#portal-copy">
+  {t("nav.skip")}
+</a>
+
+<main id="main-content" class="portal" data-landing>
+  <picture class="portal-picture">
+    <source type="image/avif" srcset={avif.srcSet.attribute} sizes="100vw" />
+    <source type="image/webp" srcset={webp.srcSet.attribute} sizes="100vw" />
+    <img
+      class="portal-image"
+      src={fallback.src}
+      srcset={fallback.srcSet.attribute}
+      sizes="100vw"
+      width={width}
+      height={height}
+      alt={t("landing.imageAlt")}
+      loading="eager"
+      decoding="async"
+      fetchpriority="high"
+    />
+  </picture>
+
+  <div class="portal-veil" aria-hidden="true"></div>
+
+  <header class="portal-bar">
+    <a
+      class="portal-brand"
+      href={`${prefix}/index/`}
+      aria-label={`J. Deng — ${t("landing.enter")}`}
+    >
+      <SiteLogo variant="brand" class="portal-wordmark" />
+    </a>
+
+    <div class="portal-tools">
+      <a
+        class="portal-tool portal-lang"
+        href={targetLanguageUrl}
+        data-lang-toggle={targetLocale}
+        hreflang={targetLocale === "zh" ? "zh-CN" : "en"}
+        aria-label={languageTitle}
+        title={languageTitle}
+      >
+        {languageLabel}
+      </a>
+
+      <button
+        id="theme-btn"
+        type="button"
+        class="portal-tool portal-theme"
+        aria-label="auto"
+        aria-live="polite"
+        title={t("nav.themeLabel")}
+      >
+        <IconSunHigh
+          class="portal-theme-icon portal-theme-icon--sun"
+          aria-hidden="true"
+        />
+        <IconMoon
+          class="portal-theme-icon portal-theme-icon--moon"
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+  </header>
+
+  <section id="portal-copy" class="portal-copy" aria-labelledby="portal-title">
+    <p class="portal-kicker portal-reveal">
+      <span class="portal-kicker-dot" aria-hidden="true"></span>
+      {t("landing.kicker")}
+    </p>
+
+    <h1 id="portal-title" class="portal-title">
+      <span class="portal-title-line portal-reveal">
+        {t("landing.titleLine1")}
+      </span>
+      <span class="portal-title-line portal-title-line--italic portal-reveal">
+        {t("landing.titleLine2")}
+      </span>
+    </h1>
+
+    <p class="portal-intro portal-reveal">{t("landing.intro")}</p>
+
+    <a class="portal-enter portal-reveal" href={`${prefix}/index/`}>
+      <span>{t("landing.enter")}</span>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 12h13M13 6l6 6-6 6"></path>
+      </svg>
+    </a>
+  </section>
+
+  <p class="portal-credit">{t("landing.photoCredit")}</p>
+</main>
+
+<style>
+  :global(html:has(.portal)) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+    background: #09131f;
+  }
+
+  .portal {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    height: 100svh;
+    height: 100dvh;
+    overflow: clip;
+    color: #f8f5ed;
+    background:
+      radial-gradient(
+        ellipse at 24% 34%,
+        rgb(45 105 158 / 58%),
+        transparent 47%
+      ),
+      linear-gradient(180deg, #174f83 0%, #0a1d31 58%, #07101a 100%);
+  }
+
+  .portal-picture,
+  .portal-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .portal-picture {
+    z-index: 0;
+    display: block;
+  }
+
+  .portal-image {
+    object-fit: cover;
+    object-position: 50% 48%;
+    transform-origin: 50% 52%;
+    backface-visibility: hidden;
+  }
+
+  .portal-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgb(2 8 15 / 34%) 0%, rgb(2 8 15 / 0%) 22%),
+      linear-gradient(
+        90deg,
+        rgb(2 7 13 / 54%) 0%,
+        rgb(2 7 13 / 26%) 31%,
+        rgb(2 7 13 / 0%) 62%
+      ),
+      linear-gradient(
+        0deg,
+        rgb(1 4 9 / 62%) 0%,
+        rgb(1 4 9 / 22%) 31%,
+        rgb(1 4 9 / 0%) 55%
+      );
+  }
+
+  .portal-veil::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: radial-gradient(
+      ellipse 42% 48% at 18% 74%,
+      rgb(1 5 10 / 28%),
+      transparent 72%
+    );
+  }
+
+  .portal-skip {
+    position: fixed;
+    inset-block-start: 0.75rem;
+    inset-inline-start: 0.75rem;
+    z-index: 100;
+    padding: 0.65rem 0.9rem;
+    border-radius: 0.375rem;
+    color: #07121e;
+    background: #f8f5ed;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transform: translateY(-180%);
+    transition: transform 160ms ease;
+  }
+
+  .portal-skip:focus {
+    transform: translateY(0);
+  }
+
+  .portal-bar {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    padding-block-start: calc(1.05rem + env(safe-area-inset-top));
+    padding-inline: clamp(1.25rem, 4.8vw, 4.5rem);
+  }
+
+  .portal-brand {
+    --color-foreground: #f8f5ed;
+    --foreground: #f8f5ed;
+    --brand-accent: #e98446;
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    color: #f8f5ed;
+    text-decoration: none;
+  }
+
+  .portal-brand :global(.site-logo) {
+    font-size: 1.65rem;
+    text-shadow: 0 1px 14px rgb(0 0 0 / 24%);
+  }
+
+  .portal-brand:focus-visible,
+  .portal-tool:focus-visible,
+  .portal-enter:focus-visible {
+    outline: 1px solid rgb(248 245 237 / 80%);
+    outline-offset: 5px;
+  }
+
+  .portal-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .portal-tool {
+    position: relative;
+    display: inline-grid;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    place-items: center;
+    padding: 0 0.45rem;
+    border: 0;
+    border-radius: 999px;
+    color: rgb(248 245 237 / 78%);
+    background: transparent;
+    font-family: var(--font-ui);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-decoration: none;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 34%);
+    transition:
+      color 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .portal-tool::after {
+    position: absolute;
+    inset-inline: 0.5rem;
+    inset-block-end: 0.48rem;
+    height: 1px;
+    content: "";
+    background: currentColor;
+    opacity: 0;
+    transform: scaleX(0.6);
+    transition:
+      opacity 180ms ease,
+      transform 180ms ease;
+  }
+
+  .portal-tool:hover {
+    color: #f8f5ed;
+  }
+
+  .portal-tool:hover::after,
+  .portal-tool:focus-visible::after {
+    opacity: 0.7;
+    transform: scaleX(1);
+  }
+
+  .portal-theme-icon {
+    width: 1.05rem;
+    height: 1.05rem;
+    transition:
+      opacity 180ms ease,
+      transform 240ms ease;
+  }
+
+  .portal-theme-icon--sun {
+    position: absolute;
+    opacity: 0;
+    transform: rotate(-35deg) scale(0.72);
+  }
+
+  .portal-theme-icon--moon {
+    opacity: 1;
+    transform: none;
+  }
+
+  :global(html[data-theme="light"]) .portal-theme-icon--sun {
+    opacity: 1;
+    transform: none;
+  }
+
+  :global(html[data-theme="light"]) .portal-theme-icon--moon {
+    opacity: 0;
+    transform: rotate(35deg) scale(0.72);
+  }
+
+  .portal-copy {
+    position: absolute;
+    z-index: 3;
+    inset-inline-start: clamp(1.25rem, 6.2vw, 6.75rem);
+    inset-block-end: calc(
+      clamp(2rem, 9.4vh, 6.5rem) + env(safe-area-inset-bottom)
+    );
+    width: min(38rem, 56vw);
+    text-shadow:
+      0 1px 2px rgb(0 0 0 / 32%),
+      0 14px 38px rgb(0 0 0 / 26%);
+  }
+
+  .portal-kicker {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 0;
+    color: rgb(248 245 237 / 75%);
+    font-family: var(--font-ui);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .portal-kicker-dot {
+    width: 0.34rem;
+    height: 0.34rem;
+    flex: none;
+    border-radius: 999px;
+    background: #e98446;
+    box-shadow: 0 0 0 4px rgb(233 132 70 / 13%);
+  }
+
+  .portal-title {
+    margin: 1rem 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(3.4rem, 6.2vw, 6.5rem);
+    font-weight: 400;
+    font-synthesis: none;
+    line-height: 0.92;
+    letter-spacing: -0.038em;
+  }
+
+  .portal-title-line {
+    display: block;
+  }
+
+  .portal-title-line--italic {
+    margin-block-start: 0.055em;
+    color: rgb(248 245 237 / 92%);
+    font-style: italic;
+    font-weight: 350;
+    letter-spacing: -0.023em;
+  }
+
+  .portal-intro {
+    max-width: 27rem;
+    margin: 1.45rem 0 0;
+    color: rgb(248 245 237 / 73%);
+    font-family: var(--font-ui);
+    font-size: clamp(0.9rem, 1.1vw, 1rem);
+    font-weight: 400;
+    line-height: 1.65;
+    letter-spacing: 0.005em;
+    text-wrap: pretty;
+  }
+
+  .portal-enter {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    margin-block-start: 1.75rem;
+    padding-block: 0.45rem 0.4rem;
+    border-block-end: 1px solid rgb(248 245 237 / 42%);
+    color: #f8f5ed;
+    font-family: var(--font-ui);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    line-height: 1.2;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition:
+      color 200ms ease,
+      border-color 200ms ease;
+  }
+
+  .portal-enter svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .portal-enter:hover,
+  .portal-enter:focus-visible {
+    border-color: #e98446;
+    color: #f0a16d;
+  }
+
+  .portal-enter:hover svg {
+    transform: translateX(0.3rem);
+  }
+
+  .portal-credit {
+    position: absolute;
+    z-index: 3;
+    inset-inline-end: clamp(1.25rem, 4.8vw, 4.5rem);
+    inset-block-end: calc(1.4rem + env(safe-area-inset-bottom));
+    margin: 0;
+    color: rgb(248 245 237 / 42%);
+    font-family: var(--font-firacode);
+    font-size: 0.56rem;
+    letter-spacing: 0.045em;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 42%);
+  }
+
+  :global(html.landing-intro) .portal-reveal {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  :global(html.landing-intro) .portal-image {
+    transform: scale(1.035);
+  }
+
+  :global(html[lang="zh"]) .portal-title {
+    font-family: var(--font-prose);
+    font-size: clamp(3rem, 5.4vw, 5.4rem);
+    letter-spacing: 0.015em;
+    line-height: 1.08;
+  }
+
+  :global(html[lang="zh"]) .portal-title-line--italic {
+    color: rgb(246 214 190 / 93%);
+    font-style: normal;
+    letter-spacing: 0.04em;
+  }
+
+  :global(html[lang="zh"]) .portal-kicker {
+    letter-spacing: 0.14em;
+  }
+
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .portal-image {
+      object-position: 60% 50%;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .portal-image {
+      object-position: 72% 50%;
+    }
+
+    .portal-veil {
+      background:
+        linear-gradient(
+          180deg,
+          rgb(2 8 15 / 48%) 0%,
+          rgb(2 8 15 / 24%) 34%,
+          rgb(2 8 15 / 0%) 68%
+        ),
+        linear-gradient(
+          0deg,
+          rgb(1 4 9 / 44%) 0%,
+          rgb(1 4 9 / 16%) 27%,
+          rgb(1 4 9 / 0%) 48%
+        );
+    }
+
+    .portal-veil::after {
+      background: radial-gradient(
+        ellipse 96% 50% at 18% 30%,
+        rgb(1 5 10 / 24%),
+        transparent 78%
+      );
+    }
+
+    .portal-bar {
+      padding-block-start: calc(0.8rem + env(safe-area-inset-top));
+      padding-inline: 1.15rem;
+    }
+
+    .portal-brand :global(.site-logo) {
+      font-size: 1.5rem;
+    }
+
+    .portal-copy {
+      inset-inline: 1.25rem;
+      inset-block-start: calc(17vh + env(safe-area-inset-top));
+      inset-block-end: auto;
+      width: auto;
+      max-width: 21rem;
+    }
+
+    .portal-title {
+      margin-block-start: 0.8rem;
+      font-size: clamp(2.3rem, 10vw, 3.05rem);
+      line-height: 0.96;
+    }
+
+    .portal-intro {
+      max-width: 18rem;
+      margin-block-start: 1.05rem;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+
+    .portal-enter {
+      margin-block-start: 1.2rem;
+    }
+
+    .portal-credit {
+      display: none;
+    }
+
+    :global(html[lang="zh"]) .portal-title {
+      font-size: clamp(2.2rem, 9.6vw, 2.9rem);
+      line-height: 1.14;
+    }
+  }
+
+  @media (max-width: 359px) {
+    .portal-copy {
+      max-width: 17.5rem;
+    }
+
+    .portal-title {
+      font-size: 2.15rem;
+    }
+
+    :global(html[lang="zh"]) .portal-title {
+      font-size: 2.05rem;
+    }
+  }
+
+  @media (max-height: 720px) {
+    .portal-title {
+      font-size: clamp(2.7rem, 5.3vw, 4.8rem);
+    }
+
+    .portal-intro {
+      margin-block-start: 1rem;
+    }
+
+    .portal-enter {
+      margin-block-start: 1rem;
+    }
+  }
+
+  @media (max-height: 720px) and (max-width: 767px) {
+    .portal-copy {
+      inset-block-start: calc(6.25rem + env(safe-area-inset-top));
+      inset-block-end: auto;
+    }
+
+    .portal-title {
+      margin-block-start: 0.6rem;
+      font-size: 2.05rem;
+    }
+
+    .portal-intro {
+      margin-block-start: 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    .portal-enter {
+      margin-block-start: 0.65rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.landing-intro) .portal-reveal,
+    :global(html.landing-intro) .portal-image {
+      opacity: 1;
+      transform: none;
+    }
+
+    .portal-skip,
+    .portal-tool,
+    .portal-tool::after,
+    .portal-theme-icon,
+    .portal-enter,
+    .portal-enter svg {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { gsap } from "gsap";
+
+  let landingMedia: gsap.MatchMedia | null = null;
+  let introTimer: number | undefined;
+
+  const clearIntroTimer = () => {
+    if (introTimer === undefined) return;
+    window.clearTimeout(introTimer);
+    introTimer = undefined;
+  };
+
+  const cleanupLandingMotion = () => {
+    landingMedia?.revert();
+    landingMedia = null;
+    clearIntroTimer();
+  };
+
+  const initLandingMotion = () => {
+    const portal = document.querySelector<HTMLElement>("[data-landing]");
+    if (!portal || portal.dataset.motionReady === "true") return;
+
+    portal.dataset.motionReady = "true";
+    cleanupLandingMotion();
+
+    const root = document.documentElement;
+    const image = portal.querySelector<HTMLElement>(".portal-image");
+    const reveals = Array.from(
+      portal.querySelectorAll<HTMLElement>(".portal-reveal")
+    );
+    const hasIntro = root.classList.contains("landing-intro");
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      root.classList.remove("landing-intro");
+      return;
+    }
+
+    landingMedia = gsap.matchMedia();
+    landingMedia.add("(prefers-reduced-motion: no-preference)", () => {
+      const timeline = gsap.timeline({
+        defaults: { ease: "power3.out" },
+        onComplete: () => {
+          root.classList.remove("landing-intro");
+          if (reveals.length) {
+            gsap.set(reveals, { clearProps: "transform,opacity" });
+          }
+        },
+      });
+
+      if (image) {
+        timeline.fromTo(
+          image,
+          { scale: hasIntro ? 1.035 : 1.012 },
+          {
+            scale: 1,
+            duration: 1.6,
+            clearProps: "transform",
+          },
+          0
+        );
+      }
+
+      if (hasIntro && reveals.length) {
+        timeline.to(
+          reveals,
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.82,
+            stagger: 0.075,
+          },
+          0.06
+        );
+      }
+
+      return () => timeline.kill();
+    });
+
+    // If the client script is delayed or blocked, never leave the copy hidden.
+    clearIntroTimer();
+    if (hasIntro) {
+      introTimer = window.setTimeout(() => {
+        root.classList.remove("landing-intro");
+      }, 1800);
+    }
+  };
+
+  initLandingMotion();
+  document.addEventListener("astro:page-load", initLandingMotion);
+  document.addEventListener("astro:before-swap", cleanupLandingMotion);
+</script>

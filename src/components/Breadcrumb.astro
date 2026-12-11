@@ -29,6 +29,7 @@ if (currentLabel && breadcrumbs.length > 0) {
 const currentPageLabel =
   breadcrumbs.at(-1)?.label ?? (locale === "zh" ? "首页" : "Home");
 const prefix = locale === "zh" ? "/zh" : "";
+const homePath = `${prefix}/index/`;
 
 // Compile JSON-LD BreadcrumbList Schema for SEO
 const breadcrumbSchema = {
@@ -39,7 +40,7 @@ const breadcrumbSchema = {
       "@type": "ListItem",
       position: 1,
       name: locale === "zh" ? "首页" : "Home",
-      item: new URL(prefix || "/", SITE.website).toString(),
+      item: new URL(homePath, SITE.website).toString(),
     },
     ...breadcrumbs.map((item, index) => ({
       "@type": "ListItem",
@@ -69,7 +70,7 @@ const breadcrumbSchema = {
     {withBackButton && (
       <a
         id="back-button"
-        href={prefix || "/"}
+        href={homePath}
         class="breadcrumb-bar back-btn group shrink-0 gap-2! text-foreground/90 transition-colors duration-200 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background font-firacode text-sm"
         aria-label={`Go back to the previous page. Current context: ${currentPageLabel}`}
       >
@@ -91,7 +92,7 @@ const breadcrumbSchema = {
     >
       <li class:list={["breadcrumb-item", { "is-root": withBackButton }]}>
         <a
-          href={prefix || "/"}
+          href={homePath}
           class:list={[
             "breadcrumb-home",
             { "breadcrumb-link-soft": withBackButton },
