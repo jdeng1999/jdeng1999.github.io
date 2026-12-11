@@ -3,7 +3,6 @@ import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Breadcrumb from "@/components/Breadcrumb.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import IconHash from "@/assets/icons/IconHash.svg";
 import getUniqueTags from "@/utils/getUniqueTags";
@@ -45,7 +44,6 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
 
 <Layout title={`${t("tags.title")} | ${SITE.title}`}>
   <Header />
-  <Breadcrumb />
   <main id="main-content" class="tags-page pb-12">
     <section class="tags-hero sticky-hero" aria-labelledby="tags-hero-title">
       <HeroBackdropImage
@@ -54,7 +52,7 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
         height={870}
         widths={[768, 1280, 1900]}
       />
-      <div class="tags-hero-inner">
+      <div class="tags-hero-inner hero-foreground">
         <h1 id="tags-hero-title" class="tags-hero-title">
           {t("tags.title")}
         </h1>
@@ -163,38 +161,12 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
 
 <style>
   .tags-page {
-    margin-top: -6.1875rem;
+    margin-top: -2.25rem;
   }
 
   @media (min-width: 768px) {
     .tags-page {
-      margin-top: -7.1875rem;
-    }
-  }
-
-  :global(nav[aria-label="breadcrumb"]) {
-    position: sticky;
-    top: 5rem;
-    z-index: 1;
-    --foreground: #fff;
-  }
-
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-home),
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-link),
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-current) {
-    color: rgba(255, 255, 255, 0.92);
-  }
-
-  :global(
-    nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item::before
-  ) {
-    color: rgba(255, 255, 255, 0.55);
-  }
-
-  @media (max-width: 767px) {
-    :global(nav[aria-label="breadcrumb"]) {
-      top: 4rem;
-      margin-top: 0.5rem;
+      margin-top: -3.25rem;
     }
   }
 

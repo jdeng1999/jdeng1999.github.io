@@ -1,37 +1,91 @@
 ---
+import type { ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+
 interface Props {
-  name: string;
-  width: number;
-  height: number;
+  name?: string;
+  image?: ImageMetadata;
+  width?: number;
+  height?: number;
   widths?: number[];
   class?: string;
 }
 
 const {
   name,
-  width,
-  height,
+  image,
+  width = image?.width ?? 0,
+  height = image?.height ?? 0,
   widths = [768, 1280, 1920, 2560],
   class: className = "",
 } = Astro.props;
 
+if (!name && !image) {
+  throw new Error("HeroBackdropImage requires either a name or a local image.");
+}
+
 const baseUrl = "https://static.dengjiaaa.workers.dev/covers/v1";
-const srcSet = (format: "avif" | "webp") =>
+const imageWidths = image
+  ? widths.filter(value => value <= image.width)
+  : widths;
+const resolvedWidths =
+  imageWidths.length > 0 ? imageWidths : [image?.width ?? widths[0]!];
+
+const localSources = image
+  ? await Promise.all(
+      (["avif", "webp"] as const).map(async format => ({
+        format,
+        sources: await Promise.all(
+          resolvedWidths.map(async value => ({
+            src: (
+              await getImage({
+                src: image,
+                width: value,
+                format,
+                quality: format === "avif" ? 62 : 78,
+              })
+            ).src,
+            width: value,
+          }))
+        ),
+      }))
+    )
+  : null;
+
+const cdnSrcSet = (format: "avif" | "webp") =>
   widths
     .map(value => `${baseUrl}/${name}-${value}.${format} ${value}w`)
     .join(", ");
 
-const fallbackWidth = widths.includes(1280)
+const localSrcSet = (format: "avif" | "webp") => {
+  const sources = localSources?.find(item => item.format === format)?.sources;
+  return sources?.map(source => `${source.src} ${source.width}w`).join(", ");
+};
+
+const fallbackWidth = resolvedWidths.includes(1280)
   ? 1280
-  : widths[Math.floor(widths.length / 2)]!;
+  : resolvedWidths[Math.floor(resolvedWidths.length / 2)]!;
+
+const localFallback = localSources
+  ?.find(item => item.format === "webp")
+  ?.sources.find(source => source.width === fallbackWidth)?.src;
+const imageSrc = localFallback ?? `${baseUrl}/${name}-${fallbackWidth}.webp`;
 ---
 
 <picture class:list={["hero-backdrop", className]}>
-  <source type="image/avif" srcset={srcSet("avif")} sizes="100vw" />
-  <source type="image/webp" srcset={srcSet("webp")} sizes="100vw" />
+  <source
+    type="image/avif"
+    srcset={localSrcSet("avif") ?? cdnSrcSet("avif")}
+    sizes="100vw"
+  />
+  <source
+    type="image/webp"
+    srcset={localSrcSet("webp") ?? cdnSrcSet("webp")}
+    sizes="100vw"
+  />
   <img
-    src={`${baseUrl}/${name}-${fallbackWidth}.webp`}
-    srcset={srcSet("webp")}
+    src={imageSrc}
+    srcset={localSrcSet("webp") ?? cdnSrcSet("webp")}
     sizes="100vw"
     width={width}
     height={height}
@@ -118,7 +172,7 @@ const fallbackWidth = widths.includes(1280)
           1
         );
         const eased = progress * progress * (3 - 2 * progress);
-        item.backdrop.style.setProperty(
+        item.hero.style.setProperty(
           "--hero-blur",
           `${(eased * maxBlur).toFixed(2)}px`
         );

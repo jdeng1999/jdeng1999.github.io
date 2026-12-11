@@ -3,7 +3,6 @@ import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Breadcrumb from "@/components/Breadcrumb.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import GalleryCard from "@/components/GalleryCard.astro";
 import { SITE } from "@/config";
@@ -49,14 +48,13 @@ const galleries = rawGalleries
 
 <Layout title={`${t("nav.galleries")} | ${SITE.title}`}>
   <Header />
-  <Breadcrumb />
   <main id="main-content" class="galleries-page pb-12">
     <section
       class="galleries-hero sticky-hero"
       aria-labelledby="galleries-hero-title"
     >
       <HeroBackdropImage name="galleries-bg" width={5965} height={2805} />
-      <div class="galleries-hero-inner">
+      <div class="galleries-hero-inner hero-foreground">
         <h1 id="galleries-hero-title" class="galleries-hero-title">
           {t("nav.galleries")}
         </h1>
@@ -107,38 +105,12 @@ const galleries = rawGalleries
 
 <style>
   .galleries-page {
-    margin-top: -6.1875rem;
+    margin-top: -2.25rem;
   }
 
   @media (min-width: 768px) {
     .galleries-page {
-      margin-top: -7.1875rem;
-    }
-  }
-
-  :global(nav[aria-label="breadcrumb"]) {
-    position: sticky;
-    top: 5rem;
-    z-index: 1;
-    --foreground: #fff;
-  }
-
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-home),
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-link),
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-current) {
-    color: rgba(255, 255, 255, 0.92);
-  }
-
-  :global(
-    nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item::before
-  ) {
-    color: rgba(255, 255, 255, 0.55);
-  }
-
-  @media (max-width: 767px) {
-    :global(nav[aria-label="breadcrumb"]) {
-      top: 4rem;
-      margin-top: 0.5rem;
+      margin-top: -3.25rem;
     }
   }
 

@@ -25,6 +25,7 @@ const decodeSegment = (value: string) => {
 const translations: Record<string, Record<string, string>> = {
   zh: {
     posts: "文章",
+    projects: "项目",
     tags: "标签",
     about: "关于",
     search: "搜索",

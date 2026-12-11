@@ -1,0 +1,266 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
+import ProjectEntry from "@/components/ProjectEntry.astro";
+import projectsHero from "@/assets/images/projects/projects-hero.webp";
+import { projects, type ProjectLocale } from "@/data/projects";
+import { SITE } from "@/config";
+import { useTranslations } from "@/i18n/utils";
+
+const locale = (Astro.currentLocale || "en") as ProjectLocale;
+const t = useTranslations(locale);
+const countLabel =
+  projects.length === 1 ? t("projects.count") : t("projects.counts");
+
+const metaTitle = `${t("projects.title")} | ${SITE.title}`;
+const metaDesc = t("projects.desc");
+---
+
+<Layout title={metaTitle} description={metaDesc}>
+  <Header />
+  <main id="main-content" class="projects-page pb-12">
+    <section
+      class="projects-hero sticky-hero"
+      aria-labelledby="projects-hero-title"
+    >
+      <HeroBackdropImage
+        image={projectsHero}
+        widths={[768, 1280, 1920, 2560]}
+      />
+      <div class="projects-hero-inner hero-foreground">
+        <h1 id="projects-hero-title" class="projects-hero-title">
+          {t("projects.title")}
+        </h1>
+        <p class="projects-hero-desc">{t("projects.desc")}</p>
+        <div class="projects-hero-meta">
+          <span>
+            {projects.length} {countLabel}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div class="hero-content-layer">
+      <div class="app-layout projects-content">
+        {projects.length > 0 ? (
+          <section
+            class="projects-collection"
+            aria-label={t("projects.collectionLabel")}
+          >
+            {projects.map((project, index) => (
+              <ProjectEntry project={project} index={index} locale={locale} />
+            ))}
+          </section>
+        ) : (
+          <p class="projects-empty">{t("projects.empty")}</p>
+        )}
+      </div>
+    </div>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  :global(html[data-theme] body:has(.projects-hero)) {
+    --hero-chrome-fg: #fff;
+    --hero-chrome-fg-soft: rgba(255, 255, 255, 0.88);
+  }
+
+  .projects-page {
+    margin-top: -2.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .projects-page {
+      margin-top: -3.25rem;
+    }
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+  ) {
+    --foreground: #fff;
+    --color-foreground: #fff;
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .site-brand
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip)
+  ) {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .nav-link.nav-active
+  ),
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip):hover
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .hamburger-line
+  ) {
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .projects-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    min-height: 15.625rem;
+    padding: 5.9375rem 1rem 0.75rem;
+    margin-bottom: 1rem;
+    background: #808080;
+    color: #fff;
+    --hero-image-position: 50% 46%;
+    --hero-fade-height: 3.5rem;
+    --hero-fade-height-mobile: 3.5rem;
+    --hero-fade-mask: linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent 50%,
+      rgb(0 0 0 / 12%) 62%,
+      rgb(0 0 0 / 48%) 78%,
+      rgb(0 0 0 / 84%) 92%,
+      #000 100%
+    );
+  }
+
+  .projects-hero::before {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    content: "";
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      var(--hero-top-veil-strong) 0,
+      var(--hero-top-veil-mid) 3.25rem,
+      var(--hero-top-veil-soft) 6.5rem,
+      transparent 9rem
+    );
+  }
+
+  .projects-hero-inner {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 46.875rem);
+    text-align: center;
+  }
+
+  .projects-hero-title {
+    margin: 0;
+    color: #fff;
+    font-family:
+      -apple-system, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+      STHeiti, "Microsoft YaHei", "Microsoft JhengHei", "Source Han Sans SC",
+      "Noto Sans CJK SC", "Source Han Sans CN", "Noto Sans SC",
+      "Source Han Sans TC", "Noto Sans CJK TC", "WenQuanYi Micro Hei", SimSun,
+      sans-serif;
+    font-size: 3.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.45),
+      0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .projects-hero-desc {
+    margin: 0.5rem auto 0;
+    max-width: 38rem;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 1.5;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      0 4px 18px rgba(0, 0, 0, 0.45);
+    text-wrap: balance;
+  }
+
+  .projects-hero-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  @media (min-width: 768px) {
+    .projects-hero {
+      min-height: 26.125rem;
+      padding: 9.375rem 1.5rem 3rem;
+      margin-bottom: 1.25rem;
+      --hero-fade-height: 2rem;
+    }
+
+    .projects-hero-title {
+      font-size: 5rem;
+    }
+
+    .projects-hero-desc {
+      margin-top: 0.625rem;
+      font-size: 1.125rem;
+      line-height: 1.65;
+    }
+
+    .projects-hero-meta {
+      margin-top: 1rem;
+    }
+  }
+
+  .projects-content {
+    padding-top: clamp(2.5rem, 5vw, 4.5rem);
+    padding-bottom: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .projects-collection {
+    margin-top: 0;
+  }
+
+  .projects-empty {
+    padding: 4rem 1rem;
+    color: color-mix(in srgb, var(--color-foreground) 48%, transparent);
+    font-style: italic;
+    text-align: center;
+  }
+
+  @media (max-width: 520px) {
+    .projects-content {
+      padding-top: 2.25rem;
+    }
+
+    .projects-collection {
+      margin-top: 0;
+    }
+  }
+</style>

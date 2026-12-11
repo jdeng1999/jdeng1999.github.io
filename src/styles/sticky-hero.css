@@ -10,6 +10,11 @@ main .sticky-hero.sticky-hero {
   --hero-top-veil-soft: transparent;
 }
 
+.hero-foreground {
+  filter: blur(var(--hero-blur, 0px));
+  will-change: filter;
+}
+
 /* Keep the header area of every hero image crisp. The previous top-down veil
    and the light-theme mobile gradient both left a dark band under the glass
    header; a soft centre-only shade keeps the title legible without dimming
@@ -111,10 +116,18 @@ main[class~="pb-12"] > .hero-content-layer {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .hero-foreground {
+    filter: none;
+    will-change: auto;
+  }
+}
+
 html[lang="zh"]
   :is(
     .about-hero-title,
     .posts-hero-title,
+    .projects-hero-title,
     .tags-hero-title,
     .archive-hero-title,
     .galleries-hero-title

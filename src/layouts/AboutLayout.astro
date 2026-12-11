@@ -2,7 +2,6 @@
 import type { MarkdownLayoutProps } from "astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Breadcrumb from "@/components/Breadcrumb.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import Layout from "./Layout.astro";
 import { SITE } from "@/config";
@@ -20,11 +19,10 @@ const t = useTranslations(locale);
   description={frontmatter.description}
 >
   <Header />
-  <Breadcrumb />
   <main id="main-content" class="about-page">
     <section class="about-hero sticky-hero" aria-labelledby="about-hero-title">
       <HeroBackdropImage name="about-bg" width={7680} height={4320} />
-      <div class="about-hero-inner">
+      <div class="about-hero-inner hero-foreground">
         <h1 id="about-hero-title" class="about-hero-title">
           {frontmatter.title}
         </h1>
@@ -88,38 +86,12 @@ const t = useTranslations(locale);
 
 <style>
   .about-page {
-    margin-top: -6.1875rem;
+    margin-top: -2.25rem;
   }
 
   @media (min-width: 768px) {
     .about-page {
-      margin-top: -7.1875rem;
-    }
-  }
-
-  :global(nav[aria-label="breadcrumb"]) {
-    position: sticky;
-    top: 5rem;
-    z-index: 1;
-    --foreground: #fff;
-  }
-
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-home),
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-link),
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-current) {
-    color: rgba(255, 255, 255, 0.92);
-  }
-
-  :global(
-    nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item::before
-  ) {
-    color: rgba(255, 255, 255, 0.55);
-  }
-
-  @media (max-width: 767px) {
-    :global(nav[aria-label="breadcrumb"]) {
-      top: 4rem;
-      margin-top: 0.5rem;
+      margin-top: -3.25rem;
     }
   }
 

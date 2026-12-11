@@ -3,7 +3,6 @@ import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Breadcrumb from "@/components/Breadcrumb.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import ZodiacIcon from "@/components/ZodiacIcon.astro";
 import IconGallery from "@/assets/icons/IconGallery.svg";
@@ -59,7 +58,6 @@ let postIndex = 0;
 
 <Layout title={`${t("archives.title")} | ${SITE.title}`}>
   <Header />
-  <Breadcrumb />
   <main id="main-content" class="archive-page pb-12">
     <!-- Archive hero -->
     <section
@@ -67,7 +65,7 @@ let postIndex = 0;
       aria-labelledby="archive-hero-title"
     >
       <HeroBackdropImage name="archive-bg" width={5907} height={2736} />
-      <div class="archive-hero-inner">
+      <div class="archive-hero-inner hero-foreground">
         <h1 id="archive-hero-title" class="archive-hero-title">
           {t("archives.title")}
         </h1>
@@ -341,38 +339,12 @@ let postIndex = 0;
 
 <style>
   .archive-page {
-    margin-top: -6.1875rem;
+    margin-top: -2.25rem;
   }
 
   @media (min-width: 768px) {
     .archive-page {
-      margin-top: -7.1875rem;
-    }
-  }
-
-  :global(nav[aria-label="breadcrumb"]) {
-    position: sticky;
-    top: 5rem;
-    z-index: 1;
-    --foreground: #fff;
-  }
-
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-home),
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-link),
-  :global(nav[aria-label="breadcrumb"] .breadcrumb-current) {
-    color: rgba(255, 255, 255, 0.92);
-  }
-
-  :global(
-    nav[aria-label="breadcrumb"] .breadcrumb-item + .breadcrumb-item::before
-  ) {
-    color: rgba(255, 255, 255, 0.55);
-  }
-
-  @media (max-width: 767px) {
-    :global(nav[aria-label="breadcrumb"]) {
-      top: 4rem;
-      margin-top: 0.5rem;
+      margin-top: -3.25rem;
     }
   }
 
