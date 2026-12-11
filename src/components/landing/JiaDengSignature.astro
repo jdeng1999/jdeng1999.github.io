@@ -1,0 +1,167 @@
+---
+import {
+  signatureInk,
+  signatureStrokes,
+  signatureViewBox,
+} from "./jiaDengSignature";
+import { useTranslations } from "@/i18n/utils";
+
+const locale = Astro.currentLocale || "en";
+const t = useTranslations(locale);
+const maskId = "jia-deng-signature-mask";
+---
+
+<button
+  class="signature"
+  type="button"
+  data-signature
+  aria-label={t("landing.signatureReplay")}
+  title={t("landing.signatureReplay")}
+>
+  <svg
+    class="signature-svg"
+    viewBox={signatureViewBox}
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <defs>
+      <mask
+        id={maskId}
+        maskUnits="userSpaceOnUse"
+        maskContentUnits="userSpaceOnUse"
+        x="0"
+        y="0"
+        width="900"
+        height="357"
+      >
+        <rect width="900" height="357" fill="#000"></rect>
+        {signatureStrokes.map(stroke => (
+          <path
+            class="signature-trace"
+            d={stroke.d}
+            pathLength="1"
+            fill="none"
+            stroke="#fff"
+            stroke-width="22"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style={`--draw-delay:${stroke.delay}s;--draw-duration:${stroke.duration}s`}
+          />
+        ))}
+      </mask>
+    </defs>
+
+    <path
+      class="signature-ink"
+      d={signatureInk}
+      fill="currentColor"
+      fill-rule="evenodd"
+      mask={`url(#${maskId})`}
+    />
+  </svg>
+</button>
+
+<style>
+  .signature {
+    --signature-ink: #f7f2e8;
+    display: block;
+    width: clamp(11rem, 15vw, 15rem);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--signature-ink);
+    cursor: pointer;
+    text-align: start;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .signature-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 2px 14px rgb(0 0 0 / 22%));
+  }
+
+  .signature-ink {
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    paint-order: stroke fill;
+  }
+
+  .signature-trace {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .signature:focus-visible {
+    border-radius: 0.25rem;
+    outline: 1px solid rgb(248 245 237 / 62%);
+    outline-offset: 0.55rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .signature-trace {
+      stroke-dashoffset: 1.01;
+      opacity: 0;
+      animation: signature-draw var(--draw-duration) linear var(--draw-delay)
+        both;
+    }
+
+    .signature.is-restarting .signature-trace {
+      animation: none;
+    }
+  }
+
+  @keyframes signature-draw {
+    0%,
+    1% {
+      opacity: 0;
+      stroke-dashoffset: 1.01;
+    }
+    3% {
+      opacity: 1;
+      stroke-dashoffset: 0.97;
+    }
+    100% {
+      opacity: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+</style>
+
+<script>
+  const replaySignature = (signature: HTMLElement) => {
+    signature.classList.add("is-restarting");
+    void signature.offsetWidth;
+    signature.classList.remove("is-restarting");
+  };
+
+  document.addEventListener("click", event => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const signature = target.closest<HTMLElement>("[data-signature]");
+    if (!signature) return;
+
+    event.preventDefault();
+    replaySignature(signature);
+  });
+
+  let firstLandingLoad = true;
+
+  document.addEventListener("astro:page-load", () => {
+    const signature = document.querySelector<HTMLElement>("[data-signature]");
+    if (!signature) return;
+
+    if (firstLandingLoad) {
+      firstLandingLoad = false;
+      return;
+    }
+
+    replaySignature(signature);
+  });
+</script>
