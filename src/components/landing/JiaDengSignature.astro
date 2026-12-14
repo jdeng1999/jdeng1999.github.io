@@ -1,14 +1,8 @@
 ---
-import {
-  signatureInk,
-  signatureStrokes,
-  signatureViewBox,
-} from "./jiaDengSignature";
 import { useTranslations } from "@/i18n/utils";
 
 const locale = Astro.currentLocale || "en";
 const t = useTranslations(locale);
-const maskId = "jia-deng-signature-mask";
 ---
 
 <button
@@ -18,56 +12,25 @@ const maskId = "jia-deng-signature-mask";
   aria-label={t("landing.signatureReplay")}
   title={t("landing.signatureReplay")}
 >
-  <svg
-    class="signature-svg"
-    viewBox={signatureViewBox}
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <defs>
-      <mask
-        id={maskId}
-        maskUnits="userSpaceOnUse"
-        maskContentUnits="userSpaceOnUse"
-        x="0"
-        y="0"
-        width="900"
-        height="357"
-      >
-        <rect width="900" height="357" fill="#000"></rect>
-        {signatureStrokes.map(stroke => (
-          <path
-            class="signature-trace"
-            d={stroke.d}
-            pathLength="1"
-            fill="none"
-            stroke="#fff"
-            stroke-width="22"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            style={`--draw-delay:${stroke.delay}s;--draw-duration:${stroke.duration}s`}
-          />
-        ))}
-      </mask>
-    </defs>
-
-    <path
-      class="signature-ink"
-      d={signatureInk}
-      fill="currentColor"
-      fill-rule="evenodd"
-      mask={`url(#${maskId})`}
-    />
-  </svg>
+  <span class="signature-text">Jia Deng</span>
 </button>
 
 <style>
+  /* Great Vibes (SIL Open Font License 1.1), subset to the signature glyphs. */
+  @font-face {
+    font-family: "Great Vibes Jia Deng";
+    src: url("../../assets/fonts/great-vibes-jia-deng.woff2") format("woff2");
+    font-display: swap;
+    font-style: normal;
+    font-weight: 400;
+  }
+
   .signature {
     --signature-ink: #f7f2e8;
-    display: block;
-    width: clamp(11rem, 15vw, 15rem);
+    display: inline-flex;
+    align-items: center;
     margin: 0;
-    padding: 0;
+    padding: 0.08em 0.04em 0.12em;
     border: 0;
     background: transparent;
     color: var(--signature-ink);
@@ -76,59 +39,63 @@ const maskId = "jia-deng-signature-mask";
     -webkit-tap-highlight-color: transparent;
   }
 
-  .signature-svg {
+  .signature-text {
     display: block;
-    width: 100%;
-    height: auto;
-    overflow: visible;
-    filter: drop-shadow(0 2px 14px rgb(0 0 0 / 22%));
-  }
-
-  .signature-ink {
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linejoin: round;
-    paint-order: stroke fill;
-  }
-
-  .signature-trace {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
-    opacity: 1;
+    font-family: "Great Vibes Jia Deng", cursive;
+    font-size: clamp(2.6rem, 3.7vw, 3.35rem);
+    font-synthesis: none;
+    font-weight: 400;
+    line-height: 1;
+    white-space: nowrap;
+    text-shadow: 0 2px 14px rgb(0 0 0 / 24%);
+    transform-origin: 0 55%;
   }
 
   .signature:focus-visible {
     border-radius: 0.25rem;
     outline: 1px solid rgb(248 245 237 / 62%);
-    outline-offset: 0.55rem;
+    outline-offset: 0.5rem;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .signature-trace {
-      stroke-dashoffset: 1.01;
-      opacity: 0;
-      animation: signature-draw var(--draw-duration) linear var(--draw-delay)
+    .signature-text {
+      clip-path: inset(0 100% 0 0);
+      animation: signature-reveal 1.45s cubic-bezier(0.33, 0.02, 0.2, 1) 0.1s
         both;
     }
 
-    .signature.is-restarting .signature-trace {
+    .signature.is-restarting .signature-text {
       animation: none;
     }
   }
 
-  @keyframes signature-draw {
-    0%,
-    1% {
+  @keyframes signature-reveal {
+    0% {
       opacity: 0;
-      stroke-dashoffset: 1.01;
+      clip-path: inset(-40% 100% -40% 0);
     }
-    3% {
+    6% {
       opacity: 1;
-      stroke-dashoffset: 0.97;
     }
     100% {
       opacity: 1;
-      stroke-dashoffset: 0;
+      clip-path: inset(-40% -10% -40% -30%);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .signature {
+      padding-block: 0.05em 0.12em;
+    }
+
+    .signature-text {
+      font-size: clamp(2.15rem, 8.6vw, 2.6rem);
+    }
+  }
+
+  @media (max-width: 359px) {
+    .signature-text {
+      font-size: 2.05rem;
     }
   }
 </style>
