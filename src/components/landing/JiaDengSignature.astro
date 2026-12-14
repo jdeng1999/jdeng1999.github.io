@@ -1,134 +1,35 @@
 ---
-import { useTranslations } from "@/i18n/utils";
-
-const locale = Astro.currentLocale || "en";
-const t = useTranslations(locale);
+import signatureSvg from "@/assets/landing/jia-deng-signature.svg?raw";
 ---
 
-<button
-  class="signature"
-  type="button"
-  data-signature
-  aria-label={t("landing.signatureReplay")}
-  title={t("landing.signatureReplay")}
->
-  <span class="signature-text">Jia Deng</span>
-</button>
+<div class="signature" role="img" aria-label="Jia Deng">
+  <span class="signature-art" aria-hidden="true" set:html={signatureSvg} />
+</div>
 
 <style>
-  /* Great Vibes (SIL Open Font License 1.1), subset to the signature glyphs. */
-  @font-face {
-    font-family: "Great Vibes Jia Deng";
-    src: url("../../assets/fonts/great-vibes-jia-deng.woff2") format("woff2");
-    font-display: swap;
-    font-style: normal;
-    font-weight: 400;
-  }
-
   .signature {
-    --signature-ink: #f7f2e8;
-    display: inline-flex;
-    align-items: center;
-    margin: 0;
-    padding: 0.08em 0.04em 0.12em;
-    border: 0;
-    background: transparent;
-    color: var(--signature-ink);
-    cursor: pointer;
-    text-align: start;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .signature-text {
     display: block;
-    font-family: "Great Vibes Jia Deng", cursive;
-    font-size: clamp(2.6rem, 3.7vw, 3.35rem);
-    font-synthesis: none;
-    font-weight: 400;
-    line-height: 1;
-    white-space: nowrap;
-    text-shadow: 0 2px 14px rgb(0 0 0 / 24%);
-    transform-origin: 0 55%;
+    width: clamp(9.75rem, 16vw, 14rem);
+    margin: clamp(0.8rem, 1.4vw, 1.15rem) 0 0;
+    color: #f7f2e8;
+    filter: drop-shadow(0 2px 14px rgb(0 0 0 / 24%));
   }
 
-  .signature:focus-visible {
-    border-radius: 0.25rem;
-    outline: 1px solid rgb(248 245 237 / 62%);
-    outline-offset: 0.5rem;
+  .signature :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .signature-text {
-      clip-path: inset(0 100% 0 0);
-      animation: signature-reveal 1.45s cubic-bezier(0.33, 0.02, 0.2, 1) 0.1s
-        both;
-    }
-
-    .signature.is-restarting .signature-text {
-      animation: none;
-    }
-  }
-
-  @keyframes signature-reveal {
-    0% {
-      opacity: 0;
-      clip-path: inset(-40% 100% -40% 0);
-    }
-    6% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 1;
-      clip-path: inset(-40% -10% -40% -30%);
-    }
+  .signature :global(path) {
+    fill: currentColor;
   }
 
   @media (max-width: 767px) {
     .signature {
-      padding-block: 0.05em 0.12em;
-    }
-
-    .signature-text {
-      font-size: clamp(2.15rem, 8.6vw, 2.6rem);
-    }
-  }
-
-  @media (max-width: 359px) {
-    .signature-text {
-      font-size: 2.05rem;
+      width: clamp(9.25rem, 40vw, 10.5rem);
+      margin-block-start: clamp(0.6rem, 2.6vw, 0.8rem);
     }
   }
 </style>
-
-<script>
-  const replaySignature = (signature: HTMLElement) => {
-    signature.classList.add("is-restarting");
-    void signature.offsetWidth;
-    signature.classList.remove("is-restarting");
-  };
-
-  document.addEventListener("click", event => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-
-    const signature = target.closest<HTMLElement>("[data-signature]");
-    if (!signature) return;
-
-    event.preventDefault();
-    replaySignature(signature);
-  });
-
-  let firstLandingLoad = true;
-
-  document.addEventListener("astro:page-load", () => {
-    const signature = document.querySelector<HTMLElement>("[data-signature]");
-    if (!signature) return;
-
-    if (firstLandingLoad) {
-      firstLandingLoad = false;
-      return;
-    }
-
-    replaySignature(signature);
-  });
-</script>
