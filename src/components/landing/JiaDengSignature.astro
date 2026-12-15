@@ -1,9 +1,139 @@
 ---
 import signatureSvg from "@/assets/landing/jia-deng-signature.svg?raw";
+import signatureAnimation from "./signatureAnimation.json";
+
+interface SignatureGroupConfig {
+  key: string;
+  subpaths: number[];
+  completeDelay: number;
+  completeDuration: number;
+}
+
+interface SignatureTrace {
+  id: number | string;
+  group: string;
+  kind?: "dot";
+  d?: string;
+  width?: number;
+  cx?: number;
+  cy?: number;
+  r?: number;
+  delay: number;
+  duration: number;
+  ease: "swash" | "stroke" | "quick";
+}
+
+const { groups: groupConfigs, traces } = signatureAnimation as {
+  groups: SignatureGroupConfig[];
+  traces: SignatureTrace[];
+};
+
+const signaturePath = signatureSvg.match(/<path\b[^>]*\bd="([^"]+)"/s)?.[1];
+const viewBox = signatureSvg.match(/\bviewBox="([^"]+)"/)?.[1] ?? "0 0 285 124";
+const transform =
+  signatureSvg.match(/\btransform="([^"]+)"/)?.[1] ?? "translate(10.2 10.2)";
+
+if (!signaturePath) {
+  throw new Error("Unable to read the Jia Deng signature path.");
+}
+
+const subpaths = signaturePath.split(/(?=M)/).filter(Boolean);
+const [viewX = 0, viewY = 0, viewWidth = 285, viewHeight = 124] = viewBox
+  .split(/\s+/)
+  .map(Number);
+const signatureId = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+const easings = {
+  swash: "cubic-bezier(0.34, 0.04, 0.2, 1)",
+  stroke: "cubic-bezier(0.3, 0.06, 0.24, 1)",
+  quick: "cubic-bezier(0.3, 0.08, 0.22, 1)",
+} as const;
+
+const groups = groupConfigs.map(group => ({
+  ...group,
+  maskId: `signature-${group.key}-${signatureId}`,
+  path: group.subpaths.map(index => subpaths[index] ?? "").join(""),
+  traces: traces.filter(trace => trace.group === group.key),
+}));
+
+if (groups.some(group => !group.path)) {
+  throw new Error("Unable to split the Jia Deng signature into letter groups.");
+}
 ---
 
 <div class="signature" role="img" aria-label="Jia Deng">
-  <span class="signature-art" aria-hidden="true" set:html={signatureSvg} />
+  <span class="signature-art" aria-hidden="true">
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox={viewBox}
+      width={viewWidth}
+      height={viewHeight}
+    >
+      <defs>
+        {groups.map(group => (
+          <mask
+            id={group.maskId}
+            maskUnits="userSpaceOnUse"
+            maskContentUnits="userSpaceOnUse"
+            x={viewX}
+            y={viewY}
+            width={viewWidth}
+            height={viewHeight}
+          >
+            <rect
+              x={viewX}
+              y={viewY}
+              width={viewWidth}
+              height={viewHeight}
+              fill="#000"
+            />
+            {group.traces.map(trace =>
+              trace.kind === "dot" ? (
+                <circle
+                  cx={trace.cx ?? 0}
+                  cy={trace.cy ?? 0}
+                  r={trace.r ?? 1}
+                  fill="#fff"
+                  class="signature-dot"
+                  style={`--sig-delay:${trace.delay}s;--sig-duration:${trace.duration}s`}
+                />
+              ) : (
+                <path
+                  d={trace.d ?? ""}
+                  pathLength="1"
+                  fill="none"
+                  stroke="#fff"
+                  stroke-width={trace.width ?? 3}
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="signature-trace"
+                  style={`--sig-delay:${trace.delay}s;--sig-duration:${trace.duration}s;--sig-ease:${easings[trace.ease]}`}
+                />
+              )
+            )}
+            <rect
+              x={viewX}
+              y={viewY}
+              width={viewWidth}
+              height={viewHeight}
+              fill="#fff"
+              class="signature-complete"
+              style={`--sig-delay:${group.completeDelay}s;--sig-duration:${group.completeDuration}s`}
+            />
+          </mask>
+        ))}
+      </defs>
+      <g transform={transform}>
+        {groups.map(group => (
+          <path
+            d={group.path}
+            mask={`url(#${group.maskId})`}
+            fill="currentColor"
+            class="signature-glyph"
+          />
+        ))}
+      </g>
+    </svg>
+  </span>
 </div>
 
 <style>
@@ -22,14 +152,80 @@ import signatureSvg from "@/assets/landing/jia-deng-signature.svg?raw";
     overflow: visible;
   }
 
-  .signature :global(path) {
+  .signature :global(.signature-glyph) {
     fill: currentColor;
+  }
+
+  .signature :global(.signature-trace) {
+    stroke-dasharray: 1.02;
+    stroke-dashoffset: 0;
+    opacity: 1;
+    animation: signature-trace-draw var(--sig-duration) var(--sig-ease)
+      var(--sig-delay) both;
+  }
+
+  .signature :global(.signature-dot) {
+    opacity: 1;
+    animation: signature-dot-pop var(--sig-duration) ease-out var(--sig-delay)
+      both;
+  }
+
+  .signature :global(.signature-complete) {
+    opacity: 1;
+    animation: signature-mask-complete var(--sig-duration) linear
+      var(--sig-delay) both;
+  }
+
+  @keyframes signature-trace-draw {
+    0% {
+      opacity: 0;
+      stroke-dashoffset: 1.04;
+    }
+    0.8% {
+      opacity: 1;
+      stroke-dashoffset: 1.03;
+    }
+    100% {
+      opacity: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes signature-dot-pop {
+    0% {
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes signature-mask-complete {
+    0% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
   }
 
   @media (max-width: 767px) {
     .signature {
       width: clamp(9.25rem, 40vw, 10.5rem);
       margin-block-start: clamp(0.6rem, 2.6vw, 0.8rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .signature :global(.signature-trace),
+    .signature :global(.signature-dot),
+    .signature :global(.signature-complete) {
+      animation: none;
+      opacity: 1;
+      stroke-dashoffset: 0;
     }
   }
 </style>
