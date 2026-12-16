@@ -5,13 +5,12 @@ import signatureAnimation from "./signatureAnimation.json";
 interface SignatureGroupConfig {
   key: string;
   subpaths: number[];
-  completeDelay: number;
-  completeDuration: number;
 }
 
 interface SignatureTrace {
   id: number | string;
   group: string;
+  clip?: string;
   kind?: "dot";
   d?: string;
   width?: number;
@@ -20,11 +19,16 @@ interface SignatureTrace {
   r?: number;
   delay: number;
   duration: number;
-  ease: "swash" | "stroke" | "quick";
+  ease: "swash" | "stroke" | "quick" | "linear";
 }
 
-const { groups: groupConfigs, traces } = signatureAnimation as {
+const {
+  groups: groupConfigs,
+  clips,
+  traces,
+} = signatureAnimation as {
   groups: SignatureGroupConfig[];
+  clips: Record<string, string>;
   traces: SignatureTrace[];
 };
 
@@ -46,7 +50,11 @@ const easings = {
   swash: "cubic-bezier(0.34, 0.04, 0.2, 1)",
   stroke: "cubic-bezier(0.3, 0.06, 0.24, 1)",
   quick: "cubic-bezier(0.3, 0.08, 0.22, 1)",
+  linear: "linear",
 } as const;
+const clipIds = Object.fromEntries(
+  Object.keys(clips).map(key => [key, `signature-clip-${key}-${signatureId}`])
+);
 
 const groups = groupConfigs.map(group => ({
   ...group,
@@ -69,6 +77,11 @@ if (groups.some(group => !group.path)) {
       height={viewHeight}
     >
       <defs>
+        {Object.entries(clips).map(([key, d]) => (
+          <clipPath id={clipIds[key]} clipPathUnits="userSpaceOnUse">
+            <path d={d} clip-rule="evenodd" />
+          </clipPath>
+        ))}
         {groups.map(group => (
           <mask
             id={group.maskId}
@@ -99,6 +112,9 @@ if (groups.some(group => !group.path)) {
               ) : (
                 <path
                   d={trace.d ?? ""}
+                  clip-path={
+                    trace.clip ? `url(#${clipIds[trace.clip]})` : undefined
+                  }
                   pathLength="1"
                   fill="none"
                   stroke="#fff"
@@ -110,15 +126,6 @@ if (groups.some(group => !group.path)) {
                 />
               )
             )}
-            <rect
-              x={viewX}
-              y={viewY}
-              width={viewWidth}
-              height={viewHeight}
-              fill="#fff"
-              class="signature-complete"
-              style={`--sig-delay:${group.completeDelay}s;--sig-duration:${group.completeDuration}s`}
-            />
           </mask>
         ))}
       </defs>
@@ -170,12 +177,6 @@ if (groups.some(group => !group.path)) {
       both;
   }
 
-  .signature :global(.signature-complete) {
-    opacity: 1;
-    animation: signature-mask-complete var(--sig-duration) linear
-      var(--sig-delay) both;
-  }
-
   @keyframes signature-trace-draw {
     0% {
       opacity: 0;
@@ -203,15 +204,6 @@ if (groups.some(group => !group.path)) {
     }
   }
 
-  @keyframes signature-mask-complete {
-    0% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 1;
-    }
-  }
-
   @media (max-width: 767px) {
     .signature {
       width: clamp(9.25rem, 40vw, 10.5rem);
@@ -221,8 +213,7 @@ if (groups.some(group => !group.path)) {
 
   @media (prefers-reduced-motion: reduce) {
     .signature :global(.signature-trace),
-    .signature :global(.signature-dot),
-    .signature :global(.signature-complete) {
+    .signature :global(.signature-dot) {
       animation: none;
       opacity: 1;
       stroke-dashoffset: 0;
