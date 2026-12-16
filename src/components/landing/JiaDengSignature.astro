@@ -79,7 +79,7 @@ if (groups.some(group => !group.path)) {
       <defs>
         {Object.entries(clips).map(([key, d]) => (
           <clipPath id={clipIds[key]} clipPathUnits="userSpaceOnUse">
-            <path d={d} clip-rule="nonzero" />
+            <path d={d} clip-rule="evenodd" />
           </clipPath>
         ))}
         {groups.map(group => (
