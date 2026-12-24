@@ -5,6 +5,69 @@
  * and deep anchor links to article section headings.
  */
 
+let codeToolbarFrame = 0;
+let codeToolbarCleanup: (() => void) | null = null;
+
+function updateCodeToolbarStuckState(shells: HTMLElement[]) {
+  for (const shell of shells) {
+    const toolbar = shell.querySelector<HTMLElement>(".code-block-toolbar");
+    if (!toolbar) continue;
+
+    const stickTop = parseFloat(getComputedStyle(toolbar).top) || 0;
+    const rect = shell.getBoundingClientRect();
+    const toolbarHeight = toolbar.getBoundingClientRect().height;
+    shell.classList.toggle(
+      "is-code-toolbar-stuck",
+      rect.top < stickTop && rect.bottom > stickTop + toolbarHeight
+    );
+  }
+}
+
+function setupCodeToolbarStuckState() {
+  codeToolbarCleanup?.();
+  codeToolbarCleanup = null;
+  if (codeToolbarFrame) {
+    cancelAnimationFrame(codeToolbarFrame);
+    codeToolbarFrame = 0;
+  }
+
+  const shells = Array.from(
+    document.querySelectorAll<HTMLElement>(".code-block-shell")
+  );
+  if (shells.length === 0) return;
+
+  const update = () => {
+    codeToolbarFrame = 0;
+    updateCodeToolbarStuckState(shells);
+  };
+  const schedule = () => {
+    if (!codeToolbarFrame) codeToolbarFrame = requestAnimationFrame(update);
+  };
+
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule, { passive: true });
+  const classObserver =
+    typeof MutationObserver !== "undefined"
+      ? new MutationObserver(schedule)
+      : null;
+  classObserver?.observe(document.body, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+
+  codeToolbarCleanup = () => {
+    window.removeEventListener("scroll", schedule);
+    window.removeEventListener("resize", schedule);
+    classObserver?.disconnect();
+    if (codeToolbarFrame) {
+      cancelAnimationFrame(codeToolbarFrame);
+      codeToolbarFrame = 0;
+    }
+  };
+
+  update();
+}
+
 export function addHeadingLinks() {
   const headings = Array.from(
     document.querySelectorAll<HTMLElement>("h2, h3, h4, h5, h6")
@@ -142,10 +205,20 @@ export function attachCopyButtons() {
   const unattachedCodeBlocks = codeBlocks.filter(
     cb => cb.dataset.copyAttached !== "true"
   );
-  if (unattachedCodeBlocks.length === 0) return;
+  if (unattachedCodeBlocks.length === 0) {
+    if (!document.querySelector(".code-block-shell")) {
+      codeToolbarCleanup?.();
+      codeToolbarCleanup = null;
+    }
+    return;
+  }
 
   unattachedCodeBlocks.forEach(codeBlock => {
-    const marginTop = getComputedStyle(codeBlock).marginTop;
+    const codeBlockStyle = getComputedStyle(codeBlock);
+    const marginTop = codeBlockStyle.marginTop;
+    const fileNameOffset = codeBlockStyle
+      .getPropertyValue("--file-name-offset")
+      .trim();
     const fileName = codeBlock.querySelector<HTMLElement>(
       ":scope > span.absolute"
     );
@@ -165,16 +238,12 @@ export function attachCopyButtons() {
       wrapper.style.marginTop = marginTop;
       codeBlock.style.marginTop = "0px";
     }
+    if (fileNameOffset) {
+      wrapper.style.setProperty("--file-name-offset", fileNameOffset);
+    }
 
     const toolbar = document.createElement("div");
     toolbar.className = "code-block-toolbar";
-
-    const createRule = (position: "start" | "grow" | "end") => {
-      const rule = document.createElement("span");
-      rule.className = `code-block-rule code-block-rule--${position}`;
-      rule.setAttribute("aria-hidden", "true");
-      return rule;
-    };
 
     let copyButton: HTMLButtonElement | null = null;
     if (canCopy) {
@@ -196,13 +265,10 @@ export function attachCopyButtons() {
       );
       fileName.classList.add("code-file-name");
       fileName.title = fileName.textContent?.trim() ?? "";
-      toolbar.append(createRule("start"), fileName);
+      toolbar.append(fileName);
     }
 
-    toolbar.append(createRule("grow"));
-    if (copyButton) {
-      toolbar.append(copyButton, createRule("end"));
-    }
+    if (copyButton) toolbar.append(copyButton);
 
     codeBlock.classList.add("has-code-chrome");
     codeBlock.dataset.copyAttached = "true";
@@ -235,4 +301,6 @@ export function attachCopyButtons() {
       });
     }
   });
+
+  setupCodeToolbarStuckState();
 }

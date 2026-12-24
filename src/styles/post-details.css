@@ -8,12 +8,12 @@
    releases automatically at the end of its wrapper. */
 .code-block-shell {
   position: relative;
-  padding-top: var(--code-shell-padding, 0px);
+  --code-toolbar-height: 2.4rem;
 }
 
 .code-block-toolbar {
   position: sticky;
-  top: calc(3.5rem + 1rem);
+  top: calc(3.5rem + 0.5rem);
   z-index: 5;
   display: flex;
   align-items: flex-start;
@@ -24,10 +24,16 @@
   isolation: isolate;
 }
 
+.code-block-shell.is-code-toolbar-stuck .code-block-toolbar {
+  align-items: center;
+  height: var(--code-toolbar-height);
+  margin-bottom: calc(-1 * var(--code-toolbar-height));
+}
+
 .code-block-toolbar .code-file-name {
   position: relative;
-  top: 0.5rem;
-  margin-inline-start: 0.75rem;
+  top: var(--file-name-offset, -0.75rem);
+  margin-inline-start: 0.5rem;
   flex: none;
   pointer-events: none;
   white-space: nowrap;
@@ -35,20 +41,20 @@
 
 .code-block-toolbar .copy-code {
   position: relative;
-  top: 0.35rem;
-  margin-inline-start: auto;
+  top: var(--file-name-offset, -0.75rem);
   margin-inline-end: 0.75rem;
   flex: none;
   pointer-events: auto;
 }
 
-.code-block-sentinel {
-  position: absolute;
-  top: var(--code-shell-padding, 0px);
-  inset-inline-start: 0;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
+.code-block-shell.is-code-toolbar-stuck .code-block-toolbar .code-file-name,
+.code-block-shell.is-code-toolbar-stuck .code-block-toolbar .copy-code {
+  top: 0;
+}
+
+.code-block-shell.is-code-toolbar-stuck .copy-code::before,
+.code-block-shell.is-code-toolbar-stuck .code-file-name::before {
+  opacity: 0;
 }
 
 body.reading-mode-active .code-block-toolbar {
@@ -85,11 +91,40 @@ button.copy-code {
   transition: background-color 0.2s ease;
 }
 
+/* Cut a narrow gap in the code frame, just beyond the button surface. */
+.copy-code::before {
+  position: absolute;
+  top: calc(-1 * var(--file-name-offset, -0.75rem) - 1px);
+  right: -4px;
+  left: -4px;
+  z-index: -2;
+  height: 2px;
+  background: var(--background);
+  content: "";
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
 .code-file-name {
   z-index: 1;
   border: 0;
   background: transparent;
   color: color-mix(in srgb, var(--foreground) 48%, transparent);
+}
+
+/* Same narrow frame gap around the whole filename chip. */
+.code-file-name::before {
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  left: -4px;
+  z-index: -1;
+  height: 2px;
+  background: var(--background);
+  content: "";
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 0.18s ease;
 }
 
 .code-file-name-chip {
