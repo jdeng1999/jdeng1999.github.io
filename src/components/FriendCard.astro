@@ -1,0 +1,324 @@
+---
+import { getImage } from "astro:assets";
+import type { ResolvedFriend } from "@/data/friends";
+import { getFriendInitials } from "@/data/friends";
+import { useTranslations } from "@/i18n/utils";
+
+interface Props {
+  friend: ResolvedFriend;
+  index: number;
+}
+
+const { friend, index } = Astro.props;
+const locale = Astro.currentLocale === "zh" ? "zh" : "en";
+const t = useTranslations(locale);
+const initials = getFriendInitials(friend.name);
+
+const avatar = friend.avatar;
+const localAvatar = avatar && typeof avatar !== "string" ? avatar : undefined;
+const remoteAvatar = typeof avatar === "string" ? avatar : undefined;
+const avatarSrc = localAvatar
+  ? (
+      await getImage({
+        src: localAvatar,
+        width: 160,
+        height: 160,
+        format: "webp",
+        quality: 84,
+      })
+    ).src
+  : remoteAvatar;
+---
+
+<article class="friend-card">
+  <div class="friend-profile">
+    <span class="friend-avatar" data-friend-avatar-frame aria-hidden="true">
+      {avatarSrc && (
+        <img
+          src={avatarSrc}
+          alt=""
+          width="160"
+          height="160"
+          loading={index < 3 ? "eager" : "lazy"}
+          decoding="async"
+          draggable="false"
+          class="friend-avatar-img"
+          onerror="this.closest('[data-friend-avatar-frame]').classList.add('is-fallback')"
+        />
+      )}
+      <span class="friend-avatar-fallback">{initials}</span>
+    </span>
+
+    <div class="friend-identity">
+      {friend.category && <p class="friend-category">{friend.category}</p>}
+      <h3 class="friend-name">{friend.name}</h3>
+    </div>
+  </div>
+
+  {friend.description && <p class="friend-desc">{friend.description}</p>}
+
+  <div class="friend-foot" aria-hidden="true">
+    <span class="friend-visit">{t("friends.visit")}</span>
+    <span class="friend-arrow">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M7 17 17 7"></path>
+        <path d="M8 7h9v9"></path>
+      </svg>
+    </span>
+  </div>
+
+  <a
+    class="friend-card-link"
+    href={friend.url}
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    <span class="sr-only">
+      {friend.name} — {t("friends.visit")} ({t("friends.opensNewTab")})
+    </span>
+  </a>
+</article>
+
+<style>
+  .friend-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    padding: 1.4rem 1.4rem 1.15rem;
+    border: 1px solid
+      color-mix(in srgb, var(--color-foreground) 9%, transparent);
+    border-radius: 1.25rem;
+    background-color: color-mix(
+      in srgb,
+      var(--color-foreground) 2%,
+      var(--color-background)
+    );
+    box-shadow: 0 1px 2px rgb(8 15 28 / 6%);
+    transition:
+      transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
+      border-color 0.28s ease,
+      background-color 0.28s ease,
+      box-shadow 0.28s ease;
+  }
+
+  .friend-card:hover,
+  .friend-card:has(.friend-card-link:focus-visible) {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
+    background-color: color-mix(
+      in srgb,
+      var(--color-foreground) 3.5%,
+      var(--color-background)
+    );
+    box-shadow: 0 14px 28px -22px rgb(8 15 28 / 42%);
+  }
+
+  .friend-card:active {
+    transform: translateY(0) scale(0.995);
+  }
+
+  .friend-card:has(.friend-card-link:focus-visible) {
+    outline: 2px solid color-mix(in srgb, var(--color-accent) 72%, transparent);
+    outline-offset: 3px;
+  }
+
+  .friend-profile {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-width: 0;
+    margin-bottom: 1.1rem;
+  }
+
+  .friend-avatar {
+    position: relative;
+    display: grid;
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid
+      color-mix(in srgb, var(--color-foreground) 10%, transparent);
+    border-radius: 1rem;
+    background: color-mix(
+      in srgb,
+      var(--color-accent) 9%,
+      var(--color-background)
+    );
+    color: var(--color-accent);
+    transition: border-color 0.28s ease;
+  }
+
+  .friend-card:hover .friend-avatar,
+  .friend-card:has(.friend-card-link:focus-visible) .friend-avatar {
+    border-color: color-mix(in srgb, var(--color-accent) 24%, transparent);
+  }
+
+  .friend-avatar-img {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .friend-avatar.is-fallback .friend-avatar-img {
+    display: none;
+  }
+
+  .friend-avatar-fallback {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    user-select: none;
+  }
+
+  .friend-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    min-width: 0;
+  }
+
+  .friend-category {
+    margin: 0;
+    overflow: hidden;
+    color: color-mix(in srgb, var(--color-foreground) 46%, transparent);
+    font-family: var(--font-ui);
+    font-size: 0.66rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.12em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .friend-name {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--color-foreground);
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    transition: color 0.25s ease;
+  }
+
+  .friend-card:hover .friend-name,
+  .friend-card:has(.friend-card-link:focus-visible) .friend-name {
+    color: var(--color-accent);
+  }
+
+  .friend-desc {
+    margin: 0 0 1.1rem;
+    color: color-mix(in srgb, var(--color-foreground) 62%, transparent);
+    font-size: 0.875rem;
+    line-height: 1.68;
+    text-wrap: pretty;
+  }
+
+  .friend-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 0.8rem;
+    border-top: 1px solid
+      color-mix(in srgb, var(--color-foreground) 7%, transparent);
+  }
+
+  .friend-visit {
+    color: color-mix(in srgb, var(--color-foreground) 56%, transparent);
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    transition: color 0.25s ease;
+  }
+
+  .friend-card:hover .friend-visit,
+  .friend-card:has(.friend-card-link:focus-visible) .friend-visit {
+    color: var(--color-accent);
+  }
+
+  .friend-arrow {
+    display: inline-grid;
+    flex: none;
+    width: 1.85rem;
+    height: 1.85rem;
+    place-items: center;
+    border: 1px solid
+      color-mix(in srgb, var(--color-foreground) 11%, transparent);
+    border-radius: 999px;
+    color: color-mix(in srgb, var(--color-foreground) 58%, transparent);
+    transition:
+      transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1),
+      color 0.25s ease,
+      background-color 0.25s ease,
+      border-color 0.25s ease;
+  }
+
+  .friend-arrow svg {
+    width: 0.82rem;
+    height: 0.82rem;
+  }
+
+  .friend-card:hover .friend-arrow,
+  .friend-card:has(.friend-card-link:focus-visible) .friend-arrow {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent);
+    color: var(--color-background);
+    transform: translate(2px, -2px);
+  }
+
+  .friend-card-link {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+  }
+
+  .friend-card-link:focus-visible {
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .friend-card,
+    .friend-avatar,
+    .friend-name,
+    .friend-visit,
+    .friend-arrow {
+      transition: none;
+    }
+
+    .friend-card:hover,
+    .friend-card:active,
+    .friend-card:has(.friend-card-link:focus-visible),
+    .friend-card:hover .friend-arrow,
+    .friend-card:has(.friend-card-link:focus-visible) .friend-arrow {
+      transform: none;
+    }
+  }
+</style>

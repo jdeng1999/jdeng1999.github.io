@@ -26,6 +26,7 @@ const translations: Record<string, Record<string, string>> = {
   zh: {
     posts: "文章",
     projects: "项目",
+    friends: "友链",
     tags: "标签",
     about: "关于",
     search: "搜索",

@@ -1,0 +1,345 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
+import FriendCard from "@/components/FriendCard.astro";
+import friendsHero from "@/assets/images/friends/friends-hero.webp";
+import { getFriends } from "@/data/friends";
+import { SITE } from "@/config";
+import { useTranslations } from "@/i18n/utils";
+
+const locale = Astro.currentLocale === "zh" ? "zh" : "en";
+const t = useTranslations(locale);
+const friends = getFriends(locale);
+const countLabel =
+  friends.length === 1 ? t("friends.count") : t("friends.counts");
+
+const metaTitle = `${t("friends.title")} | ${SITE.title}`;
+const metaDesc = t("friends.desc");
+---
+
+<Layout title={metaTitle} description={metaDesc}>
+  <Header />
+  <main id="main-content" class="friends-page pb-12">
+    <section
+      class="friends-hero sticky-hero"
+      aria-labelledby="friends-hero-title"
+    >
+      <HeroBackdropImage image={friendsHero} widths={[768, 1280, 1920, 2560]} />
+      <div class="friends-hero-inner hero-foreground">
+        <h1 id="friends-hero-title" class="friends-hero-title">
+          {t("friends.title")}
+        </h1>
+        <p class="friends-hero-desc">{t("friends.desc")}</p>
+        <div class="friends-hero-meta">
+          <span>
+            {friends.length} {countLabel}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div class="hero-content-layer">
+      <div class="app-layout friends-content">
+        {friends.length > 0 ? (
+          <section
+            class="friends-collection"
+            aria-labelledby="friends-collection-label"
+          >
+            <div class="friends-collection-head">
+              <h2
+                id="friends-collection-label"
+                class="friends-collection-kicker"
+              >
+                {t("friends.kicker")}
+              </h2>
+              <span class="friends-collection-rule" aria-hidden="true"></span>
+            </div>
+
+            <ul class="friends-grid" role="list">
+              {friends.map((friend, index) => (
+                <li class="friends-item">
+                  <FriendCard friend={friend} index={index} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <p class="friends-empty">{t("friends.empty")}</p>
+        )}
+      </div>
+    </div>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  :global(html[data-theme] body:has(.friends-hero)) {
+    --hero-chrome-fg: #fff;
+    --hero-chrome-fg-soft: rgba(255, 255, 255, 0.88);
+  }
+
+  .friends-page {
+    margin-top: -2.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .friends-page {
+      margin-top: -3.25rem;
+    }
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+  ) {
+    --foreground: #fff;
+    --color-foreground: #fff;
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .site-brand
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip)
+  ) {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .nav-link.nav-active
+  ),
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      :is(.nav-link, .nav-icon-btn, .nav-search-btn, .nav-lang-chip):hover
+  ) {
+    color: #fff;
+  }
+
+  :global(
+    #main-header:not(.is-scrolled):not(:has(#mobile-menu.is-open))
+      .header-scrolled-filter
+      .hamburger-line
+  ) {
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .friends-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    min-height: 15.625rem;
+    padding: 5.9375rem 1rem 0.75rem;
+    margin-bottom: 1rem;
+    background: #10131a;
+    color: #fff;
+    --hero-image-position: 50% 48%;
+    --hero-fade-height: 3.5rem;
+    --hero-fade-height-mobile: 3.5rem;
+    --hero-fade-mask: linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent 50%,
+      rgb(0 0 0 / 12%) 62%,
+      rgb(0 0 0 / 48%) 78%,
+      rgb(0 0 0 / 84%) 92%,
+      #000 100%
+    );
+  }
+
+  .friends-hero::before {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    content: "";
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      var(--hero-top-veil-strong) 0,
+      var(--hero-top-veil-mid) 3.25rem,
+      var(--hero-top-veil-soft) 6.5rem,
+      transparent 9rem
+    );
+  }
+
+  .friends-hero-inner {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 46.875rem);
+    text-align: center;
+  }
+
+  .friends-hero-title {
+    margin: 0;
+    color: #fff;
+    font-family:
+      -apple-system, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+      STHeiti, "Microsoft YaHei", "Microsoft JhengHei", "Source Han Sans SC",
+      "Noto Sans CJK SC", "Source Han Sans CN", "Noto Sans SC",
+      "Source Han Sans TC", "Noto Sans CJK TC", "WenQuanYi Micro Hei", SimSun,
+      sans-serif;
+    font-size: 3.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.45),
+      0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  :global(html[lang="zh"]) .friends-hero-title {
+    letter-spacing: 0.1em;
+    text-indent: 0.05em;
+  }
+
+  .friends-hero-desc {
+    margin: 0.5rem auto 0;
+    max-width: 38rem;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 1.5;
+    text-wrap: balance;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.45),
+      0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  .friends-hero-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  @media (min-width: 768px) {
+    .friends-hero {
+      min-height: 26.125rem;
+      padding: 9.375rem 1.5rem 3rem;
+      margin-bottom: 1.25rem;
+      --hero-fade-height: 2rem;
+    }
+
+    .friends-hero-title {
+      font-size: 5rem;
+    }
+
+    .friends-hero-desc {
+      margin-top: 0.625rem;
+      font-size: 1.125rem;
+      line-height: 1.65;
+    }
+
+    .friends-hero-meta {
+      margin-top: 1rem;
+    }
+  }
+
+  .friends-content {
+    padding-top: clamp(2.5rem, 5vw, 4.5rem);
+    padding-bottom: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .friends-collection-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .friends-collection-kicker {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    color: color-mix(in srgb, var(--color-foreground) 50%, transparent);
+    font-family: var(--font-ui);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .friends-collection-kicker::before {
+    width: 0.34rem;
+    height: 0.34rem;
+    flex: none;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-accent) 75%, transparent);
+    box-shadow: 0 0 0 0.2rem
+      color-mix(in srgb, var(--color-accent) 10%, transparent);
+    content: "";
+  }
+
+  .friends-collection-rule {
+    height: 1px;
+    flex: 1;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-foreground) 12%, transparent),
+      transparent
+    );
+  }
+
+  .friends-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .friends-item {
+    display: flex;
+    min-width: 0;
+  }
+
+  .friends-empty {
+    padding: 4rem 1rem;
+    color: color-mix(in srgb, var(--color-foreground) 48%, transparent);
+    font-style: italic;
+    text-align: center;
+  }
+
+  @media (min-width: 640px) {
+    .friends-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+  }
+
+  @media (min-width: 900px) {
+    .friends-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 520px) {
+    .friends-content {
+      padding-top: 2.25rem;
+    }
+  }
+</style>

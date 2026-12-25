@@ -113,7 +113,7 @@ const accents = [
 
         <!-- Desktop links (always visible on lg+) -->
         <ul class="hidden lg:flex lg:flex-row lg:items-center lg:gap-1">
-          <!-- Primary nav: About · Posts · Projects -->
+          <!-- Primary nav: About · Posts · Projects · Friends -->
           <li>
             <a
               href={`${localePrefix}/about`}
@@ -139,6 +139,15 @@ const accents = [
               aria-current={isActive("/projects") ? "page" : undefined}
             >
               {t("nav.projects")}
+            </a>
+          </li>
+          <li>
+            <a
+              href={`${localePrefix}/friends`}
+              class:list={["nav-link", { "nav-active": isActive("/friends") }]}
+              aria-current={isActive("/friends") ? "page" : undefined}
+            >
+              {t("nav.friends")}
             </a>
           </li>
 
