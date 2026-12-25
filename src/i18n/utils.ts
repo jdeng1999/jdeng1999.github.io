@@ -3,7 +3,7 @@ import { ui, defaultLang, type Lang } from "./ui";
 export function useTranslations(lang?: string | null) {
   const validLang: Lang = lang && lang in ui ? (lang as Lang) : defaultLang;
   return function t(key: keyof (typeof ui)[typeof defaultLang]) {
-    return ui[validLang][key] || ui[defaultLang][key];
+    return ui[validLang][key] ?? ui[defaultLang][key];
   };
 }
 
