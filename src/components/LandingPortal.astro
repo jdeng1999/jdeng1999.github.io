@@ -16,6 +16,7 @@ const locale = Astro.currentLocale || "en";
 const t = useTranslations(locale);
 const intro = t("landing.intro").trim();
 const prefix = locale === "zh" ? "/zh" : "";
+const homeHref = prefix || "/";
 const targetLocale = locale === "zh" ? "en" : "zh";
 const targetLanguageUrl = getTargetLanguageUrl(
   Astro.url.pathname,
@@ -51,7 +52,14 @@ const languageTitle =
   <div class="portal-veil" aria-hidden="true"></div>
 
   <header class="portal-bar">
-    <JiaDengSignature />
+    <a
+      class="portal-home"
+      href={homeHref}
+      data-astro-reload
+      aria-label={locale === "zh" ? "J. Deng 首页" : "J. Deng Home"}
+    >
+      <JiaDengSignature />
+    </a>
 
     <div class="portal-tools">
       <a
@@ -193,6 +201,14 @@ const languageTitle =
     transform: translateY(0);
   }
 
+  .portal-home {
+    display: inline-flex;
+    border-radius: 0.5rem;
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   .portal-bar {
     position: absolute;
     inset-block-start: 0;
@@ -206,6 +222,7 @@ const languageTitle =
     padding-inline: clamp(1.25rem, 4.8vw, 4.5rem);
   }
 
+  .portal-home:focus-visible,
   .portal-tool:focus-visible,
   .portal-enter:focus-visible {
     outline: 1px solid rgb(248 245 237 / 80%);

@@ -135,6 +135,10 @@ const gotoHint = t("shortcuts.group.gotoHelp").replace("{g}", "G");
 </div>
 
 <style>
+  :global(html:has([data-shortcuts]:not([hidden]))) {
+    overflow: hidden;
+  }
+
   .shortcuts-overlay {
     position: fixed;
     inset: 0;
