@@ -4,7 +4,8 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
-import tagsHero from "@/assets/images/heroes/tags-hero.jpg";
+import tagsHeroLight from "@/assets/images/heroes/tags-hero-light.jpg";
+import tagsHeroDark from "@/assets/images/heroes/tags-hero.jpg";
 import IconHash from "@/assets/icons/IconHash.svg";
 import getUniqueTags from "@/utils/getUniqueTags";
 import getPostsByTag from "@/utils/getPostsByTag";
@@ -47,7 +48,7 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
   <Header />
   <main id="main-content" class="tags-page pb-12">
     <section class="tags-hero sticky-hero" aria-labelledby="tags-hero-title">
-      <HeroBackdropImage image={tagsHero} />
+      <HeroBackdropImage lightImage={tagsHeroLight} darkImage={tagsHeroDark} />
       <div class="tags-hero-inner hero-foreground">
         <h1 id="tags-hero-title" class="tags-hero-title">
           {t("tags.title")}

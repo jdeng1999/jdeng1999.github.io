@@ -4,7 +4,8 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
-import archivesHero from "@/assets/images/heroes/archives-hero.jpg";
+import archivesHeroLight from "@/assets/images/heroes/archives-hero-light.jpg";
+import archivesHeroDark from "@/assets/images/heroes/archives-hero.jpg";
 import ZodiacIcon from "@/components/ZodiacIcon.astro";
 import IconGallery from "@/assets/icons/IconGallery.svg";
 import { getEntryPath } from "@/utils/contentEntry";
@@ -65,7 +66,10 @@ let postIndex = 0;
       class="archive-hero sticky-hero"
       aria-labelledby="archive-hero-title"
     >
-      <HeroBackdropImage image={archivesHero} />
+      <HeroBackdropImage
+        lightImage={archivesHeroLight}
+        darkImage={archivesHeroDark}
+      />
       <div class="archive-hero-inner hero-foreground">
         <h1 id="archive-hero-title" class="archive-hero-title">
           {t("archives.title")}

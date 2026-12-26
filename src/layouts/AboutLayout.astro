@@ -4,7 +4,8 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import Layout from "./Layout.astro";
-import aboutHero from "@/assets/images/heroes/about-hero.jpg";
+import aboutHeroLight from "@/assets/images/heroes/about-hero-light.jpg";
+import aboutHeroDark from "@/assets/images/heroes/about-hero.jpg";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
 
@@ -22,7 +23,11 @@ const t = useTranslations(locale);
   <Header />
   <main id="main-content" class="about-page">
     <section class="about-hero sticky-hero" aria-labelledby="about-hero-title">
-      <HeroBackdropImage image={aboutHero} />
+      <HeroBackdropImage
+        lightImage={aboutHeroLight}
+        darkImage={aboutHeroDark}
+        darkPosition="50% 42%"
+      />
       <div class="about-hero-inner hero-foreground">
         <h1 id="about-hero-title" class="about-hero-title">
           {frontmatter.title}
@@ -153,7 +158,6 @@ const t = useTranslations(locale);
     margin-bottom: 1rem;
     background: #808080;
     color: #fff;
-    --hero-image-position: 50% 42%;
     --hero-fade-height: 3.5rem;
     --hero-fade-height-mobile: 3.5rem;
     --hero-fade-mask: linear-gradient(

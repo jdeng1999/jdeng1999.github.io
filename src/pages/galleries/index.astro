@@ -4,7 +4,8 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
-import galleriesHero from "@/assets/images/heroes/galleries-hero.jpg";
+import galleriesHeroLight from "@/assets/images/heroes/galleries-hero-light.jpg";
+import galleriesHeroDark from "@/assets/images/heroes/galleries-hero-dark.jpg";
 import GalleryCard from "@/components/GalleryCard.astro";
 import { SITE } from "@/config";
 import { getGallerySlug } from "@/utils/contentEntry";
@@ -54,7 +55,10 @@ const galleries = rawGalleries
       class="galleries-hero sticky-hero"
       aria-labelledby="galleries-hero-title"
     >
-      <HeroBackdropImage image={galleriesHero} />
+      <HeroBackdropImage
+        lightImage={galleriesHeroLight}
+        darkImage={galleriesHeroDark}
+      />
       <div class="galleries-hero-inner hero-foreground">
         <h1 id="galleries-hero-title" class="galleries-hero-title">
           {t("nav.galleries")}
@@ -172,7 +176,6 @@ const galleries = rawGalleries
     margin-bottom: 1rem;
     background: #808080;
     color: #fff;
-    --hero-image-position: 50% 12%;
     --hero-fade-height: 3.5rem;
     --hero-fade-height-mobile: 3.5rem;
     --hero-fade-mask: linear-gradient(
@@ -251,7 +254,6 @@ const galleries = rawGalleries
       padding: 9.375rem 1.5rem 3rem;
       margin-bottom: 1.25rem;
       --hero-fade-height: 2rem;
-      --hero-image-position: 50% 0%;
     }
 
     .galleries-hero-title {
@@ -266,54 +268,6 @@ const galleries = rawGalleries
 
     .galleries-hero-meta {
       margin-top: 1rem;
-    }
-  }
-
-  @media (max-width: 1080px) {
-    .galleries-hero {
-      --hero-image-height: 122%;
-    }
-  }
-
-  @media (min-width: 1200px) {
-    .galleries-hero {
-      --hero-image-position: 50% 15%;
-    }
-  }
-
-  @media (min-width: 1280px) {
-    .galleries-hero {
-      --hero-image-position: 50% 20.5%;
-    }
-  }
-
-  @media (min-width: 1360px) {
-    .galleries-hero {
-      --hero-image-position: 50% 24.5%;
-    }
-  }
-
-  @media (min-width: 1440px) {
-    .galleries-hero {
-      --hero-image-position: 50% 26.5%;
-    }
-  }
-
-  @media (min-width: 1600px) {
-    .galleries-hero {
-      --hero-image-position: 50% 30%;
-    }
-  }
-
-  @media (min-width: 1800px) {
-    .galleries-hero {
-      --hero-image-position: 50% 33%;
-    }
-  }
-
-  @media (min-width: 1900px) {
-    .galleries-hero {
-      --hero-image-position: 50% 33.5%;
     }
   }
 </style>

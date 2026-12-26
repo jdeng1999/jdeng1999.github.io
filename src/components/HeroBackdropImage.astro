@@ -3,65 +3,94 @@ import type { ImageMetadata } from "astro";
 import { getImage } from "astro:assets";
 
 interface Props {
-  image: ImageMetadata;
+  lightImage: ImageMetadata;
+  darkImage: ImageMetadata;
   widths?: number[];
   avifQuality?: number;
   webpQuality?: number;
   class?: string;
+  lightPosition?: string;
+  darkPosition?: string;
 }
 
 const {
-  image,
-  widths = [768, 1280, 1920, 2560],
-  avifQuality = 72,
-  webpQuality = 86,
+  lightImage,
+  darkImage,
+  widths = [640, 960, 1280, 1920, 2560, 3200, 3840],
+  avifQuality = 76,
+  webpQuality = 88,
   class: className = "",
+  lightPosition = "50% 50%",
+  darkPosition = "50% 50%",
 } = Astro.props;
 
-const imageWidths = widths.filter(value => value <= image.width);
-const resolvedWidths = imageWidths.length > 0 ? imageWidths : [image.width];
-const largestWidth = Math.max(...resolvedWidths);
+const prepareImage = async (image: ImageMetadata) => {
+  const imageWidths = widths.filter(value => value <= image.width);
+  const resolvedWidths = imageWidths.length > 0 ? imageWidths : [image.width];
+  const largestWidth = Math.max(...resolvedWidths);
 
-const getSources = (format: "avif" | "webp", quality: number) =>
-  getImage({
-    src: image,
-    width: largestWidth,
-    widths: resolvedWidths,
-    format,
-    quality,
-    layout: "none",
-  });
+  const getSources = (format: "avif" | "webp", quality: number) =>
+    getImage({
+      src: image,
+      width: largestWidth,
+      widths: resolvedWidths,
+      format,
+      quality,
+      layout: "none",
+    });
 
-const [avif, webp] = await Promise.all([
-  getSources("avif", avifQuality),
-  getSources("webp", webpQuality),
+  const [avif, webp] = await Promise.all([
+    getSources("avif", avifQuality),
+    getSources("webp", webpQuality),
+  ]);
+
+  const fallbackWidth = resolvedWidths.includes(1280)
+    ? 1280
+    : resolvedWidths[Math.floor(resolvedWidths.length / 2)]!;
+
+  const fallbackSrc =
+    webp.srcSet.values.find(value => value.descriptor === `${fallbackWidth}w`)
+      ?.url ?? webp.src;
+
+  return {
+    avifSrcSet: avif.srcSet.attribute,
+    webpSrcSet: webp.srcSet.attribute,
+    fallbackSrc,
+    width: image.width,
+    height: image.height,
+  };
+};
+
+const [lightSources, darkSources] = await Promise.all([
+  prepareImage(lightImage),
+  prepareImage(darkImage),
 ]);
 
-const fallbackWidth = resolvedWidths.includes(1280)
-  ? 1280
-  : resolvedWidths[Math.floor(resolvedWidths.length / 2)]!;
-
-const fallbackSrc =
-  webp.srcSet.values.find(value => value.descriptor === `${fallbackWidth}w`)
-    ?.url ?? webp.src;
+const variants = [
+  { theme: "light", sources: lightSources, position: lightPosition },
+  { theme: "dark", sources: darkSources, position: darkPosition },
+] as const;
 ---
 
-<picture class:list={["hero-backdrop", className]}>
-  <source type="image/avif" srcset={avif.srcSet.attribute} sizes="100vw" />
-  <source type="image/webp" srcset={webp.srcSet.attribute} sizes="100vw" />
-  <img
-    src={fallbackSrc}
-    srcset={webp.srcSet.attribute}
-    sizes="100vw"
-    width={image.width}
-    height={image.height}
-    alt=""
-    aria-hidden="true"
-    loading="eager"
-    fetchpriority="high"
-    decoding="async"
-  />
-</picture>
+{variants.map(({ theme, sources, position }) => (
+  <picture class:list={["hero-backdrop", className]} data-hero-variant={theme}>
+    <source type="image/avif" srcset={sources.avifSrcSet} sizes="100vw" />
+    <source type="image/webp" srcset={sources.webpSrcSet} sizes="100vw" />
+    <img
+      src={sources.fallbackSrc}
+      srcset={sources.webpSrcSet}
+      sizes="100vw"
+      width={sources.width}
+      height={sources.height}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      fetchpriority="high"
+      decoding="async"
+      style={{ objectPosition: position }}
+    />
+  </picture>
+))}
 
 <style>
   .hero-backdrop {
@@ -71,6 +100,12 @@ const fallbackSrc =
     display: block;
     overflow: hidden;
     pointer-events: none;
+  }
+
+  :global(html:not([data-theme="light"]))
+    .hero-backdrop[data-hero-variant="light"],
+  :global(html[data-theme="light"]) .hero-backdrop[data-hero-variant="dark"] {
+    display: none;
   }
 
   .hero-backdrop img {
@@ -104,16 +139,14 @@ const fallbackSrc =
     if (!backdrops.length) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const items: Array<{
-      backdrop: HTMLElement;
-      hero: HTMLElement;
-      coverDistance: number;
-    }> = [];
+    const heroes = new Set<HTMLElement>();
 
     for (const backdrop of backdrops) {
       const hero = backdrop.closest<HTMLElement>(".sticky-hero");
-      if (hero) items.push({ backdrop, hero, coverDistance: 1 });
+      if (hero) heroes.add(hero);
     }
+    const items: Array<{ hero: HTMLElement; coverDistance: number }> =
+      Array.from(heroes, hero => ({ hero, coverDistance: 1 }));
     if (!items.length) return;
 
     const controller = new AbortController();

@@ -4,7 +4,8 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import FriendCard from "@/components/FriendCard.astro";
-import friendsHero from "@/assets/images/heroes/friends-hero.jpg";
+import friendsHeroLight from "@/assets/images/heroes/friends-hero.jpg";
+import friendsHeroDark from "@/assets/images/heroes/friends-hero-dark.jpg";
 import { getFriends } from "@/data/friends";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
@@ -27,10 +28,9 @@ const metaDesc = t("friends.desc");
       aria-labelledby="friends-hero-title"
     >
       <HeroBackdropImage
-        image={friendsHero}
-        widths={[768, 1280, 1920, 2560]}
-        avifQuality={55}
-        webpQuality={80}
+        lightImage={friendsHeroLight}
+        darkImage={friendsHeroDark}
+        lightPosition="50% 48%"
       />
       <div class="friends-hero-inner hero-foreground">
         <h1 id="friends-hero-title" class="friends-hero-title">
@@ -153,7 +153,6 @@ const metaDesc = t("friends.desc");
     margin-bottom: 1rem;
     background: #10131a;
     color: #fff;
-    --hero-image-position: 50% 48%;
     --hero-fade-height: 3.5rem;
     --hero-fade-height-mobile: 3.5rem;
     --hero-fade-mask: linear-gradient(
