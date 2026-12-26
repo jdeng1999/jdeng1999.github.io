@@ -2,8 +2,25 @@
 import Layout from "@/layouts/Layout.astro";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
-// Corridor photograph by @gwendal, credited in the page footer.
-import notFoundBackground from "@/assets/images/404/unsplash-404-corridor.webp";
+// Background gallery used by Unsplash's 404 page, credited in the page footer.
+import photo01 from "@/assets/images/404/unsplash-404-01.webp";
+import photo02 from "@/assets/images/404/unsplash-404-02.webp";
+import photo03 from "@/assets/images/404/unsplash-404-03.webp";
+import photo04 from "@/assets/images/404/unsplash-404-04.webp";
+import photo05 from "@/assets/images/404/unsplash-404-05.webp";
+import photo06 from "@/assets/images/404/unsplash-404-06.webp";
+import photo07 from "@/assets/images/404/unsplash-404-07.webp";
+import photo08 from "@/assets/images/404/unsplash-404-08.webp";
+import photo09 from "@/assets/images/404/unsplash-404-09.webp";
+import photo10 from "@/assets/images/404/unsplash-404-10.webp";
+import photo11 from "@/assets/images/404/unsplash-404-11.webp";
+import photo12 from "@/assets/images/404/unsplash-404-12.webp";
+import photo13 from "@/assets/images/404/unsplash-404-13.webp";
+import photo14 from "@/assets/images/404/unsplash-404-14.webp";
+import photo15 from "@/assets/images/404/unsplash-404-15.webp";
+import photo16 from "@/assets/images/404/unsplash-404-16.webp";
+import photo17 from "@/assets/images/404/unsplash-404-17.webp";
+import photo18 from "@/assets/images/404/unsplash-404-18.webp";
 
 const locale =
   Astro.currentLocale ||
@@ -13,6 +30,29 @@ const locale =
 const t = useTranslations(locale);
 const isZh = locale === "zh";
 const homeHref = isZh ? "/zh" : "/";
+
+const notFoundPhotos = [
+  { src: photo01.src, author: "linzengxiao" },
+  { src: photo02.src, author: "intricateexplorer" },
+  { src: photo03.src, author: "nasa" },
+  { src: photo04.src, author: "nasa" },
+  { src: photo05.src, author: "r3dmax" },
+  { src: photo06.src, author: "nasa" },
+  { src: photo07.src, author: "trapnation" },
+  { src: photo08.src, author: "rosiesun" },
+  { src: photo09.src, author: "gwendal" },
+  { src: photo10.src, author: "cozmicphotos" },
+  { src: photo11.src, author: "kamilfeczko" },
+  { src: photo12.src, author: "laup" },
+  { src: photo13.src, author: "photo_sergiub" },
+  { src: photo14.src, author: "alexcgorham" },
+  { src: photo15.src, author: "adrian_infernus" },
+  { src: photo16.src, author: "arisu_view" },
+  { src: photo17.src, author: "eleanorbrooke" },
+  { src: photo18.src, author: "joshuaearle" },
+];
+const defaultPhotoIndex = 8;
+const defaultPhoto = notFoundPhotos[defaultPhotoIndex]!;
 
 // Each character keeps the same timing groups as Unsplash's 404 page:
 // a short blur pulse, a low-opacity letter, an early opacity flicker,
@@ -58,17 +98,33 @@ const titleWords = isZh
 ---
 
 <Layout title={`404 | ${SITE.title}`} preloadIndexHeroFont={false}>
-  <main id="main-content" class="nf-page">
+  <main
+    id="main-content"
+    class="nf-page"
+    data-nf-photos={JSON.stringify(notFoundPhotos)}
+    data-nf-default-photo={defaultPhotoIndex}
+  >
     <img
       class="nf-background"
-      src={notFoundBackground.src}
-      width={notFoundBackground.width}
-      height={notFoundBackground.height}
+      width={photo09.width}
+      height={photo09.height}
       alt=""
       loading="eager"
       fetchpriority="high"
       decoding="async"
     />
+    <noscript>
+      <img
+        class="nf-background"
+        src={defaultPhoto.src}
+        width={photo09.width}
+        height={photo09.height}
+        alt=""
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+      />
+    </noscript>
     <div class="nf-gradient" aria-hidden="true"></div>
 
     <div class="nf-inner">
@@ -129,29 +185,114 @@ const titleWords = isZh
           Photo by{" "}
           <a
             class="nf-credit-link"
-            href="https://unsplash.com/@gwendal"
+            href={`https://unsplash.com/@${defaultPhoto.author}`}
             target="_blank"
             rel="noopener noreferrer"
           >
-            @gwendal
+            @{defaultPhoto.author}
           </a>
         </div>
         <div>404</div>
       </footer>
     </div>
   </main>
+
+  <script is:inline>
+    (() => {
+      const selectPhoto = page => {
+        if (!page || page.dataset.nfPhotoIndex) return;
+
+        let photos = [];
+        try {
+          photos = JSON.parse(page.dataset.nfPhotos || "[]");
+        } catch {
+          return;
+        }
+        if (!Array.isArray(photos) || photos.length === 0) return;
+
+        const fallbackIndex = Number(page.dataset.nfDefaultPhoto);
+        const defaultIndex =
+          Number.isInteger(fallbackIndex) &&
+          fallbackIndex >= 0 &&
+          fallbackIndex < photos.length
+            ? fallbackIndex
+            : 0;
+
+        // Avoid showing the same background twice in a row across refreshes.
+        let excludedIndex = defaultIndex;
+        try {
+          const stored = sessionStorage.getItem("nf-photo-index");
+          const previousIndex = stored === null ? NaN : Number(stored);
+          if (
+            Number.isInteger(previousIndex) &&
+            previousIndex >= 0 &&
+            previousIndex < photos.length
+          ) {
+            excludedIndex = previousIndex;
+          }
+        } catch {
+          /* storage can be unavailable */
+        }
+
+        let index = Math.floor(Math.random() * (photos.length - 1));
+        if (photos.length > 1 && index >= excludedIndex) index += 1;
+
+        const photo = photos[index];
+        if (!photo || !photo.src || !photo.author) return;
+
+        const image = page.querySelector(".nf-background");
+        if (image && image.getAttribute("src") !== photo.src) {
+          image.setAttribute("src", photo.src);
+        }
+
+        const credit = page.querySelector(".nf-credit-link");
+        if (credit) {
+          credit.textContent = `@${photo.author}`;
+          credit.setAttribute(
+            "href",
+            `https://unsplash.com/@${encodeURIComponent(photo.author)}`
+          );
+        }
+
+        page.dataset.nfPhotoIndex = String(index);
+        try {
+          sessionStorage.setItem("nf-photo-index", String(index));
+        } catch {
+          /* storage can be unavailable */
+        }
+      };
+
+      window.__initNotFoundPhoto = selectPhoto;
+      selectPhoto(document.querySelector(".nf-page"));
+      if (!window.__nfNotFoundPhotoBound) {
+        window.__nfNotFoundPhotoBound = true;
+        document.addEventListener("astro:page-load", () => {
+          selectPhoto(document.querySelector(".nf-page"));
+        });
+      }
+    })();
+  </script>
 </Layout>
 
 <script>
   let cleanupSpotlight: (() => void) | null = null;
+
+  type NotFoundWindow = Window & {
+    __initNotFoundPhoto?: (page: HTMLElement | null) => void;
+  };
 
   const initNotFoundSpotlight = () => {
     cleanupSpotlight?.();
     cleanupSpotlight = null;
 
     const page = document.querySelector<HTMLElement>(".nf-page");
-    const gradient = page?.querySelector<HTMLElement>(".nf-gradient");
-    if (!page || !gradient) return;
+    if (!page) return;
+    if (!page.dataset.nfPhotoIndex) {
+      (window as NotFoundWindow).__initNotFoundPhoto?.(page);
+    }
+
+    const gradient = page.querySelector<HTMLElement>(".nf-gradient");
+    if (!gradient) return;
 
     // Mirror Unsplash's input detection: touch-capable devices follow the
     // touch point, while mouse devices follow pointer movement.
