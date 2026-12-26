@@ -4,6 +4,7 @@
 @import "@fontsource-variable/newsreader/standard.css";
 @import "@fontsource-variable/newsreader/standard-italic.css";
 @import "@fontsource-variable/noto-serif-sc/index.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 @import "./typography.css";
 
 @font-face {
@@ -133,6 +134,11 @@ html[data-theme="dark"][data-accent="indigo"] {
   --font-display: var(--font-prose);
   --font-accent:
     "Newsreader Variable", "Noto Serif SC Variable", "Songti SC", serif;
+  --font-article:
+    "Times New Roman", "SimSun", "宋体", "Songti SC", "STSong",
+    "Noto Serif SC Variable", serif;
+  --font-article-code:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   --font-app: var(--font-ui);
   --font-firacode: var(--font-firacode);
   --color-background: var(--background);

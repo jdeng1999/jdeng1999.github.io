@@ -665,14 +665,13 @@ body.reading-mode-active.font-serif-active #article h1,
 body.reading-mode-active.font-serif-active #article h2,
 body.reading-mode-active.font-serif-active #article h3,
 body.reading-mode-active.font-serif-active #article h4,
-body.reading-mode-active.font-serif-active #article blockquote,
 body.reading-mode-active.font-serif-active .post-title {
   font-family: var(--font-prose) !important;
 }
 
 body.reading-mode-active.font-serif-active #article em,
 body.reading-mode-active.font-serif-active #article i {
-  font-family: var(--font-accent) !important;
+  font-family: var(--font-article) !important;
   font-style: italic;
   font-synthesis: none;
 }

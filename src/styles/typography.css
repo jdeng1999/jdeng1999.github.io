@@ -431,3 +431,35 @@
     }
   }
 }
+
+/* Article body copy and the About introduction: Times New Roman for Latin
+   glyphs and SimSun/Songti for Chinese. Article headings keep --font-display;
+   the About intro includes its section headings. Unlayered so these rules also
+   override the global unlayered em/i accent font. */
+#article
+  :is(p, li, blockquote, table, th, td, figcaption, em, i):not(.not-prose *),
+.about-content
+  :is(
+    p,
+    li,
+    blockquote,
+    table,
+    th,
+    td,
+    figcaption,
+    em,
+    i,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6
+  ):not(.not-prose *) {
+  font-family: var(--font-article);
+}
+
+:is(#article, .about-content)
+  :is(code, pre, kbd, samp, .astro-code):not(.not-prose *) {
+  font-family: var(--font-article-code);
+}
