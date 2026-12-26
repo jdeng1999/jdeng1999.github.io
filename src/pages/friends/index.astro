@@ -4,7 +4,7 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import FriendCard from "@/components/FriendCard.astro";
-import friendsHero from "@/assets/images/heroes/friends-hero.png";
+import friendsHero from "@/assets/images/heroes/friends-hero.jpg";
 import { getFriends } from "@/data/friends";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
@@ -26,7 +26,12 @@ const metaDesc = t("friends.desc");
       class="friends-hero sticky-hero"
       aria-labelledby="friends-hero-title"
     >
-      <HeroBackdropImage image={friendsHero} widths={[768, 1280, 1920, 2560]} />
+      <HeroBackdropImage
+        image={friendsHero}
+        widths={[768, 1280, 1920, 2560]}
+        avifQuality={55}
+        webpQuality={80}
+      />
       <div class="friends-hero-inner hero-foreground">
         <h1 id="friends-hero-title" class="friends-hero-title">
           {t("friends.title")}
@@ -186,7 +191,6 @@ const metaDesc = t("friends.desc");
 
   .friends-hero-title {
     margin: 0;
-    color: #fff;
     font-family:
       -apple-system, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
       STHeiti, "Microsoft YaHei", "Microsoft JhengHei", "Source Han Sans SC",
@@ -196,9 +200,6 @@ const metaDesc = t("friends.desc");
     font-size: 3.125rem;
     font-weight: 700;
     line-height: 1.1;
-    text-shadow:
-      0 1px 3px rgba(0, 0, 0, 0.45),
-      0 8px 28px rgba(0, 0, 0, 0.35);
   }
 
   :global(html[lang="zh"]) .friends-hero-title {

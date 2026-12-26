@@ -15,6 +15,33 @@ main .sticky-hero.sticky-hero {
   will-change: filter;
 }
 
+/* Hero titles stay slightly translucent with a soft ice-blue to warm-peach
+   tint so large text feels lighter over the photography. */
+.hero-foreground h1 {
+  color: rgb(255 255 255 / 92%);
+  text-shadow:
+    0 1px 3px rgb(0 0 0 / 45%),
+    0 8px 28px rgb(0 0 0 / 35%);
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .hero-foreground h1 {
+    color: transparent;
+    background-image: linear-gradient(
+      135deg,
+      rgb(255 255 255 / 95%) 0%,
+      rgb(224 238 255 / 90%) 48%,
+      rgb(255 236 220 / 87%) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 45%))
+      drop-shadow(0 8px 24px rgb(0 0 0 / 32%));
+  }
+}
+
 /* Keep the header area of every hero image crisp. The previous top-down veil
    and the light-theme mobile gradient both left a dark band under the glass
    header; a soft centre-only shade keeps the title legible without dimming

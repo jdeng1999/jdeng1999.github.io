@@ -5,12 +5,16 @@ import { getImage } from "astro:assets";
 interface Props {
   image: ImageMetadata;
   widths?: number[];
+  avifQuality?: number;
+  webpQuality?: number;
   class?: string;
 }
 
 const {
   image,
   widths = [768, 1280, 1920, 2560],
+  avifQuality = 72,
+  webpQuality = 86,
   class: className = "",
 } = Astro.props;
 
@@ -29,8 +33,8 @@ const getSources = (format: "avif" | "webp", quality: number) =>
   });
 
 const [avif, webp] = await Promise.all([
-  getSources("avif", 72),
-  getSources("webp", 86),
+  getSources("avif", avifQuality),
+  getSources("webp", webpQuality),
 ]);
 
 const fallbackWidth = resolvedWidths.includes(1280)
