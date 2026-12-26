@@ -1,6 +1,5 @@
 ---
 import Layout from "@/layouts/Layout.astro";
-import SiteLogo from "@/components/SiteLogo.astro";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
 // Corridor photograph by @gwendal, credited in the page footer.
@@ -77,9 +76,21 @@ const titleWords = isZh
         <a
           class="nf-logo"
           href={homeHref}
-          aria-label={isZh ? "J. Deng 首页" : "J. Deng Home"}
+          aria-label={isZh ? "J. Deng 首页" : "Unsplash Home"}
         >
-          <SiteLogo />
+          <svg
+            class="nf-logo-mark"
+            width="32"
+            height="32"
+            viewBox="0 0 32 32"
+            version="1.1"
+            aria-labelledby="nf-unsplash-home"
+            aria-hidden="false"
+          >
+            <desc lang="en-US">Unsplash logo</desc>
+            <title id="nf-unsplash-home">Unsplash Home</title>
+            <path d="M10 9V0h12v9H10zm12 5h10v18H0V14h10v9h12v-9z"></path>
+          </svg>
         </a>
       </div>
 
@@ -131,6 +142,60 @@ const titleWords = isZh
   </main>
 </Layout>
 
+<script>
+  let cleanupSpotlight: (() => void) | null = null;
+
+  const initNotFoundSpotlight = () => {
+    cleanupSpotlight?.();
+    cleanupSpotlight = null;
+
+    const page = document.querySelector<HTMLElement>(".nf-page");
+    const gradient = page?.querySelector<HTMLElement>(".nf-gradient");
+    if (!page || !gradient) return;
+
+    // Mirror Unsplash's input detection: touch-capable devices follow the
+    // touch point, while mouse devices follow pointer movement.
+    const usesTouch =
+      "ontouchstart" in window || "msMaxTouchPoints" in navigator;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    const moveSpotlight = (x: number, y: number) => {
+      if (reducedMotion.matches) return;
+      gradient.style.background = `radial-gradient(circle closest-corner at ${x}px ${y}px, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.9) 66%)`;
+    };
+
+    if (usesTouch) {
+      document.addEventListener(
+        "touchmove",
+        event => {
+          event.preventDefault();
+          const touch = event.touches.item(0);
+          if (!touch) return;
+          moveSpotlight(touch.clientX, touch.clientY);
+        },
+        { passive: false, signal }
+      );
+    } else {
+      document.addEventListener(
+        "mousemove",
+        event => moveSpotlight(event.clientX, event.clientY),
+        { signal }
+      );
+    }
+
+    cleanupSpotlight = () => controller.abort();
+  };
+
+  initNotFoundSpotlight();
+  document.addEventListener("astro:page-load", initNotFoundSpotlight);
+  document.addEventListener("astro:before-swap", () => {
+    cleanupSpotlight?.();
+    cleanupSpotlight = null;
+  });
+</script>
+
 <style>
   :global(html:has(.nf-page)) {
     overflow: hidden;
@@ -146,9 +211,6 @@ const titleWords = isZh
     --nf-white: #fff;
     --nf-black: #111;
     --nf-gray-800: #555;
-    --brand-accent: #fff;
-    --color-foreground: #fff;
-    --color-accent: #fff;
     position: relative;
     z-index: 1;
     isolation: isolate;
@@ -164,8 +226,6 @@ const titleWords = isZh
     font-size: 15px;
     font-weight: 400;
     line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
 
   .nf-background {
@@ -203,26 +263,33 @@ const titleWords = isZh
   }
 
   .nf-logo {
-    display: inline-flex;
-    align-items: center;
-    height: 32px;
-    color: var(--nf-white);
-    text-decoration: none;
-    opacity: 0.8;
-    transition: opacity 0.1s ease-in-out;
+    color: #d1d1d1;
+    text-decoration: underline;
+    transition:
+      color 0.1s ease-in-out,
+      opacity 0.1s ease-in-out;
   }
 
   .nf-logo:hover {
+    color: var(--nf-white);
+  }
+
+  .nf-logo-mark {
+    display: inline;
+    flex-shrink: 0;
+    vertical-align: baseline;
+    fill: var(--nf-white);
+    opacity: 0.8;
+    transition: all 0.1s ease-in-out;
+  }
+
+  .nf-logo-mark:hover {
     opacity: 1;
   }
 
-  .nf-logo:focus-visible {
-    outline: 2px solid var(--nf-white);
-    outline-offset: 4px;
-  }
-
-  .nf-logo :global(.site-logo) {
-    font-size: 32px;
+  .nf-page a:focus-visible {
+    outline: 1px auto rgb(238, 238, 238);
+    outline-offset: 1px;
   }
 
   .nf-content {
@@ -315,8 +382,7 @@ const titleWords = isZh
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
   }
 
-  .nf-button:focus-visible {
-    outline: 2px solid var(--nf-white);
+  .nf-page .nf-button:focus-visible {
     outline-offset: 4px;
   }
 
@@ -333,8 +399,21 @@ const titleWords = isZh
   }
 
   .nf-credit-link {
-    color: inherit;
+    color: #d1d1d1;
     text-decoration: none;
+    transition:
+      color 0.1s ease-in-out,
+      opacity 0.1s ease-in-out;
+  }
+
+  .nf-credit-link:hover {
+    color: var(--nf-white);
+  }
+
+  .nf-page::selection,
+  .nf-page ::selection {
+    background-color: rgba(0, 65, 198, 0.8);
+    color: var(--nf-white);
   }
 
   @keyframes nf-bg-in {

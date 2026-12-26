@@ -95,7 +95,7 @@ const en = {
   "404.title": "Page not found",
   "404.subtitle":
     "Hmm, the page you were looking for doesn’t seem to exist anymore.",
-  "404.back": "Back to Home",
+  "404.back": "Back to Unsplash",
   "index.writtenBy": "Written by",
   "index.heroDesc":
     "A space where curiosity turns into code. Exploring web development, software architecture, and everything that makes the tech world go round.",
