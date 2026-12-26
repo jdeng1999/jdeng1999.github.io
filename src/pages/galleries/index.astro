@@ -4,6 +4,7 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
+import galleriesHero from "@/assets/images/heroes/galleries-hero.jpg";
 import GalleryCard from "@/components/GalleryCard.astro";
 import { SITE } from "@/config";
 import { getGallerySlug } from "@/utils/contentEntry";
@@ -53,7 +54,7 @@ const galleries = rawGalleries
       class="galleries-hero sticky-hero"
       aria-labelledby="galleries-hero-title"
     >
-      <HeroBackdropImage name="galleries-bg" width={5965} height={2805} />
+      <HeroBackdropImage image={galleriesHero} />
       <div class="galleries-hero-inner hero-foreground">
         <h1 id="galleries-hero-title" class="galleries-hero-title">
           {t("nav.galleries")}

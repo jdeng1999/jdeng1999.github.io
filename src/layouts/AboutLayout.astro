@@ -4,6 +4,7 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import Layout from "./Layout.astro";
+import aboutHero from "@/assets/images/heroes/about-hero.jpg";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
 
@@ -21,7 +22,7 @@ const t = useTranslations(locale);
   <Header />
   <main id="main-content" class="about-page">
     <section class="about-hero sticky-hero" aria-labelledby="about-hero-title">
-      <HeroBackdropImage name="about-bg" width={7680} height={4320} />
+      <HeroBackdropImage image={aboutHero} />
       <div class="about-hero-inner hero-foreground">
         <h1 id="about-hero-title" class="about-hero-title">
           {frontmatter.title}
