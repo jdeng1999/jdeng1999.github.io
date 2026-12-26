@@ -1,10 +1,10 @@
 ---
 import Layout from "@/layouts/Layout.astro";
-import Header from "@/components/Header.astro";
-import Footer from "@/components/Footer.astro";
-import LinkButton from "@/components/LinkButton.astro";
+import SiteLogo from "@/components/SiteLogo.astro";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
+// Corridor photograph by @gwendal, credited in the page footer.
+import notFoundBackground from "@/assets/images/404/unsplash-404-corridor.webp";
 
 const locale =
   Astro.currentLocale ||
@@ -12,30 +12,537 @@ const locale =
     ? "zh"
     : "en");
 const t = useTranslations(locale);
+const isZh = locale === "zh";
+const homeHref = isZh ? "/zh" : "/";
+
+// Each character keeps the same timing groups as Unsplash's 404 page:
+// a short blur pulse, a low-opacity letter, an early opacity flicker,
+// one rapid flickering letter, and one spring-broken "o".
+const titleWords = isZh
+  ? [
+      {
+        chars: [
+          { char: "页", className: "is-blur" },
+          { char: "面", className: "is-blur is-dimmed" },
+          { char: "不", className: "is-blur is-flicker" },
+          { char: "存", className: "is-blur is-early-fade" },
+          { char: "在", className: "is-blur is-broken" },
+        ],
+      },
+    ]
+  : [
+      {
+        chars: [
+          { char: "P", className: "is-blur" },
+          { char: "a", className: "is-blur" },
+          { char: "g", className: "is-blur is-dimmed" },
+          { char: "e", className: "is-blur is-early-fade" },
+        ],
+      },
+      {
+        chars: [
+          { char: "n", className: "is-blur" },
+          { char: "o", className: "is-blur is-flicker" },
+          { char: "t", className: "is-blur" },
+        ],
+      },
+      {
+        chars: [
+          { char: "f", className: "is-blur" },
+          { char: "o", className: "is-blur is-broken" },
+          { char: "u", className: "is-blur is-dimmed" },
+          { char: "n", className: "is-blur is-early-fade" },
+          { char: "d", className: "is-blur" },
+        ],
+      },
+    ];
 ---
 
-<Layout title={`404 | ${SITE.title}`}>
-  <Header />
+<Layout title={`404 | ${SITE.title}`} preloadIndexHeroFont={false}>
+  <main id="main-content" class="nf-page">
+    <img
+      class="nf-background"
+      src={notFoundBackground.src}
+      width={notFoundBackground.width}
+      height={notFoundBackground.height}
+      alt=""
+      loading="eager"
+      fetchpriority="high"
+      decoding="async"
+    />
+    <div class="nf-gradient" aria-hidden="true"></div>
 
-  <main
-    id="main-content"
-    class="app-layout flex flex-1 items-center justify-center"
-  >
-    <div class="mb-14 flex flex-col items-center justify-center">
-      <h1 class="text-9xl font-bold text-accent">404</h1>
-      <span aria-hidden="true">¯\_(ツ)_/¯</span>
-      <p id="not-found-title" class="mt-4 text-2xl sm:text-3xl">
-        {t("404.title")}
-      </p>
-      <LinkButton
-        id="not-found-home"
-        href={locale === "zh" ? "/zh/index/" : "/index/"}
-        class="my-6 text-lg underline decoration-dashed underline-offset-8"
-      >
-        {t("404.back")}
-      </LinkButton>
+    <div class="nf-inner">
+      <div class="nf-top">
+        <a
+          class="nf-logo"
+          href={homeHref}
+          aria-label={isZh ? "J. Deng 首页" : "J. Deng Home"}
+        >
+          <SiteLogo />
+        </a>
+      </div>
+
+      <div class="nf-content">
+        <div>
+          <h1 class="nf-title" aria-label={t("404.title")}>
+            {titleWords.map((word, wordIndex) => (
+              <>
+                {wordIndex > 0 && " "}
+                <span class="nf-word">
+                  {word.chars.map(character => (
+                    <span
+                      class:list={["nf-char", character.className]}
+                      aria-hidden="true"
+                    >
+                      {character.char}
+                    </span>
+                  ))}
+                </span>
+              </>
+            ))}
+          </h1>
+
+          <p class="nf-copy">{t("404.subtitle")}</p>
+
+          <div class="nf-actions">
+            <a class="nf-button" href={homeHref}>
+              {t("404.back")}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <footer class="nf-footer">
+        <div>
+          Photo by{" "}
+          <a
+            class="nf-credit-link"
+            href="https://unsplash.com/@gwendal"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            @gwendal
+          </a>
+        </div>
+        <div>404</div>
+      </footer>
     </div>
   </main>
-
-  <Footer />
 </Layout>
+
+<style>
+  :global(html:has(.nf-page)) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+    background: #111;
+  }
+
+  :global(html:has(.nf-page) body) {
+    background: #111;
+  }
+
+  .nf-page {
+    --nf-white: #fff;
+    --nf-black: #111;
+    --nf-gray-800: #555;
+    --brand-accent: #fff;
+    --color-foreground: #fff;
+    --color-accent: #fff;
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+    flex: none;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    color-scheme: dark;
+    background-color: #fff;
+    color: var(--nf-white);
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .nf-background {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    pointer-events: none;
+    user-select: none;
+    opacity: 0;
+    animation: nf-bg-in 0.2s ease-in forwards;
+  }
+
+  .nf-gradient {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.9);
+  }
+
+  .nf-inner {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+  }
+
+  .nf-top {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 20px;
+  }
+
+  .nf-logo {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    color: var(--nf-white);
+    text-decoration: none;
+    opacity: 0.8;
+    transition: opacity 0.1s ease-in-out;
+  }
+
+  .nf-logo:hover {
+    opacity: 1;
+  }
+
+  .nf-logo:focus-visible {
+    outline: 2px solid var(--nf-white);
+    outline-offset: 4px;
+  }
+
+  .nf-logo :global(.site-logo) {
+    font-size: 32px;
+  }
+
+  .nf-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding-inline: 16px;
+  }
+
+  .nf-content > div {
+    max-width: 100%;
+  }
+
+  .nf-title {
+    margin: 0;
+    text-align: center;
+    font-family: inherit;
+    font-size: 72px;
+    font-weight: 700;
+    line-height: 1.05556;
+    letter-spacing: normal;
+  }
+
+  .nf-word {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nf-char {
+    z-index: 1;
+    text-shadow: 0 0 0.2em;
+  }
+
+  .nf-char.is-dimmed {
+    opacity: 0.45;
+  }
+
+  .nf-copy {
+    margin: 16px 0 24px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .nf-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nf-button {
+    display: inline-block;
+    box-sizing: border-box;
+    height: 44px;
+    padding-inline: 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--nf-black);
+    background-color: var(--nf-white);
+    background-image: linear-gradient(
+      to top,
+      transparent 50%,
+      rgba(255, 255, 255, 0.3) 100%
+    );
+    background-origin: border-box;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 42px;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.1s ease-in-out;
+  }
+
+  .nf-button:hover {
+    color: var(--nf-black);
+    background-color: #eee;
+    background-image: linear-gradient(
+      to top,
+      transparent 50%,
+      rgba(255, 255, 255, 0.3) 100%
+    );
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+
+  .nf-button:focus-visible {
+    outline: 2px solid var(--nf-white);
+    outline-offset: 4px;
+  }
+
+  .nf-footer {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    left: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    line-height: 1.33333;
+  }
+
+  .nf-credit-link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  @keyframes nf-bg-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes nf-blur {
+    0% {
+      filter: blur(1px);
+    }
+    40% {
+      filter: blur(1px);
+    }
+    42% {
+      filter: blur();
+    }
+    44% {
+      filter: blur(2px);
+    }
+    46% {
+      filter: blur(1px);
+    }
+    100% {
+      filter: blur(1px);
+    }
+  }
+
+  @keyframes nf-fade {
+    0% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes nf-flicker {
+    0% {
+      opacity: 1;
+    }
+    10% {
+      opacity: 1;
+    }
+    10.1% {
+      opacity: 0;
+    }
+    11% {
+      opacity: 0;
+    }
+    11.1% {
+      opacity: 1;
+    }
+    12% {
+      opacity: 1;
+    }
+    12.1% {
+      opacity: 0;
+    }
+    13% {
+      opacity: 0;
+    }
+    13.1% {
+      opacity: 1;
+    }
+    70% {
+      opacity: 1;
+    }
+    71.9% {
+      opacity: 0;
+    }
+    72% {
+      opacity: 0;
+    }
+    72.1% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes nf-broken {
+    0% {
+      rotate: 0deg;
+    }
+    100% {
+      color: var(--nf-gray-800);
+      rotate: 33deg;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .nf-title {
+      font-size: 40px;
+      line-height: 1.2;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nf-background {
+      animation: none;
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nf-char.is-blur {
+      animation: nf-blur 6s linear infinite both;
+    }
+
+    .nf-char.is-late-fade {
+      animation:
+        nf-blur 10s linear infinite both,
+        nf-fade 5ms ease-in-out 4s infinite alternate both;
+    }
+
+    .nf-char.is-early-fade {
+      animation:
+        nf-blur 10s linear infinite both,
+        nf-fade 5ms ease-in-out 2s infinite alternate both;
+    }
+
+    .nf-char.is-flicker {
+      animation:
+        nf-blur 10s linear infinite both,
+        nf-flicker 1.3s linear 1s infinite normal none;
+    }
+
+    @supports (animation-timing-function: linear(0, 1)) {
+      .nf-char.is-broken {
+        z-index: 0;
+        transform-origin: 0 25%;
+        --nf-spring: linear(
+          0,
+          0.0026 0.3%,
+          0.0118 0.65%,
+          0.0457 1.31%,
+          0.1036 2.01%,
+          0.1864 2.76%,
+          0.3746 4.12%,
+          0.9287 7.64%,
+          1.0652 8.64%,
+          1.1752 9.6%,
+          1.2591,
+          1.3216 11.41%,
+          1.3449,
+          1.3627,
+          1.3754 12.77%,
+          1.3836 13.27%,
+          1.3859,
+          1.3853,
+          1.3821,
+          1.3764 14.68%,
+          1.3566 15.43%,
+          1.3234 16.28%,
+          1.2474 17.74%,
+          1.0221 21.46%,
+          0.9677 22.52%,
+          0.9265 23.47%,
+          0.897,
+          0.8748,
+          0.86 26.03%,
+          0.8521 26.94%,
+          0.8511 27.54%,
+          0.8533,
+          0.8588 28.85%,
+          0.8678 29.55%,
+          0.8967 31.11%,
+          0.9826 34.78%,
+          1.0186 36.59%,
+          1.034,
+          1.0456 38.6%,
+          1.0529 39.55%,
+          1.0569 40.56%,
+          1.0567 41.87%,
+          1.051 43.27%,
+          1.0399 44.83%,
+          1.0067 48.5%,
+          0.9932 50.26%,
+          0.9828,
+          0.9781 54.18%,
+          0.9781 55.54%,
+          0.9804 57.04%,
+          1.0024 63.88%,
+          1.0064 65.79%,
+          1.0083 67.65%,
+          1.0076 70.71%,
+          0.9991 77.55%,
+          0.9968 81.22%,
+          1.001 93.48%,
+          1.0008 99.97%
+        );
+        animation:
+          nf-blur 10s linear infinite both,
+          nf-broken 2s var(--nf-spring) forwards 6s;
+      }
+
+      .nf-char.is-broken.is-flicker {
+        animation:
+          nf-blur 10s linear infinite both,
+          nf-flicker 1.3s linear 1s infinite,
+          nf-broken 2s var(--nf-spring) forwards 6s;
+      }
+    }
+  }
+</style>

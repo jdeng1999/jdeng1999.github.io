@@ -93,7 +93,9 @@ const en = {
   "share.copy": "Copy URL",
   "share.copied": "Copied!",
   "404.title": "Page not found",
-  "404.back": "Go back home",
+  "404.subtitle":
+    "Hmm, the page you were looking for doesn’t seem to exist anymore.",
+  "404.back": "Back to Home",
   "index.writtenBy": "Written by",
   "index.heroDesc":
     "A space where curiosity turns into code. Exploring web development, software architecture, and everything that makes the tech world go round.",
@@ -550,6 +552,7 @@ const zh: typeof en = {
   "search.placeholder": "搜索文章、教程和想法...",
   "search.close": "关闭",
   "404.title": "页面不存在",
+  "404.subtitle": "嗯，你要找的页面似乎已经不存在了。",
   "404.back": "返回首页",
   "about.greeting": "你好，我是",
   "about.badge.dev": "🚀 开发者",
