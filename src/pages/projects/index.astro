@@ -5,7 +5,9 @@ import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import ProjectEntry from "@/components/ProjectEntry.astro";
 import projectsHeroLight from "@/assets/images/heroes/projects-hero-light.jpg";
+import projectsHeroLightMobile from "@/assets/images/heroes/projects-hero-light-mobile.jpg";
 import projectsHeroDark from "@/assets/images/heroes/projects-hero.jpg";
+import projectsHeroDarkMobile from "@/assets/images/heroes/projects-hero-mobile.jpg";
 import { projects, type ProjectLocale } from "@/data/projects";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
@@ -28,8 +30,11 @@ const metaDesc = t("projects.desc");
     >
       <HeroBackdropImage
         lightImage={projectsHeroLight}
+        lightMobileImage={projectsHeroLightMobile}
         darkImage={projectsHeroDark}
-        darkPosition="50% 46%"
+        darkMobileImage={projectsHeroDarkMobile}
+        lightPosition="50% 90%"
+        darkPosition="50% 85%"
       />
       <div class="projects-hero-inner hero-foreground">
         <h1 id="projects-hero-title" class="projects-hero-title">

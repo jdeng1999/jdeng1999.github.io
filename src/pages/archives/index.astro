@@ -5,7 +5,9 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import archivesHeroLight from "@/assets/images/heroes/archives-hero-light.jpg";
+import archivesHeroLightMobile from "@/assets/images/heroes/archives-hero-light-mobile.jpg";
 import archivesHeroDark from "@/assets/images/heroes/archives-hero.jpg";
+import archivesHeroDarkMobile from "@/assets/images/heroes/archives-hero-mobile.jpg";
 import ZodiacIcon from "@/components/ZodiacIcon.astro";
 import IconGallery from "@/assets/icons/IconGallery.svg";
 import { getEntryPath } from "@/utils/contentEntry";
@@ -68,7 +70,9 @@ let postIndex = 0;
     >
       <HeroBackdropImage
         lightImage={archivesHeroLight}
+        lightMobileImage={archivesHeroLightMobile}
         darkImage={archivesHeroDark}
+        darkMobileImage={archivesHeroDarkMobile}
       />
       <div class="archive-hero-inner hero-foreground">
         <h1 id="archive-hero-title" class="archive-hero-title">

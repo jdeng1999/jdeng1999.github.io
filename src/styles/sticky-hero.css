@@ -5,6 +5,8 @@ main .sticky-hero.sticky-hero {
   top: 0;
   margin-top: -0.27rem;
   z-index: 0;
+  height: 15.625rem;
+  min-height: 15.625rem;
   --hero-top-veil-strong: transparent;
   --hero-top-veil-mid: transparent;
   --hero-top-veil-soft: transparent;
@@ -130,6 +132,10 @@ main[class~="pb-12"] > .hero-content-layer {
 }
 
 @media (max-width: 767px) {
+  main .sticky-hero.sticky-hero {
+    padding-top: 5.875rem;
+  }
+
   .hero-content-layer::before {
     height: 1rem;
   }
@@ -140,6 +146,19 @@ main[class~="pb-12"] > .hero-content-layer {
 
   main .sticky-hero.sticky-hero::after {
     height: var(--hero-fade-height-mobile, 3.5rem);
+  }
+}
+
+@media (max-width: 379px) {
+  main .sticky-hero.sticky-hero {
+    padding-top: 4.4375rem;
+  }
+}
+
+@media (min-width: 768px) {
+  main .sticky-hero.sticky-hero {
+    height: 26.125rem;
+    min-height: 26.125rem;
   }
 }
 

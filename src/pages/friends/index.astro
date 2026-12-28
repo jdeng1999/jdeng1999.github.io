@@ -5,7 +5,9 @@ import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import FriendCard from "@/components/FriendCard.astro";
 import friendsHeroLight from "@/assets/images/heroes/friends-hero.jpg";
+import friendsHeroLightMobile from "@/assets/images/heroes/friends-hero-mobile.jpg";
 import friendsHeroDark from "@/assets/images/heroes/friends-hero-dark.jpg";
+import friendsHeroDarkMobile from "@/assets/images/heroes/friends-hero-dark-mobile.jpg";
 import { getFriends } from "@/data/friends";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
@@ -29,8 +31,9 @@ const metaDesc = t("friends.desc");
     >
       <HeroBackdropImage
         lightImage={friendsHeroLight}
+        lightMobileImage={friendsHeroLightMobile}
         darkImage={friendsHeroDark}
-        lightPosition="50% 48%"
+        darkMobileImage={friendsHeroDarkMobile}
       />
       <div class="friends-hero-inner hero-foreground">
         <h1 id="friends-hero-title" class="friends-hero-title">

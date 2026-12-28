@@ -5,7 +5,10 @@ import { getImage } from "astro:assets";
 interface Props {
   lightImage: ImageMetadata;
   darkImage: ImageMetadata;
+  lightMobileImage?: ImageMetadata;
+  darkMobileImage?: ImageMetadata;
   widths?: number[];
+  mobileWidths?: number[];
   avifQuality?: number;
   webpQuality?: number;
   class?: string;
@@ -16,16 +19,22 @@ interface Props {
 const {
   lightImage,
   darkImage,
-  widths = [640, 960, 1280, 1920, 2560, 3200, 3840],
-  avifQuality = 76,
-  webpQuality = 88,
+  lightMobileImage = lightImage,
+  darkMobileImage = darkImage,
+  widths = [1280, 1600, 1920, 2560, 3200, 3840],
+  mobileWidths = [400, 640, 800, 1024, 1280, 1600, 2048, 2560],
+  avifQuality = 84,
+  webpQuality = 92,
   class: className = "",
   lightPosition = "50% 50%",
   darkPosition = "50% 50%",
 } = Astro.props;
 
-const prepareImage = async (image: ImageMetadata) => {
-  const imageWidths = widths.filter(value => value <= image.width);
+const prepareImage = async (
+  image: ImageMetadata,
+  requestedWidths: number[]
+) => {
+  const imageWidths = requestedWidths.filter(value => value <= image.width);
   const resolvedWidths = imageWidths.length > 0 ? imageWidths : [image.width];
   const largestWidth = Math.max(...resolvedWidths);
 
@@ -61,9 +70,20 @@ const prepareImage = async (image: ImageMetadata) => {
   };
 };
 
+const prepareTheme = async (
+  desktopImage: ImageMetadata,
+  mobileImage: ImageMetadata
+) => {
+  const [desktop, mobile] = await Promise.all([
+    prepareImage(desktopImage, widths),
+    prepareImage(mobileImage, mobileWidths),
+  ]);
+  return { desktop, mobile };
+};
+
 const [lightSources, darkSources] = await Promise.all([
-  prepareImage(lightImage),
-  prepareImage(darkImage),
+  prepareTheme(lightImage, lightMobileImage),
+  prepareTheme(darkImage, darkMobileImage),
 ]);
 
 const variants = [
@@ -74,14 +94,34 @@ const variants = [
 
 {variants.map(({ theme, sources, position }) => (
   <picture class:list={["hero-backdrop", className]} data-hero-variant={theme}>
-    <source type="image/avif" srcset={sources.avifSrcSet} sizes="100vw" />
-    <source type="image/webp" srcset={sources.webpSrcSet} sizes="100vw" />
-    <img
-      src={sources.fallbackSrc}
-      srcset={sources.webpSrcSet}
+    <source
+      media="(max-width: 1279px)"
+      type="image/avif"
+      srcset={sources.mobile.avifSrcSet}
       sizes="100vw"
-      width={sources.width}
-      height={sources.height}
+    />
+    <source
+      media="(max-width: 1279px)"
+      type="image/webp"
+      srcset={sources.mobile.webpSrcSet}
+      sizes="100vw"
+    />
+    <source
+      type="image/avif"
+      srcset={sources.desktop.avifSrcSet}
+      sizes="100vw"
+    />
+    <source
+      type="image/webp"
+      srcset={sources.desktop.webpSrcSet}
+      sizes="100vw"
+    />
+    <img
+      src={sources.desktop.fallbackSrc}
+      srcset={sources.desktop.webpSrcSet}
+      sizes="100vw"
+      width={sources.desktop.width}
+      height={sources.desktop.height}
       alt=""
       aria-hidden="true"
       loading="lazy"
@@ -112,17 +152,8 @@ const variants = [
     display: block;
     width: 100%;
     height: var(--hero-image-height, 100%);
-    filter: blur(var(--hero-blur, 0px));
     object-fit: cover;
     object-position: var(--hero-image-position, center center);
-    will-change: filter;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .hero-backdrop img {
-      filter: none;
-      will-change: auto;
-    }
   }
 </style>
 

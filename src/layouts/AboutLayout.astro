@@ -5,7 +5,9 @@ import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import Layout from "./Layout.astro";
 import aboutHeroLight from "@/assets/images/heroes/about-hero-light.jpg";
+import aboutHeroLightMobile from "@/assets/images/heroes/about-hero-light-mobile.jpg";
 import aboutHeroDark from "@/assets/images/heroes/about-hero.jpg";
+import aboutHeroDarkMobile from "@/assets/images/heroes/about-hero-mobile.jpg";
 import { SITE } from "@/config";
 import { useTranslations } from "@/i18n/utils";
 
@@ -25,8 +27,9 @@ const t = useTranslations(locale);
     <section class="about-hero sticky-hero" aria-labelledby="about-hero-title">
       <HeroBackdropImage
         lightImage={aboutHeroLight}
+        lightMobileImage={aboutHeroLightMobile}
         darkImage={aboutHeroDark}
-        darkPosition="50% 42%"
+        darkMobileImage={aboutHeroDarkMobile}
       />
       <div class="about-hero-inner hero-foreground">
         <h1 id="about-hero-title" class="about-hero-title">
@@ -353,5 +356,16 @@ const t = useTranslations(locale);
     background: linear-gradient(90deg, var(--color-accent), transparent);
     border-radius: 999px;
     box-shadow: 0 0 8px color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+
+  @media (max-width: 379px) {
+    .about-hero-badges {
+      gap: 0.25rem;
+    }
+
+    .badge {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.72rem;
+    }
   }
 </style>

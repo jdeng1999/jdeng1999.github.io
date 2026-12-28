@@ -5,7 +5,9 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
 import galleriesHeroLight from "@/assets/images/heroes/galleries-hero-light.jpg";
+import galleriesHeroLightMobile from "@/assets/images/heroes/galleries-hero-light-mobile.jpg";
 import galleriesHeroDark from "@/assets/images/heroes/galleries-hero-dark.jpg";
+import galleriesHeroDarkMobile from "@/assets/images/heroes/galleries-hero-dark-mobile.jpg";
 import GalleryCard from "@/components/GalleryCard.astro";
 import { SITE } from "@/config";
 import { getGallerySlug } from "@/utils/contentEntry";
@@ -57,7 +59,10 @@ const galleries = rawGalleries
     >
       <HeroBackdropImage
         lightImage={galleriesHeroLight}
+        lightMobileImage={galleriesHeroLightMobile}
         darkImage={galleriesHeroDark}
+        darkMobileImage={galleriesHeroDarkMobile}
+        lightPosition="50% 40%"
       />
       <div class="galleries-hero-inner hero-foreground">
         <h1 id="galleries-hero-title" class="galleries-hero-title">

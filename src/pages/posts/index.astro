@@ -4,8 +4,10 @@ import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import HeroBackdropImage from "@/components/HeroBackdropImage.astro";
-import postsHeroLight from "@/assets/images/heroes/posts-hero.png";
+import postsHeroLight from "@/assets/images/heroes/posts-hero.jpg";
+import postsHeroLightMobile from "@/assets/images/heroes/posts-hero-mobile.jpg";
 import postsHeroDark from "@/assets/images/heroes/posts-hero-dark.jpg";
+import postsHeroDarkMobile from "@/assets/images/heroes/posts-hero-dark-mobile.jpg";
 import Card from "@/components/Card.astro";
 import "@pagefind/default-ui/css/ui.css";
 import type { ContentEntry } from "@/utils/contentEntry";
@@ -70,7 +72,9 @@ const metaDesc = t("posts.desc");
     <section class="posts-hero sticky-hero" aria-labelledby="posts-hero-title">
       <HeroBackdropImage
         lightImage={postsHeroLight}
+        lightMobileImage={postsHeroLightMobile}
         darkImage={postsHeroDark}
+        darkMobileImage={postsHeroDarkMobile}
       />
       <div class="posts-hero-inner hero-foreground">
         <h1 id="posts-hero-title" class="posts-hero-title">
