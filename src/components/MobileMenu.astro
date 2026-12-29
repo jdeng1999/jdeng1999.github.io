@@ -514,21 +514,6 @@ const accents = [
     transition: none;
   }
 
-  /* Restoring the menu after a language switch: show it already expanded so
-     the sheet does not replay its open animation. */
-  .mobile-menu.is-instant .mobile-menu-backdrop,
-  .mobile-menu.is-instant .mobile-menu-panel,
-  .mobile-menu.is-instant .mobile-nav-link,
-  .mobile-menu.is-instant .mobile-section-label,
-  .mobile-menu.is-instant .mobile-utility-row,
-  .mobile-menu.is-instant .mobile-accent-row {
-    transition: none !important;
-  }
-
-  :global(html:has(#mobile-menu.is-instant) .hamburger-line) {
-    transition: none !important;
-  }
-
   .mobile-menu.is-open .mobile-menu-panel {
     opacity: 1;
     transform: translateY(0) scale(1);

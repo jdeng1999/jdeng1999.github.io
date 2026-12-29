@@ -13,8 +13,6 @@ let moreCleanup: AbortController | null = null;
 let languageCleanup: AbortController | null = null;
 let scrollStateCleanup: AbortController | null = null;
 
-const MENU_LANGUAGE_KEY = "mobile-menu-open-after-language";
-
 let appearanceBound = false;
 let soundBound = false;
 let soundLevel: SoundLevel = 0;
@@ -188,7 +186,6 @@ function setupMobileNav() {
 
   const labelOpen = menuBtn.getAttribute("data-label-open") || "Open Menu";
   const labelClose = menuBtn.getAttribute("data-label-close") || "Close Menu";
-  const menuLanguageKey = MENU_LANGUAGE_KEY;
 
   // The header persists across language switches; keep the state-managed
   // trigger label in the current language without resetting the menu state.
@@ -212,18 +209,12 @@ function setupMobileNav() {
     mobileMenu.setAttribute("aria-hidden", "true");
   };
 
-  const openMenu = (instant = false) => {
+  const openMenu = () => {
     syncMenuTop();
-    if (instant) mobileMenu.classList.add("is-instant");
     menuBtn.setAttribute("aria-expanded", "true");
     menuBtn.setAttribute("aria-label", labelClose);
     mobileMenu.classList.add("is-open");
     mobileMenu.setAttribute("aria-hidden", "false");
-    if (instant) {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => mobileMenu.classList.remove("is-instant"));
-      });
-    }
   };
 
   syncMenuTop();
@@ -247,30 +238,12 @@ function setupMobileNav() {
   }
 
   mobileMenu.querySelectorAll("a").forEach(link => {
-    link.addEventListener(
-      "click",
-      () => {
-        if (link.hasAttribute("data-lang-toggle")) return;
-        closeMenu();
-      },
-      { signal }
-    );
+    link.addEventListener("click", closeMenu, { signal });
   });
 
-  // A language switch navigates, but the menu was open when the user pressed
-  // the toggle. Restore it already-expanded, without replaying the animation.
-  if (window.matchMedia("(max-width: 1023px)").matches) {
-    let reopenAfterLanguage = false;
-    try {
-      reopenAfterLanguage = sessionStorage.getItem(menuLanguageKey) === "1";
-      if (reopenAfterLanguage) sessionStorage.removeItem(menuLanguageKey);
-    } catch {
-      /* storage can be unavailable */
-    }
-    if (reopenAfterLanguage && !mobileMenu.classList.contains("is-open")) {
-      openMenu(true);
-    }
-  }
+  mobileMenu
+    .querySelector<HTMLElement>("#theme-btn-mobile")
+    ?.addEventListener("click", closeMenu, { signal });
 }
 
 function setupMorePopover() {
@@ -412,14 +385,6 @@ function setupLanguageToggle() {
           return;
         }
         switching = true;
-
-        if (document.querySelector("#mobile-menu.is-open")) {
-          try {
-            sessionStorage.setItem(MENU_LANGUAGE_KEY, "1");
-          } catch {
-            /* storage can be unavailable */
-          }
-        }
 
         try {
           const target = link.dataset.langToggle;
