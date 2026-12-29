@@ -36,7 +36,6 @@ const [blogPosts, galleryPosts] = await Promise.all([
     : Promise.resolve([]),
 ]);
 const posts = getSortedPosts([...blogPosts, ...galleryPosts]);
-const totalPosts = posts.length;
 
 const tagMap = new Map<string, { label: string; count: number }>();
 for (const post of posts) {
@@ -75,17 +74,12 @@ const metaDesc = t("posts.desc");
         lightMobileImage={postsHeroLightMobile}
         darkImage={postsHeroDark}
         darkMobileImage={postsHeroDarkMobile}
+        darkPosition="50% 70%"
       />
       <div class="posts-hero-inner hero-foreground">
         <h1 id="posts-hero-title" class="posts-hero-title">
           {t("posts.title")}
         </h1>
-        <p class="posts-hero-desc">{t("posts.desc")}</p>
-        <div class="posts-hero-meta">
-          <span>
-            {totalPosts} {t("posts.count")}
-          </span>
-        </div>
       </div>
     </section>
 

@@ -14,8 +14,6 @@ import { useTranslations } from "@/i18n/utils";
 
 const locale = (Astro.currentLocale || "en") as ProjectLocale;
 const t = useTranslations(locale);
-const countLabel =
-  projects.length === 1 ? t("projects.count") : t("projects.counts");
 
 const metaTitle = `${t("projects.title")} | ${SITE.title}`;
 const metaDesc = t("projects.desc");
@@ -33,19 +31,16 @@ const metaDesc = t("projects.desc");
         lightMobileImage={projectsHeroLightMobile}
         darkImage={projectsHeroDark}
         darkMobileImage={projectsHeroDarkMobile}
-        lightPosition="50% 90%"
-        darkPosition="50% 85%"
+        desktopFrom={768}
+        lightPosition="50% 89.5%"
+        lightMobilePosition="50% 74%"
+        darkPosition="50% 89.5%"
+        darkMobilePosition="50% 74%"
       />
       <div class="projects-hero-inner hero-foreground">
         <h1 id="projects-hero-title" class="projects-hero-title">
           {t("projects.title")}
         </h1>
-        <p class="projects-hero-desc">{t("projects.desc")}</p>
-        <div class="projects-hero-meta">
-          <span>
-            {projects.length} {countLabel}
-          </span>
-        </div>
       </div>
     </section>
 

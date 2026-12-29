@@ -55,25 +55,12 @@ const maxCount = Math.max(1, ...tagsWithCount.map(t => t.count));
         lightMobileImage={tagsHeroLightMobile}
         darkImage={tagsHeroDark}
         darkMobileImage={tagsHeroDarkMobile}
-        lightPosition="50% 100%"
         darkPosition="50% 58%"
       />
       <div class="tags-hero-inner hero-foreground">
         <h1 id="tags-hero-title" class="tags-hero-title">
           {t("tags.title")}
         </h1>
-        <p class="tags-hero-desc">{t("tags.desc")}</p>
-        <div class="tags-hero-meta">
-          <span>
-            {tagsWithCount.length} {t("tags.count")}
-          </span>
-          <span class="tags-hero-meta-dot" aria-hidden="true">
-            ·
-          </span>
-          <span>
-            {posts.length} {t("tags.postsCount")}
-          </span>
-        </div>
       </div>
     </section>
 

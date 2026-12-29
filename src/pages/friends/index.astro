@@ -15,8 +15,6 @@ import { useTranslations } from "@/i18n/utils";
 const locale = Astro.currentLocale === "zh" ? "zh" : "en";
 const t = useTranslations(locale);
 const friends = getFriends(locale);
-const countLabel =
-  friends.length === 1 ? t("friends.count") : t("friends.counts");
 
 const metaTitle = `${t("friends.title")} | ${SITE.title}`;
 const metaDesc = t("friends.desc");
@@ -39,12 +37,6 @@ const metaDesc = t("friends.desc");
         <h1 id="friends-hero-title" class="friends-hero-title">
           {t("friends.title")}
         </h1>
-        <p class="friends-hero-desc">{t("friends.desc")}</p>
-        <div class="friends-hero-meta">
-          <span>
-            {friends.length} {countLabel}
-          </span>
-        </div>
       </div>
     </section>
 
