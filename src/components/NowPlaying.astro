@@ -14,6 +14,7 @@
  * centered 3D carousel of every track in the playlist.
  */
 import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import IconSpotify from "@/assets/icons/IconSpotify.svg";
 import { SITE } from "@/config";
@@ -66,9 +67,16 @@ const formatTime = (seconds: number) =>
 const tracks = SITE.spotify.tracks.map(track => {
   const src = track.src ?? "";
   const isRemote = /^https?:\/\//i.test(src);
+  // During a production build `import.meta.url` points at the bundled server
+  // module, so also resolve the public file from the project root. Without
+  // that fallback every local track is incorrectly marked as missing and
+  // silently falls back to the Spotify iframe.
   const localPath =
     src.startsWith("/") && !isRemote
-      ? fileURLToPath(new URL(`../../public${src}`, import.meta.url))
+      ? ([
+          fileURLToPath(new URL(`../../public${src}`, import.meta.url)),
+          resolve(process.cwd(), "public", src.replace(/^\/+/, "")),
+        ].find(candidate => existsSync(candidate)) ?? "")
       : "";
   const isLocal =
     Boolean(src) && (isRemote || (localPath && existsSync(localPath)));

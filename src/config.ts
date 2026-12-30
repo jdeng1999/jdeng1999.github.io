@@ -60,7 +60,7 @@ export const SITE = {
         cover:
           "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e027e1f3e6047aba831cd3b4a4f",
         url: "https://open.spotify.com/track/2JMNA26jO8Yp6hN54xvhAv",
-        src: "",
+        src: "/audio/01-yuan-zou-gao-fei.mp3",
         duration: 222, // fallback duration in seconds, refined by the player
         lyricsId: 36142220,
         previewStart: 145.18982,
@@ -72,7 +72,7 @@ export const SITE = {
         cover:
           "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0287986e804018697f14194ace",
         url: "https://open.spotify.com/track/6lt8Z886tMHpNqzOFWX8Yn",
-        src: "",
+        src: "/audio/02-bones.mp3",
         duration: 169,
         lyricsId: 6376826,
         previewStart: 105.09529,
@@ -84,7 +84,7 @@ export const SITE = {
         cover:
           "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e024cd0b7f87e01a3a9c22c5e9f",
         url: "https://open.spotify.com/track/5XRTanuorhcM0OwlzCRzrh",
-        src: "",
+        src: "/audio/03-gu-xing-lei-live.mp3",
         duration: 307,
         lyricsId: 16609106,
         previewStart: 121.82564,
@@ -96,7 +96,7 @@ export const SITE = {
         cover:
           "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e029abdf14e6058bd3903686148",
         url: "https://open.spotify.com/track/4lIxdJw6W3Fg4vUIYCB0S5",
-        src: "",
+        src: "/audio/04-style.mp3",
         duration: 231,
         lyricsId: 32108325,
         previewStart: 148.3933,
@@ -108,7 +108,7 @@ export const SITE = {
         cover:
           "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0204fb26744f90018f52e6ebea",
         url: "https://open.spotify.com/track/2a3CGolEag3y3weurGvkLV",
-        src: "",
+        src: "/audio/05-zi-you-de-ni.mp3",
         duration: 296,
         lyricsId: 39571871,
         previewStart: null, // Spotify preview has no reliable start metadata.
@@ -120,7 +120,7 @@ export const SITE = {
         cover:
           "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e0218d892ab43ab283f1431c70d",
         url: "https://open.spotify.com/track/2RAzz66MFzOVu7dk1K9czY",
-        src: "",
+        src: "/audio/06-free-fall.mp3",
         duration: 237,
         lyricsId: 5890615,
         previewStart: null, // Spotify preview has no reliable start metadata.
@@ -132,7 +132,7 @@ export const SITE = {
         cover:
           "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e0252667a927da106f60947413a",
         url: "https://open.spotify.com/track/1jEAOrekJF0h2Rvf6mpCLd",
-        src: "",
+        src: "/audio/07-fa-ru-xue.mp3",
         duration: 301,
         lyricsId: 3050109,
         previewStart: 79.23267,
@@ -144,7 +144,7 @@ export const SITE = {
         cover:
           "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02a1d9c9969f2a7ed27e449a3c",
         url: "https://open.spotify.com/track/3w7hnMNX4zVZeBJ6LisTjT",
-        src: "",
+        src: "/audio/08-moonlight-mile-2009-mix.mp3",
         duration: 357,
         lyricsId: 27100169,
         previewStart: 227.06708,
@@ -156,7 +156,7 @@ export const SITE = {
         cover:
           "https://i.scdn.co/image/c192cf6b91d2983bea7d234bc9af42fbf63819f3",
         url: "https://open.spotify.com/track/7wL87unK7Vi96HM0I5vgB0",
-        src: "",
+        src: "/audio/09-liu-nian.mp3",
         duration: 276,
         lyricsId: 25287192,
         previewStart: 100.34166,

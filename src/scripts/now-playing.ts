@@ -602,7 +602,7 @@ const initNowPlaying = () => {
       }
     }
   } else if (storedState) {
-    source = storedState.source;
+    source = tracks[initialTrackIndex]?.isLocal ? "local" : storedState.source;
     playMode = storedState.mode;
     positionMs = storedState.position * 1000;
     restorePositionMs = positionMs;
