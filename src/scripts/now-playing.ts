@@ -461,7 +461,8 @@ const initNowPlaying = () => {
 
   root.querySelector<HTMLAudioElement>("[data-np-audio]")?.remove();
 
-  const audio = globalPlayer.audio;
+  let audio = globalPlayer.audio;
+  let wireLocalAudio: (element: HTMLAudioElement) => void = () => {};
 
   // One full card per track. Cloning the server card keeps the complete
   // markup in a single place while giving the deck four independent layers.
@@ -683,6 +684,7 @@ const initNowPlaying = () => {
       loader.src = nextSrc;
       preloadAudio = loader;
       preloadSrc = nextSrc;
+      wireLocalAudio(loader);
       loader.load();
     };
 
@@ -1411,6 +1413,41 @@ const initNowPlaying = () => {
 
     if (track.isLocal && !localFailed) {
       source = "local";
+      const canPromotePreload =
+        preloadAudio !== null &&
+        preloadSrc === track.src &&
+        navigator.userActivation?.isActive === true;
+
+      if (canPromotePreload && preloadAudio) {
+        if (preloadTimer) {
+          window.clearTimeout(preloadTimer);
+          preloadTimer = 0;
+        }
+        audio.pause();
+        audio = preloadAudio;
+        preloadAudio = null;
+        preloadSrc = "";
+        globalPlayer.audio = audio;
+        audio.muted = false;
+        audio.preload = "auto";
+        restorePending = false;
+        restoreWantsPlayback = false;
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          actualPlaybackDurationMs = audio.duration * 1000;
+          durationMs = audio.duration * 1000;
+          paintDuration();
+        }
+        root.dataset.npSource = "local";
+        if (autoplay) {
+          setPlaying(true);
+          playLocal(track);
+        } else {
+          setPlaying(false);
+        }
+        emitState();
+        return;
+      }
+
       // Stop any speculative warm-up before switching the real element; two
       // simultaneous range downloads for the same track only slow startup.
       stopLocalPreload();
@@ -2068,97 +2105,131 @@ const initNowPlaying = () => {
 
   // ── Local audio events ────────────────────────────────────────
   const audioEventOptions = { signal: audioListeners.signal };
-  audio.addEventListener("play", () => setPlaying(true), audioEventOptions);
-  audio.addEventListener(
-    "playing",
-    () => {
-      syncLocalPreload(800);
-    },
-    audioEventOptions
-  );
-  audio.addEventListener("pause", () => setPlaying(false), audioEventOptions);
-  audio.addEventListener(
-    "ended",
-    () => {
-      setPlaying(false);
-      advanceByMode();
-    },
-    audioEventOptions
-  );
-  audio.addEventListener(
-    "loadedmetadata",
-    () => {
-      if (Number.isFinite(audio.duration) && audio.duration > 0) {
-        actualPlaybackDurationMs = audio.duration * 1000;
-        durationMs = audio.duration * 1000;
-        paintDuration();
-      }
-      if (pendingSeekMs !== null) {
-        restorePending = false;
-        applyQueuedLocalSeek();
-        paintAllCards();
-      } else if (restorePending) {
-        restorePending = false;
-        const target = clamp(
-          restorePositionMs / 1000,
-          0,
-          Number.isFinite(audio.duration)
-            ? audio.duration
-            : Number.MAX_SAFE_INTEGER
-        );
-        audio.currentTime = target;
-        positionMs = target * 1000;
-        paintAllCards();
-      }
-      if (restoreWantsPlayback) {
-        restoreWantsPlayback = false;
-        resumePlayback();
-      }
-    },
-    audioEventOptions
-  );
-  audio.addEventListener(
-    "seeking",
-    () => {
-      if (source === "local" && pendingSeekMs !== null) {
-        paintProgress(pendingSeekMs);
-      }
-    },
-    audioEventOptions
-  );
-  audio.addEventListener(
-    "seeked",
-    () => {
-      if (source !== "local") return;
-      pendingSeekMs = null;
-      if (!isDragging) paintProgress(audio.currentTime * 1000);
-      saveMusicState();
-    },
-    audioEventOptions
-  );
-  audio.addEventListener(
-    "timeupdate",
-    () => {
-      if (!isDragging && pendingSeekMs === null) {
-        paintProgress(audio.currentTime * 1000);
+  const wiredAudioElements = new WeakSet<HTMLAudioElement>();
+
+  const bindLocalAudio = (element: HTMLAudioElement) => {
+    if (wiredAudioElements.has(element)) return;
+    wiredAudioElements.add(element);
+    const isActive = () => element === audio;
+
+    element.addEventListener(
+      "play",
+      () => {
+        if (isActive()) setPlaying(true);
+      },
+      audioEventOptions
+    );
+    element.addEventListener(
+      "playing",
+      () => {
+        if (isActive()) syncLocalPreload(400);
+      },
+      audioEventOptions
+    );
+    element.addEventListener(
+      "pause",
+      () => {
+        if (isActive()) setPlaying(false);
+      },
+      audioEventOptions
+    );
+    element.addEventListener(
+      "ended",
+      () => {
+        if (!isActive()) return;
+        setPlaying(false);
+        advanceByMode();
+      },
+      audioEventOptions
+    );
+    element.addEventListener(
+      "loadedmetadata",
+      () => {
+        if (!isActive()) return;
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          actualPlaybackDurationMs = audio.duration * 1000;
+          durationMs = audio.duration * 1000;
+          paintDuration();
+        }
+        if (pendingSeekMs !== null) {
+          restorePending = false;
+          applyQueuedLocalSeek();
+          paintAllCards();
+        } else if (restorePending) {
+          restorePending = false;
+          const target = clamp(
+            restorePositionMs / 1000,
+            0,
+            Number.isFinite(audio.duration)
+              ? audio.duration
+              : Number.MAX_SAFE_INTEGER
+          );
+          audio.currentTime = target;
+          positionMs = target * 1000;
+          paintAllCards();
+        }
+        if (restoreWantsPlayback) {
+          restoreWantsPlayback = false;
+          resumePlayback();
+        }
+      },
+      audioEventOptions
+    );
+    element.addEventListener(
+      "seeking",
+      () => {
+        if (!isActive()) return;
+        if (source === "local" && pendingSeekMs !== null) {
+          paintProgress(pendingSeekMs);
+        }
+      },
+      audioEventOptions
+    );
+    element.addEventListener(
+      "seeked",
+      () => {
+        if (!isActive() || source !== "local") return;
+        pendingSeekMs = null;
+        if (!isDragging) paintProgress(audio.currentTime * 1000);
         saveMusicState();
-      }
-    },
-    audioEventOptions
-  );
-  audio.addEventListener(
-    "error",
-    () => {
-      if (source !== "local") return;
-      localFailed = true;
-      source = "spotify";
-      pendingSeekMs = null;
-      stopLocalPreload();
-      const track = tracks[playbackIndex];
-      if (track) void connectSpotify(track, isPlaying);
-    },
-    audioEventOptions
-  );
+      },
+      audioEventOptions
+    );
+    element.addEventListener(
+      "timeupdate",
+      () => {
+        if (!isActive()) return;
+        if (!isDragging && pendingSeekMs === null) {
+          paintProgress(audio.currentTime * 1000);
+          saveMusicState();
+        }
+      },
+      audioEventOptions
+    );
+    element.addEventListener(
+      "error",
+      () => {
+        if (!isActive()) {
+          if (element === preloadAudio) {
+            preloadAudio = null;
+            preloadSrc = "";
+          }
+          return;
+        }
+        if (source !== "local") return;
+        localFailed = true;
+        source = "spotify";
+        pendingSeekMs = null;
+        stopLocalPreload();
+        const track = tracks[playbackIndex];
+        if (track) void connectSpotify(track, isPlaying);
+      },
+      audioEventOptions
+    );
+  };
+
+  wireLocalAudio = bindLocalAudio;
+  bindLocalAudio(audio);
 
   const canStartDeckDrag = (target: EventTarget | null) =>
     !(target instanceof Element) ||
