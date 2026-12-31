@@ -110,6 +110,8 @@ if (!first) {
 
 const payload = {
   tracks,
+  // Used only when the current static host ignores HTTP Range requests.
+  audioFallbackOrigin: SITE.website.replace(/\/$/, ""),
   labels: {
     eyebrow: label,
     lyricsLoading: lyricsLoadingLabel,

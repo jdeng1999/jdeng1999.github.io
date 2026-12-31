@@ -44,6 +44,7 @@ type MusicLabels = {
 
 type MusicPayload = {
   tracks: MusicTrack[];
+  audioFallbackOrigin?: string;
   labels: MusicLabels;
 };
 
@@ -1656,6 +1657,64 @@ const initNowPlaying = () => {
       return;
     }
     seekToRatio(nextRatio);
+  };
+
+  const isRelativeAudioSrc = (src: string) =>
+    src.startsWith("/") && !/^https?:\/\//i.test(src);
+
+  // Cloudflare Pages (dengj.pages.dev) answers media requests with 200 and no
+  // Accept-Ranges/206 support, which leaves HTMLMediaElement.seekable empty and
+  // makes every progress-bar seek restart at 0. Probe the host once and, only
+  // when byte ranges are missing, serve the bundled files from the GitHub Pages
+  // deployment which supports Range requests.
+  const resolveRangeFriendlyAudioSources = async () => {
+    const origin = (data.audioFallbackOrigin ?? "").replace(/\/+$/, "");
+    if (!origin) return;
+    const sample = tracks.find(
+      track => track.isLocal && isRelativeAudioSrc(track.src)
+    );
+    if (!sample) return;
+
+    let supportsRange = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 4000);
+    try {
+      const response = await fetch(sample.src, {
+        headers: { Range: "bytes=0-1" },
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      supportsRange =
+        response.status === 206 &&
+        Boolean(response.headers.get("content-range"));
+      void response.body?.cancel().catch(() => {
+        /* the probe body is tiny or already aborted */
+      });
+    } catch {
+      // If the probe itself fails, keep the same-origin source untouched.
+      return;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+    if (supportsRange || lifecycle.signal.aborted) return;
+
+    tracks.forEach(track => {
+      if (!track.isLocal || !isRelativeAudioSrc(track.src)) return;
+      try {
+        track.src = new URL(track.src, `${origin}/`).href;
+      } catch {
+        /* keep the relative source if the fallback URL is invalid */
+      }
+    });
+
+    if (source !== "local" || !audio.getAttribute("src")) return;
+    if ((audio.currentSrc || audio.src).startsWith(`${origin}/`)) return;
+    const resume = isPlaying || !audio.paused;
+    const startAtMs =
+      Number.isFinite(audio.currentTime) && audio.readyState >= 1
+        ? audio.currentTime * 1000
+        : positionMs;
+    loadPlaybackTrack(playbackIndex, resume, startAtMs);
   };
 
   let deckCardHeight = 0;
@@ -4411,6 +4470,7 @@ const initNowPlaying = () => {
   );
 
   // ── Initialise ────────────────────────────────────────────────
+  void resolveRangeFriendlyAudioSources();
   setActiveCard(deckCards[0]!);
   setMode(playMode);
 
