@@ -1110,7 +1110,6 @@ const initNowPlaying = () => {
     paintPlaybackCards();
     saveMusicState();
     emitState();
-    if (playing) syncLocalPreload(650);
   };
 
   const paintDuration = () => {
@@ -1412,6 +1411,9 @@ const initNowPlaying = () => {
 
     if (track.isLocal && !localFailed) {
       source = "local";
+      // Stop any speculative warm-up before switching the real element; two
+      // simultaneous range downloads for the same track only slow startup.
+      stopLocalPreload();
       pauseSpotify();
       audio.pause();
       audio.preload = "auto";
@@ -1425,7 +1427,6 @@ const initNowPlaying = () => {
       } else {
         setPlaying(false);
       }
-      syncLocalPreload(autoplay ? 650 : 180);
       emitState();
       return;
     }
@@ -2068,6 +2069,13 @@ const initNowPlaying = () => {
   // ── Local audio events ────────────────────────────────────────
   const audioEventOptions = { signal: audioListeners.signal };
   audio.addEventListener("play", () => setPlaying(true), audioEventOptions);
+  audio.addEventListener(
+    "playing",
+    () => {
+      syncLocalPreload(800);
+    },
+    audioEventOptions
+  );
   audio.addEventListener("pause", () => setPlaying(false), audioEventOptions);
   audio.addEventListener(
     "ended",
