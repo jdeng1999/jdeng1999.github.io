@@ -93,6 +93,10 @@ const tracks = SITE.spotify.tracks.map(track => {
     spotifyUri: match ? `spotify:track:${match[1]}` : "",
     duration: track.duration,
     lyricsId: track.lyricsId,
+    lyricsOffsetMs:
+      "lyricsOffsetMs" in track && typeof track.lyricsOffsetMs === "number"
+        ? track.lyricsOffsetMs
+        : 0,
     previewStart: track.previewStart,
   };
 });
@@ -409,10 +413,6 @@ const totalLabel = formatTime(first.duration);
     user-select: none;
   }
 
-  .now-playing[data-np-moving="true"] .np-body {
-    pointer-events: none;
-  }
-
   .np-card.np-clone {
     position: absolute;
     top: 0;
@@ -491,23 +491,28 @@ const totalLabel = formatTime(first.duration);
     pointer-events: none;
   }
 
-  .np-card[data-np-role="1"]:hover .np-hover-title,
-  .np-card[data-np-role="2"]:hover .np-hover-title {
-    opacity: 1;
-    transform: none;
+  @media (hover: hover) and (pointer: fine) {
+    .np-card[data-np-role="1"]:hover .np-hover-title,
+    .np-card[data-np-role="2"]:hover .np-hover-title {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   .np-card[data-np-role="3"] .np-hover-title {
     display: none;
   }
 
-  .np-card:hover {
-    box-shadow:
-      0 16px 34px -26px
-        color-mix(in srgb, var(--color-foreground) 42%, transparent),
-      inset 0 0 0 1px
-        color-mix(in srgb, var(--color-foreground) 7%, transparent),
-      inset 0 1px 0 color-mix(in srgb, var(--color-foreground) 9%, transparent);
+  @media (hover: hover) and (pointer: fine) {
+    .np-card:hover {
+      box-shadow:
+        0 16px 34px -26px
+          color-mix(in srgb, var(--color-foreground) 42%, transparent),
+        inset 0 0 0 1px
+          color-mix(in srgb, var(--color-foreground) 7%, transparent),
+        inset 0 1px 0
+          color-mix(in srgb, var(--color-foreground) 9%, transparent);
+    }
   }
 
   .np-art {
@@ -652,6 +657,7 @@ const totalLabel = formatTime(first.duration);
   }
 
   .np-open {
+    position: relative;
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -662,11 +668,26 @@ const totalLabel = formatTime(first.duration);
     text-transform: uppercase;
     color: color-mix(in srgb, var(--color-foreground) 42%, transparent);
     text-decoration: none;
-    transition: color 0.2s ease;
+    transition: color 0.18s ease;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .np-open:hover {
+  .np-open::after {
+    position: absolute;
+    inset: -0.45rem -0.25rem;
+    content: "";
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .np-open:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  .np-open:active {
     color: var(--color-accent);
+    opacity: 0.72;
   }
 
   .np-open:focus-visible {
@@ -880,6 +901,13 @@ const totalLabel = formatTime(first.duration);
     min-width: 0;
     cursor: pointer;
     touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .np-seek::before {
+    position: absolute;
+    inset: -0.45rem 0;
+    content: "";
   }
 
   .np-seek:focus-visible {
@@ -896,7 +924,7 @@ const totalLabel = formatTime(first.duration);
     overflow: hidden;
     border-radius: 999px;
     background: color-mix(in srgb, var(--color-foreground) 14%, transparent);
-    transition: height 0.18s ease;
+    transition: height 0.16s cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   .np-seek-fill {
@@ -921,7 +949,7 @@ const totalLabel = formatTime(first.duration);
     transform: translate(-50%, -50%) scale(0.7);
     transition:
       opacity 0.18s ease,
-      transform 0.18s ease;
+      transform 0.18s cubic-bezier(0.23, 1, 0.32, 1);
     pointer-events: none;
   }
 
@@ -937,12 +965,23 @@ const totalLabel = formatTime(first.duration);
     display: none;
   }
 
-  .np-seek:hover .np-seek-rail,
+  @media (hover: hover) and (pointer: fine) {
+    .np-seek:hover .np-seek-rail {
+      height: 3px;
+    }
+
+    .np-seek:hover .np-seek-thumb {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+
+  .np-seek:active .np-seek-rail,
   .np-seek[data-dragging="true"] .np-seek-rail {
     height: 3px;
   }
 
-  .np-seek:hover .np-seek-thumb,
+  .np-seek:active .np-seek-thumb,
   .np-seek:focus-visible .np-seek-thumb,
   .np-seek[data-dragging="true"] .np-seek-thumb {
     opacity: 1;
@@ -957,6 +996,7 @@ const totalLabel = formatTime(first.duration);
   }
 
   .np-skip {
+    position: relative;
     display: inline-grid;
     flex: none;
     width: 1.7rem;
@@ -966,15 +1006,36 @@ const totalLabel = formatTime(first.duration);
     border-radius: 999px;
     background: transparent;
     color: color-mix(in srgb, var(--color-foreground) 44%, transparent);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition:
-      color 0.2s ease,
-      background-color 0.2s ease,
-      transform 0.2s ease;
+      color 0.18s ease,
+      background-color 0.18s ease,
+      transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .np-skip:hover {
+  .np-skip::before,
+  .np-toggle::before,
+  .np-restart::before,
+  .np-mode::before {
+    position: absolute;
+    inset: -0.25rem;
+    border-radius: 999px;
+    content: "";
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .np-skip:hover {
+      color: var(--color-accent);
+      transform: translateY(-1px);
+    }
+  }
+
+  .np-skip:active {
     color: var(--color-accent);
-    transform: translateY(-1px);
+    transform: scale(0.92);
+    transition-duration: 0.1s;
   }
 
   .np-skip:focus-visible,
@@ -1005,39 +1066,58 @@ const totalLabel = formatTime(first.duration);
     border-radius: 999px;
     background: transparent;
     color: var(--color-accent);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition:
-      color 0.2s ease,
-      transform 0.2s ease;
+      color 0.18s ease,
+      transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .np-toggle:hover {
-    color: color-mix(in srgb, var(--color-accent) 80%, #ffffff);
-    transform: translateY(-1px);
+  @media (hover: hover) and (pointer: fine) {
+    .np-toggle:hover {
+      color: color-mix(in srgb, var(--color-accent) 80%, #ffffff);
+      transform: translateY(-1px);
+    }
   }
 
   .np-toggle:active {
-    transform: translateY(0);
+    transform: scale(0.92);
+    transition-duration: 0.1s;
   }
 
   .np-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
     width: 0.95rem;
     height: 0.95rem;
     fill: currentColor;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    transition:
+      opacity 0.12s ease,
+      transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+    pointer-events: none;
   }
 
   .np-icon-pause {
-    display: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.84);
   }
 
   .np-card[data-np-playing="true"] .np-icon-play {
-    display: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.84);
   }
 
   .np-card[data-np-playing="true"] .np-icon-pause {
-    display: block;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
   }
 
   .np-restart {
+    position: relative;
     display: inline-grid;
     flex: none;
     width: 1.7rem;
@@ -1048,13 +1128,25 @@ const totalLabel = formatTime(first.duration);
     border-radius: 999px;
     background: transparent;
     color: color-mix(in srgb, var(--color-foreground) 46%, transparent);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition:
-      color 0.2s ease,
-      background-color 0.2s ease;
+      color 0.18s ease,
+      background-color 0.18s ease,
+      transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .np-restart:hover {
+  @media (hover: hover) and (pointer: fine) {
+    .np-restart:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  .np-restart:active {
     color: var(--color-accent);
+    transform: scale(0.92);
+    transition-duration: 0.1s;
   }
 
   .np-restart svg {
@@ -1068,6 +1160,7 @@ const totalLabel = formatTime(first.duration);
   }
 
   .np-mode {
+    position: relative;
     display: inline-grid;
     flex: none;
     width: 1.7rem;
@@ -1080,13 +1173,24 @@ const totalLabel = formatTime(first.duration);
     background: transparent;
     color: color-mix(in srgb, var(--color-foreground) 46%, transparent);
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition:
-      color 0.2s ease,
-      background-color 0.2s ease;
+      color 0.18s ease,
+      background-color 0.18s ease,
+      transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .np-mode:hover {
+  @media (hover: hover) and (pointer: fine) {
+    .np-mode:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  .np-mode:active {
     color: var(--color-accent);
+    transform: scale(0.92);
+    transition-duration: 0.1s;
   }
 
   .np-mode:focus-visible {
@@ -1097,6 +1201,16 @@ const totalLabel = formatTime(first.duration);
   .np-mode[data-mode="repeat"],
   .np-mode[data-mode="shuffle"] {
     color: var(--color-accent);
+  }
+
+  .np-skip:disabled,
+  .np-toggle:disabled,
+  .np-restart:disabled,
+  .np-mode:disabled,
+  .np-open[aria-disabled="true"] {
+    opacity: 0.35;
+    cursor: not-allowed;
+    transform: none;
   }
 
   .np-mode svg {
@@ -1192,10 +1306,11 @@ const totalLabel = formatTime(first.duration);
     --np-expand-halo-opacity: 0.92;
     position: fixed;
     inset: 0;
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    max-height: none;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -1325,6 +1440,7 @@ const totalLabel = formatTime(first.duration);
   .np-expand.is-closing::after {
     opacity: 0;
     transition-delay: 0s;
+    transition-duration: 0.3s;
   }
 
   @keyframes np-expand-flare {
@@ -1379,6 +1495,7 @@ const totalLabel = formatTime(first.duration);
   .np-expand.is-closing .np-expand-halo {
     opacity: 0;
     transition-delay: 0s;
+    transition-duration: 0.3s;
   }
 
   html[data-theme="light"] .np-expand-halo {
@@ -1862,6 +1979,7 @@ const totalLabel = formatTime(first.duration);
 
   .np-expand.is-closing .np-expand-glass {
     opacity: 0;
+    transition-duration: 0.3s;
   }
 
   .np-expand-stage {
@@ -1887,6 +2005,7 @@ const totalLabel = formatTime(first.duration);
 
   .np-expand.is-closing .np-expand-stage {
     opacity: 0;
+    transition-duration: 0.3s;
   }
 
   .np-expand-card {
@@ -1995,14 +2114,22 @@ const totalLabel = formatTime(first.duration);
     background: transparent;
     color: color-mix(in srgb, var(--color-foreground) 58%, transparent);
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     opacity: 0;
     pointer-events: none;
     transition:
       opacity 0.3s ease,
-      color 0.18s ease;
+      color 0.18s ease,
+      transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   .np-expand.is-ui-ready .np-expand-close {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .np-expand.is-opening .np-expand-close {
     opacity: 1;
     pointer-events: auto;
   }
@@ -2012,8 +2139,15 @@ const totalLabel = formatTime(first.duration);
     pointer-events: none;
   }
 
-  .np-expand-close:hover {
-    color: var(--color-accent);
+  .np-expand-close:active {
+    transform: scale(0.9);
+    transition-duration: 0.1s;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .np-expand-close:hover {
+      color: var(--color-accent);
+    }
   }
 
   .np-expand-close:focus-visible {
@@ -2092,9 +2226,14 @@ const totalLabel = formatTime(first.duration);
       color 0.2s ease;
   }
 
-  .np-expand-wheel:hover,
   .np-expand-wheel:focus-visible {
     color: color-mix(in srgb, var(--color-foreground) 60%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .np-expand-wheel:hover {
+      color: color-mix(in srgb, var(--color-foreground) 60%, transparent);
+    }
   }
 
   .np-expand-wheel:focus-visible {
@@ -2180,9 +2319,6 @@ const totalLabel = formatTime(first.duration);
     pointer-events: none;
     transform-origin: top left;
     will-change: transform, opacity;
-    transition:
-      transform 0.44s cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 0.18s ease;
   }
 
   .np-fly-card .np-body {

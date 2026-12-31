@@ -63,6 +63,7 @@ export const SITE = {
         src: "/audio/01-yuan-zou-gao-fei.m4a",
         duration: 222, // fallback duration in seconds, refined by the player
         lyricsId: 36142220,
+        lyricsOffsetMs: -700, // local master starts ~0.7s earlier than LRCLIB
         previewStart: 145.18982,
       },
       {
@@ -87,6 +88,7 @@ export const SITE = {
         src: "/audio/03-gu-xing-lei-live.m4a",
         duration: 307,
         lyricsId: 16609106,
+        lyricsOffsetMs: 1500, // local live master leads LRCLIB by ~1.5s
         previewStart: 121.82564,
       },
       {
@@ -159,6 +161,7 @@ export const SITE = {
         src: "/audio/09-liu-nian.m4a",
         duration: 276,
         lyricsId: 25287192,
+        lyricsOffsetMs: -750, // local master runs ~0.75s ahead of LRCLIB
         previewStart: 100.34166,
       },
     ],

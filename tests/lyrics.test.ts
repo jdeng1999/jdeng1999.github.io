@@ -100,3 +100,31 @@ test("resolveLyricsTime maps previews, full tracks, and unavailable offsets", ()
     100_000
   );
 });
+
+test("resolveLyricsTime applies verified local master offsets", () => {
+  assert.equal(
+    resolveLyricsTime({
+      isPlayback: true,
+      source: "local",
+      positionMs: 25_190,
+      previewStart: null,
+      actualPlaybackDurationMs: 222_842,
+      trackDurationMs: 222_000,
+      lyricsOffsetMs: -700,
+    }),
+    25_890
+  );
+
+  assert.equal(
+    resolveLyricsTime({
+      isPlayback: true,
+      source: "local",
+      positionMs: 23_600,
+      previewStart: null,
+      actualPlaybackDurationMs: 310_009,
+      trackDurationMs: 307_000,
+      lyricsOffsetMs: 1_500,
+    }),
+    22_100
+  );
+});

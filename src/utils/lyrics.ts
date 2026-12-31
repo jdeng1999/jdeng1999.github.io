@@ -10,6 +10,7 @@ export type LyricsTimeContext = {
   previewStart: number | null;
   actualPlaybackDurationMs: number;
   trackDurationMs: number;
+  lyricsOffsetMs?: number;
 };
 
 const LRC_TIME_TAG = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g;
@@ -86,12 +87,15 @@ export const resolveLyricsTime = ({
   previewStart,
   actualPlaybackDurationMs,
   trackDurationMs,
+  lyricsOffsetMs,
 }: LyricsTimeContext): number | null => {
   if (!isPlayback) {
     return previewStart == null ? 0 : previewStart * 1_000;
   }
 
-  if (source === "local") return positionMs;
+  if (source === "local") {
+    return positionMs - (lyricsOffsetMs ?? 0);
+  }
 
   const isFullTrack =
     actualPlaybackDurationMs > 0 &&

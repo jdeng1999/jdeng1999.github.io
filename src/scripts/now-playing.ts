@@ -1,4 +1,5 @@
 import { soundGain } from "@/scripts/sound";
+import { gsap } from "gsap";
 import {
   findLyricIndex,
   parseLrc,
@@ -17,6 +18,7 @@ type MusicTrack = {
   spotifyUri: string;
   duration: number;
   lyricsId: number | null;
+  lyricsOffsetMs: number;
   previewStart: number | null;
 };
 
@@ -558,7 +560,9 @@ const initNowPlaying = () => {
   let source: "local" | "spotify" = "local";
   let isPlaying = false;
   let isDragging = false;
+  let seekPointerId = -1;
   let pendingSeekMs: number | null = null;
+  let pendingSeekRatio: number | null = null;
   let positionMs = 0;
   let durationMs = tracks[initialTrackIndex]!.duration * 1000;
   let actualPlaybackDurationMs = 0;
@@ -571,6 +575,8 @@ const initNowPlaying = () => {
   } | null = null;
   let spotifySeekToken = 0;
   let localPlayToken = 0;
+  let progressFrame = 0;
+  let lastProgressPaintAt = 0;
   let spotifyController: SpotifyEmbedController | null =
     globalPlayer.spotifyController;
   let spotifyUri = globalPlayer.spotifyUri;
@@ -875,6 +881,7 @@ const initNowPlaying = () => {
       previewStart: track.previewStart,
       actualPlaybackDurationMs,
       trackDurationMs: track.duration * 1000,
+      lyricsOffsetMs: track.lyricsOffsetMs,
     });
 
     if (status !== "ready" || !record || lyricTime == null) {
@@ -1033,6 +1040,49 @@ const initNowPlaying = () => {
     }
   };
 
+  // While a pointer is down on a card that is not the active playback track,
+  // show the scrubbed position immediately on that card without changing the
+  // sounding track until the user releases.
+  const paintSeekPreview = (
+    card: HTMLElement,
+    trackIndex: number,
+    ratio: number
+  ) => {
+    const track = tracks[trackIndex];
+    if (!track) return;
+    const total =
+      trackIndex === playbackIndex ? durationMs : track.duration * 1000;
+    const nextRatio = clamp(ratio, 0, 1);
+    const position = nextRatio * total;
+    const label = formatTime(position);
+    paintedProgress.delete(card);
+    card.dataset.npProgress = "active";
+    const seek = card.querySelector<HTMLElement>("[data-np-seek]");
+    const fill = card.querySelector<HTMLElement>("[data-np-fill]");
+    const currentText = card.querySelector<HTMLElement>("[data-np-current]");
+    const totalText = card.querySelector<HTMLElement>("[data-np-total]");
+    if (totalText) totalText.textContent = formatTime(total);
+    if (currentText) currentText.textContent = label;
+    seek?.style.setProperty("--np-p", `${nextRatio * 100}%`);
+    seek?.setAttribute("aria-valuemax", String(Math.round(total / 1000)));
+    seek?.setAttribute("aria-valuenow", String(Math.round(position / 1000)));
+    seek?.setAttribute("aria-valuetext", label);
+    if (fill) fill.style.opacity = "1";
+  };
+
+  const restoreSeekPreview = (card: HTMLElement, trackIndex: number) => {
+    if (trackIndex === playbackIndex) {
+      const currentMs =
+        source === "local" && Number.isFinite(audio.currentTime)
+          ? audio.currentTime * 1000
+          : positionMs;
+      paintProgress(currentMs);
+      return;
+    }
+    paintedProgress.delete(card);
+    paintCardProgress(card);
+  };
+
   const paintCard = (card: HTMLElement) => {
     paintCardState(card);
     paintCardProgress(card);
@@ -1102,6 +1152,40 @@ const initNowPlaying = () => {
     expandedCards.forEach(({ el }) => paint(el));
   };
 
+  // Drive progress and lyric highlighting from the audio element's real
+  // currentTime on every frame while a local track is sounding. `timeupdate`
+  // only fires a few times per second, which leaves progress and lyric changes
+  // visibly behind the actual vocal.
+  const ensureLocalProgressLoop = () => {
+    if (progressFrame) return;
+    const tick = (now: number) => {
+      progressFrame = 0;
+      if (!isPlaying || source !== "local") return;
+      if (!isDragging && pendingSeekMs === null) {
+        const currentMs = Number.isFinite(audio.currentTime)
+          ? audio.currentTime * 1000
+          : positionMs;
+        if (
+          now - lastProgressPaintAt >= 24 &&
+          Math.abs(currentMs - positionMs) >= 6
+        ) {
+          lastProgressPaintAt = now;
+          paintProgress(currentMs);
+        }
+      }
+      if (isPlaying && source === "local") {
+        progressFrame = requestAnimationFrame(tick);
+      }
+    };
+    progressFrame = requestAnimationFrame(tick);
+  };
+
+  const stopLocalProgressLoop = () => {
+    if (!progressFrame) return;
+    cancelAnimationFrame(progressFrame);
+    progressFrame = 0;
+  };
+
   const setPlaying = (playing: boolean) => {
     const changed =
       isPlaying !== playing || root.dataset.npPlaying !== String(playing);
@@ -1112,6 +1196,8 @@ const initNowPlaying = () => {
     paintPlaybackCards();
     saveMusicState();
     emitState();
+    if (playing && source === "local") ensureLocalProgressLoop();
+    else if (!playing && source === "local") stopLocalProgressLoop();
   };
 
   const paintDuration = () => {
@@ -1131,7 +1217,12 @@ const initNowPlaying = () => {
     const limitMs = Number.isFinite(audio.duration)
       ? audio.duration * 1000
       : durationMs;
-    const targetMs = clamp(pendingSeekMs, 0, Math.max(limitMs, 0));
+    const targetMs =
+      pendingSeekRatio !== null &&
+      Number.isFinite(audio.duration) &&
+      audio.duration > 0
+        ? clamp(pendingSeekRatio * audio.duration * 1000, 0, limitMs)
+        : clamp(pendingSeekMs, 0, Math.max(limitMs, 0));
     pendingSeekMs = targetMs;
     paintProgress(targetMs);
 
@@ -1141,11 +1232,15 @@ const initNowPlaying = () => {
       return false;
     }
 
-    if (!audio.seeking) pendingSeekMs = null;
+    if (!audio.seeking) {
+      pendingSeekMs = null;
+      pendingSeekRatio = null;
+    }
     return true;
   };
 
   const stopLocalAudio = () => {
+    stopLocalProgressLoop();
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
@@ -1369,9 +1464,25 @@ const initNowPlaying = () => {
     return spotifyController;
   };
 
-  const playLocal = (track: MusicTrack) => {
-    const token = ++localPlayToken;
-    void audio.play().catch(error => {
+  const fallbackLocalToSpotify = (
+    track: MusicTrack,
+    autoplay: boolean,
+    startAtSeconds: number
+  ) => {
+    localFailed = true;
+    stopLocalProgressLoop();
+    stopLocalPreload();
+    pendingSeekMs = null;
+    pendingSeekRatio = null;
+    source = "spotify";
+    root.dataset.npSource = "spotify";
+    void connectSpotify(track, autoplay, startAtSeconds);
+  };
+
+  const playLocal = (track: MusicTrack, token = localPlayToken) => {
+    const playPromise = audio.play();
+    if (!playPromise) return;
+    void playPromise.catch(error => {
       // Ignore a rejection from a track that has already been switched away
       // from (or a newer play attempt for the same card).
       if (token !== localPlayToken) return;
@@ -1383,28 +1494,38 @@ const initNowPlaying = () => {
         setPlaying(false);
         return;
       }
-      localFailed = true;
-      source = "spotify";
-      void connectSpotify(track, true);
+      fallbackLocalToSpotify(track, true, positionMs / 1000);
     });
   };
 
-  const loadPlaybackTrack = (targetIndex: number, autoplay: boolean) => {
+  const loadPlaybackTrack = (
+    targetIndex: number,
+    autoplay: boolean,
+    startAtMs = 0,
+    startRatio: number | null = null
+  ) => {
     const track = tracks[targetIndex];
     if (!track) return;
     void ensureLyricsForTrack(targetIndex);
 
     const previousPlaybackIndex = playbackIndex;
     playbackIndex = targetIndex;
-    localPlayToken += 1;
+    const token = ++localPlayToken;
+    stopLocalProgressLoop();
     actualPlaybackDurationMs = 0;
-    pendingSeekMs = null;
+    pendingSeekRatio = startRatio;
+    durationMs = track.duration * 1000;
+    const requestedMs =
+      startRatio !== null
+        ? clamp(startRatio, 0, 1) * durationMs
+        : clamp(startAtMs, 0, durationMs);
+    const shouldSeek = startRatio !== null || startAtMs > 0;
+    pendingSeekMs = shouldSeek ? requestedMs : null;
     // `endedHandled` intentionally survives a Spotify end-of-preview handoff:
     // stale playback updates from the previous URI must not skip a track.
     // The next update below the end threshold clears it again.
     localFailed = false;
-    durationMs = track.duration * 1000;
-    positionMs = 0;
+    positionMs = shouldSeek ? requestedMs : 0;
     setPlaying(false);
     if (previousPlaybackIndex !== targetIndex) {
       paintTrackCards(previousPlaybackIndex);
@@ -1413,6 +1534,7 @@ const initNowPlaying = () => {
 
     if (track.isLocal && !localFailed) {
       source = "local";
+      root.dataset.npUnavailable = "false";
       const canPromotePreload =
         preloadAudio !== null &&
         preloadSrc === track.src &&
@@ -1435,12 +1557,24 @@ const initNowPlaying = () => {
         if (Number.isFinite(audio.duration) && audio.duration > 0) {
           actualPlaybackDurationMs = audio.duration * 1000;
           durationMs = audio.duration * 1000;
+          if (pendingSeekRatio !== null) {
+            pendingSeekMs = clamp(pendingSeekRatio, 0, 1) * durationMs;
+          }
           paintDuration();
         }
         root.dataset.npSource = "local";
+        if (pendingSeekMs !== null) {
+          const targetSeconds = pendingSeekMs / 1000;
+          try {
+            audio.currentTime = targetSeconds;
+          } catch {
+            /* metadata may not be ready yet; loadedmetadata will retry */
+          }
+          applyQueuedLocalSeek();
+        }
         if (autoplay) {
           setPlaying(true);
-          playLocal(track);
+          playLocal(track, token);
         } else {
           setPlaying(false);
         }
@@ -1456,11 +1590,21 @@ const initNowPlaying = () => {
       audio.preload = "auto";
       audio.src = track.src;
       audio.load();
+      if (pendingSeekMs !== null) {
+        // Setting currentTime before metadata is available stores the browser's
+        // default playback start position, so play() starts at the requested
+        // timestamp instead of briefly sounding from 0 and then jumping.
+        try {
+          audio.currentTime = pendingSeekMs / 1000;
+        } catch {
+          /* loadedmetadata below applies the queued seek */
+        }
+      }
       root.dataset.npSource = "local";
 
       if (autoplay) {
         setPlaying(true);
-        playLocal(track);
+        playLocal(track, token);
       } else {
         setPlaying(false);
       }
@@ -1469,14 +1613,18 @@ const initNowPlaying = () => {
     }
 
     source = "spotify";
+    stopLocalProgressLoop();
+    pendingSeekMs = null;
+    pendingSeekRatio = null;
     stopLocalPreload();
     stopLocalAudio();
     root.dataset.npSource = "spotify";
+    const startAtSeconds = shouldSeek ? positionMs / 1000 : 0;
     if (spotifyController) {
-      void connectSpotify(track, autoplay);
+      void connectSpotify(track, autoplay, startAtSeconds);
     } else if (autoplay) {
       requestedPlay = true;
-      void connectSpotify(track, true);
+      void connectSpotify(track, true, startAtSeconds);
     } else {
       setPlaying(false);
     }
@@ -1486,16 +1634,39 @@ const initNowPlaying = () => {
 
   const pauseCurrent = () => {
     localPlayToken += 1;
-    if (source === "local") audio.pause();
-    else spotifyController?.pause();
+    if (source === "local") {
+      audio.pause();
+      stopLocalProgressLoop();
+      setPlaying(false);
+    } else {
+      spotifyController?.pause();
+    }
     syncLocalPreload(160);
   };
 
+  const seekToTrackRatio = (trackIndex: number, ratio: number) => {
+    const track = tracks[trackIndex];
+    if (!track) return;
+    const nextRatio = clamp(ratio, 0, 1);
+    if (trackIndex !== playbackIndex) {
+      // Switching from another track's scrubber must be a single operation:
+      // load the target, apply the requested ratio once metadata knows the
+      // real duration, and start playback there.
+      loadPlaybackTrack(trackIndex, true, 0, nextRatio);
+      return;
+    }
+    seekToRatio(nextRatio);
+  };
+
+  let deckCardHeight = 0;
   const getCardHeight = () => serverCard.offsetHeight || 0;
 
   const syncStageHeight = () => {
     const height = getCardHeight();
-    if (height > 0) stage.style.height = `${height}px`;
+    if (height > 0) {
+      deckCardHeight = height;
+      stage.style.height = `${height}px`;
+    }
   };
 
   const applyDeckWindow = () => {
@@ -1669,9 +1840,46 @@ const initNowPlaying = () => {
 
   let deckOffset = 0;
   let deckTarget = 0;
-  let deckFrame = 0;
-  let deckVelocity = 0;
   let springing = false;
+  let deckTween: gsap.core.Tween | null = null;
+  const deckProxy = { offset: 0 };
+  const deckControlSelectors = [
+    "[data-np-prev]",
+    "[data-np-toggle]",
+    "[data-np-next]",
+    "[data-np-restart]",
+    "[data-np-mode]",
+  ];
+  let deckProxyRects: Array<{
+    selector: string;
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }> = [];
+  let deckProxyPointerId = -1;
+  let deckProxySelector = "";
+  let deckProxyDownX = 0;
+  let deckProxyDownY = 0;
+  let deckProxyMoved = false;
+
+  const captureDeckControlRects = () => {
+    const body = getBody(activeCard);
+    if (!body) return;
+    deckProxyRects = [];
+    deckControlSelectors.forEach(selector => {
+      const control = body.querySelector<HTMLElement>(selector);
+      if (!control) return;
+      const rect = control.getBoundingClientRect();
+      deckProxyRects.push({
+        selector,
+        left: rect.left - 4,
+        top: rect.top - 4,
+        right: rect.right + 4,
+        bottom: rect.bottom + 4,
+      });
+    });
+  };
 
   let draggingDeck = false;
   let dragPointerId = -1;
@@ -1684,6 +1892,7 @@ const initNowPlaying = () => {
   let deckDownTime = 0;
   let deckTapCandidate = false;
   let deckMoved = false;
+  let deckDragPending = false;
 
   let wheelAccum = 0;
   let wheelTimer = 0;
@@ -1693,9 +1902,13 @@ const initNowPlaying = () => {
   const pendingMoves: Array<{ direction: 1 | -1 }> = [];
 
   const clampDrag = (value: number) => Math.max(-1, Math.min(1, value));
+  const prefersReducedMotion = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const startDeck = () => {
-    if (!deckFrame) deckFrame = requestAnimationFrame(deckTick);
+  const killDeckTween = () => {
+    if (!deckTween) return;
+    deckTween.kill();
+    deckTween = null;
   };
 
   const commitIfNeeded = () => {
@@ -1721,8 +1934,8 @@ const initNowPlaying = () => {
     const previousIndex = index;
     deckOffset = 0;
     deckTarget = 0;
-    deckVelocity = 0;
     springing = false;
+    deckProxy.offset = 0;
     preparedPrevious = null;
 
     setActiveCard(deckCards[0]!);
@@ -1736,78 +1949,112 @@ const initNowPlaying = () => {
     return true;
   };
 
-  const deckTick = () => {
-    if (draggingDeck) {
-      const diff = deckTarget - deckOffset;
-      deckOffset += diff * 0.3;
-      if (Math.abs(diff) < 0.001) deckOffset = deckTarget;
-    } else if (springing) {
-      deckVelocity = (deckVelocity + (deckTarget - deckOffset) * 0.16) * 0.78;
-      deckOffset += deckVelocity;
+  const drainPendingMoves = () => {
+    if (draggingDeck || springing || !pendingMoves.length) return;
+    const next = pendingMoves.shift()!;
+    slideToTrack(next.direction);
+  };
 
-      if (deckTarget !== 0) {
-        if (
-          (deckTarget > 0 && deckOffset >= deckTarget) ||
-          (deckTarget < 0 && deckOffset <= deckTarget)
-        ) {
-          deckOffset = deckTarget;
-          commitIfNeeded();
-        }
-      } else if (
-        Math.abs(deckOffset) < 0.004 &&
-        Math.abs(deckVelocity) < 0.003
-      ) {
-        deckOffset = 0;
-        deckVelocity = 0;
-        springing = false;
-        restorePreparedPreviousCard();
-      }
-    } else {
-      const diff = deckTarget - deckOffset;
-      deckOffset += diff * 0.26;
-      if (Math.abs(diff) < 0.001) deckOffset = deckTarget;
-      if (deckOffset >= 1 || deckOffset <= -1) commitIfNeeded();
-    }
-
+  const finishDeckAnimation = (target: number) => {
+    deckTween = null;
+    springing = false;
+    deckOffset = target;
+    deckProxy.offset = target;
     renderDeck();
-
-    const moving =
-      draggingDeck || springing || Math.abs(deckTarget - deckOffset) > 0.0005;
-
-    if (moving) {
-      deckFrame = requestAnimationFrame(deckTick);
-    } else {
-      deckFrame = 0;
-      if (pendingMoves.length) {
-        const next = pendingMoves.shift()!;
-        slideToTrack(next.direction);
+    if (target !== 0) {
+      if (commitIfNeeded()) {
+        renderDeck();
       }
+    } else {
+      restorePreparedPreviousCard();
+      renderDeck();
     }
+    drainPendingMoves();
+  };
+
+  const animateDeckTo = (
+    target: number,
+    velocityPerSecond = 0,
+    fixedDuration?: number
+  ) => {
+    killDeckTween();
+    deckTarget = target;
+    springing = true;
+    deckProxy.offset = deckOffset;
+
+    if (prefersReducedMotion() || Math.abs(target - deckOffset) < 0.0005) {
+      finishDeckAnimation(target);
+      return;
+    }
+
+    const distance = Math.abs(target - deckOffset);
+    const duration = fixedDuration
+      ? fixedDuration
+      : clamp(
+          0.2 +
+            distance * 0.18 -
+            Math.min(Math.abs(velocityPerSecond), 3) * 0.04,
+          0.22,
+          0.44
+        );
+
+    deckTween = gsap.to(deckProxy, {
+      offset: target,
+      duration,
+      ease: "power3.out",
+      overwrite: true,
+      onUpdate: () => {
+        deckOffset = deckProxy.offset;
+        renderDeck();
+      },
+      onComplete: () => finishDeckAnimation(target),
+    });
   };
 
   const slideToTrack = (direction: 1 | -1) => {
     if (visibleCount < 2) return;
     if (direction < 0) preparePreviousCard();
     else restorePreparedPreviousCard();
-    springing = false;
-    deckVelocity = 0;
+    captureDeckControlRects();
     const base = Math.round(deckOffset);
-    deckTarget = clampDrag(base + direction);
-    startDeck();
+    animateDeckTo(
+      clampDrag(base + direction),
+      0,
+      base + direction === 0 ? 0.24 : 0.34
+    );
   };
 
-  const requestMove = (direction: 1 | -1) => {
+  const requestMove = (direction: 1 | -1, maxQueue = 6) => {
     const busy =
-      draggingDeck || springing || Math.abs(deckTarget - deckOffset) > 0.0005;
+      draggingDeck ||
+      springing ||
+      deckTween !== null ||
+      Math.abs(deckTarget - deckOffset) > 0.0005 ||
+      pendingMoves.length > 0;
 
     if (busy) {
-      if (pendingMoves.length < 6) {
+      if (pendingMoves.length < maxQueue) {
         pendingMoves.push({ direction });
       }
       return;
     }
 
     slideToTrack(direction);
+  };
+
+  // Index the deck will land on once the in-flight slide and queued moves
+  // finish. Button presses use this so a burst of clicks resolves to the
+  // final card even while the previous slide is still animating.
+  const projectedBrowseIndex = () => {
+    const count = tracks.length;
+    if (!count) return 0;
+    const activeDirection =
+      springing && deckTarget !== 0 ? Math.sign(deckTarget) : 0;
+    const queued = pendingMoves.reduce(
+      (total, move) => total + move.direction,
+      activeDirection
+    );
+    return (((index + queued) % count) + count) % count;
   };
 
   const resumePlayback = () => {
@@ -1862,6 +2109,7 @@ const initNowPlaying = () => {
     const count = tracks.length;
     if (!count) return;
     preparedPrevious = null;
+    killDeckTween();
 
     const next = ((centerIndex % count) + count) % count;
     const deferContent = expandedOpen && !expandedClosing;
@@ -1876,10 +2124,11 @@ const initNowPlaying = () => {
 
     deckOffset = 0;
     deckTarget = 0;
-    deckVelocity = 0;
     springing = false;
+    deckProxy.offset = 0;
     draggingDeck = false;
     dragPointerId = -1;
+    deckDragPending = false;
     pendingMoves.length = 0;
     wheelAccum = 0;
     if (deferContent) {
@@ -1924,8 +2173,15 @@ const initNowPlaying = () => {
   ) => {
     const target = skipTarget(direction, fromIndex);
     if (target === null) return;
-    setDeckWindow(target);
-    revealExpandedTarget(target);
+    if (expandedOpen) {
+      revealExpandedTarget(target);
+    } else if (playMode === "shuffle") {
+      setDeckWindow(target);
+    } else {
+      // Let the stack slide one complete card while playback switches at the
+      // same moment. Extra presses queue directions so the last click wins.
+      requestMove(direction, 32);
+    }
     if (target === playbackIndex) {
       if (autoplay) resumePlayback();
     } else {
@@ -1934,11 +2190,15 @@ const initNowPlaying = () => {
   };
 
   const nextTrack = (forceAutoplay?: boolean) => {
-    skipPlayback(1, index, forceAutoplay ?? isPlaying);
+    skipPlayback(
+      1,
+      expandedOpen ? index : projectedBrowseIndex(),
+      forceAutoplay ?? isPlaying
+    );
   };
 
   const previousTrack = () => {
-    skipPlayback(-1, index, isPlaying);
+    skipPlayback(-1, expandedOpen ? index : projectedBrowseIndex(), isPlaying);
   };
 
   const advanceByMode = () => {
@@ -2066,11 +2326,13 @@ const initNowPlaying = () => {
 
     if (source === "local") {
       pendingSeekMs = ms;
+      pendingSeekRatio = null;
       applyQueuedLocalSeek();
       return;
     }
 
     pendingSeekMs = null;
+    pendingSeekRatio = null;
     spotifyController?.seek(seconds);
   };
 
@@ -2122,7 +2384,9 @@ const initNowPlaying = () => {
     element.addEventListener(
       "playing",
       () => {
-        if (isActive()) syncLocalPreload(400);
+        if (!isActive()) return;
+        ensureLocalProgressLoop();
+        syncLocalPreload(400);
       },
       audioEventOptions
     );
@@ -2137,6 +2401,7 @@ const initNowPlaying = () => {
       "ended",
       () => {
         if (!isActive()) return;
+        stopLocalProgressLoop();
         setPlaying(false);
         advanceByMode();
       },
@@ -2176,6 +2441,14 @@ const initNowPlaying = () => {
       audioEventOptions
     );
     element.addEventListener(
+      "canplay",
+      () => {
+        if (!isActive() || source !== "local" || pendingSeekMs === null) return;
+        if (applyQueuedLocalSeek()) paintAllCards();
+      },
+      audioEventOptions
+    );
+    element.addEventListener(
       "seeking",
       () => {
         if (!isActive()) return;
@@ -2190,6 +2463,7 @@ const initNowPlaying = () => {
       () => {
         if (!isActive() || source !== "local") return;
         pendingSeekMs = null;
+        pendingSeekRatio = null;
         if (!isDragging) paintProgress(audio.currentTime * 1000);
         saveMusicState();
       },
@@ -2217,12 +2491,10 @@ const initNowPlaying = () => {
           return;
         }
         if (source !== "local") return;
-        localFailed = true;
-        source = "spotify";
-        pendingSeekMs = null;
-        stopLocalPreload();
         const track = tracks[playbackIndex];
-        if (track) void connectSpotify(track, isPlaying);
+        if (track) {
+          fallbackLocalToSpotify(track, isPlaying, positionMs / 1000);
+        }
       },
       audioEventOptions
     );
@@ -2242,19 +2514,130 @@ const initNowPlaying = () => {
     return card && deckCards.includes(card) ? card : null;
   };
 
+  // While a deck slide is running, the physical buttons move with their card.
+  // Keep the settled control hit areas active so a rapid click burst still
+  // reaches the current front card's control instead of falling through to
+  // the card surface or being lost.
+  stack.addEventListener(
+    "pointerdown",
+    event => {
+      if (event.button !== 0 || (!springing && !deckTween)) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest(
+          "button, a, input, [role='slider'], [role='button']"
+        )
+      ) {
+        return;
+      }
+      const hit = deckProxyRects.find(
+        rect =>
+          event.clientX >= rect.left &&
+          event.clientX <= rect.right &&
+          event.clientY >= rect.top &&
+          event.clientY <= rect.bottom
+      );
+      if (!hit) return;
+      event.preventDefault();
+      event.stopPropagation();
+      deckProxyPointerId = event.pointerId;
+      deckProxySelector = hit.selector;
+      deckProxyDownX = event.clientX;
+      deckProxyDownY = event.clientY;
+      deckProxyMoved = false;
+      try {
+        stack.setPointerCapture?.(event.pointerId);
+      } catch {
+        /* pointer may already be gone */
+      }
+    },
+    { capture: true }
+  );
+
+  stack.addEventListener(
+    "pointermove",
+    event => {
+      if (event.pointerId !== deckProxyPointerId) return;
+      if (
+        Math.hypot(
+          event.clientX - deckProxyDownX,
+          event.clientY - deckProxyDownY
+        ) > 8
+      ) {
+        deckProxyMoved = true;
+      }
+    },
+    { capture: true }
+  );
+
+  const endDeckProxyClick = (event: PointerEvent) => {
+    if (event.pointerId !== deckProxyPointerId) return;
+    const selector = deckProxySelector;
+    const shouldClick = event.type === "pointerup" && !deckProxyMoved;
+    deckProxyPointerId = -1;
+    deckProxySelector = "";
+    try {
+      if (stack.hasPointerCapture?.(event.pointerId)) {
+        stack.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      /* capture may already be released */
+    }
+    if (!shouldClick) return;
+    event.preventDefault();
+    event.stopPropagation();
+    activeCard.querySelector<HTMLButtonElement>(selector)?.click();
+  };
+
+  stack.addEventListener("pointerup", endDeckProxyClick, { capture: true });
+  stack.addEventListener("pointercancel", endDeckProxyClick, { capture: true });
+  stack.addEventListener("lostpointercapture", event => {
+    if (event.pointerId === deckProxyPointerId) {
+      deckProxyPointerId = -1;
+      deckProxySelector = "";
+    }
+  });
+
   stack.addEventListener("pointerdown", event => {
     if (event.button !== 0 || !canStartDeckDrag(event.target)) return;
+    if (draggingDeck) return;
     if (visibleCount < 2) return;
     if (!deckCardAtPoint(event.clientX, event.clientY)) return;
 
     event.preventDefault();
+    const animating = springing || deckTween !== null;
+    if (animating) {
+      // Defer grabbing the moving stack until the pointer actually travels;
+      // a plain tap must not freeze an in-flight card slide.
+      dragPointerId = event.pointerId;
+      dragStartY = event.clientY;
+      dragStartOffset = deckOffset;
+      deckProxy.offset = deckOffset;
+      dragLastRaw = deckOffset;
+      dragLastTime = performance.now();
+      dragVelocity = 0;
+      deckTarget = deckOffset;
+      deckDownTarget = event.target;
+      deckDownTime = performance.now();
+      deckTapCandidate = false;
+      deckMoved = false;
+      deckDragPending = true;
+      try {
+        stack.setPointerCapture?.(event.pointerId);
+      } catch {
+        /* pointer may already be gone */
+      }
+      return;
+    }
+
+    killDeckTween();
     draggingDeck = true;
     springing = false;
-    deckVelocity = 0;
     pendingMoves.length = 0;
     dragPointerId = event.pointerId;
     dragStartY = event.clientY;
     dragStartOffset = deckOffset;
+    deckProxy.offset = deckOffset;
     dragLastRaw = deckOffset;
     dragLastTime = performance.now();
     dragVelocity = 0;
@@ -2271,13 +2654,31 @@ const initNowPlaying = () => {
     } catch {
       /* pointer may already be gone on very fast taps */
     }
-    startDeck();
+    renderDeck();
   });
 
   stack.addEventListener("pointermove", event => {
+    if (deckDragPending && event.pointerId === dragPointerId) {
+      if (Math.abs(event.clientY - dragStartY) <= 6) return;
+      deckDragPending = false;
+      killDeckTween();
+      draggingDeck = true;
+      springing = false;
+      pendingMoves.length = 0;
+      dragStartY = event.clientY;
+      dragStartOffset = deckOffset;
+      deckProxy.offset = deckOffset;
+      dragLastRaw = deckOffset;
+      dragLastTime = performance.now();
+      dragVelocity = 0;
+      deckTarget = deckOffset;
+      deckMoved = true;
+      renderDeck();
+      return;
+    }
     if (!draggingDeck || event.pointerId !== dragPointerId) return;
 
-    const height = getCardHeight();
+    const height = deckCardHeight || getCardHeight();
     if (!height) return;
 
     const now = performance.now();
@@ -2290,13 +2691,26 @@ const initNowPlaying = () => {
 
     if (Math.abs(event.clientY - dragStartY) > 6) deckMoved = true;
 
-    deckTarget = clampDrag(raw);
+    deckOffset = clampDrag(raw);
+    deckTarget = deckOffset;
     if (deckTarget < 0) preparePreviousCard();
     else restorePreparedPreviousCard();
-    startDeck();
+    renderDeck();
   });
 
   const endDeckDrag = (event: PointerEvent) => {
+    if (deckDragPending && event.pointerId === dragPointerId) {
+      deckDragPending = false;
+      dragPointerId = -1;
+      try {
+        if (stack.hasPointerCapture?.(event.pointerId)) {
+          stack.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        /* capture may already be released */
+      }
+      return;
+    }
     if (!draggingDeck || event.pointerId !== dragPointerId) return;
     draggingDeck = false;
     dragPointerId = -1;
@@ -2318,16 +2732,16 @@ const initNowPlaying = () => {
     deckTapCandidate = false;
     deckDownTarget = null;
 
-    if (performance.now() - dragLastTime > 90) dragVelocity = 0;
+    const cancelled = event.type !== "pointerup";
+    if (cancelled || performance.now() - dragLastTime > 90) dragVelocity = 0;
     const projected = deckOffset + dragVelocity * 200;
     let target = 0;
-    if (projected > 0.5) target = 1;
-    else if (projected < -0.5) target = -1;
+    if (!cancelled) {
+      if (projected > 0.5) target = 1;
+      else if (projected < -0.5) target = -1;
+    }
 
-    deckTarget = target;
-    deckVelocity = Math.max(-0.16, Math.min(0.16, dragVelocity * 18));
-    springing = true;
-    startDeck();
+    animateDeckTo(target, cancelled ? 0 : dragVelocity * 1000);
 
     if (!wasTap || !tapTarget) return;
 
@@ -2350,6 +2764,14 @@ const initNowPlaying = () => {
 
   stack.addEventListener("pointerup", endDeckDrag);
   stack.addEventListener("pointercancel", endDeckDrag);
+  stack.addEventListener("lostpointercapture", event => {
+    if (
+      (draggingDeck || deckDragPending) &&
+      event.pointerId === dragPointerId
+    ) {
+      endDeckDrag(event as PointerEvent);
+    }
+  });
 
   root.addEventListener(
     "wheel",
@@ -2383,6 +2805,95 @@ const initNowPlaying = () => {
     { passive: false }
   );
 
+  const bindSeekControl = (
+    seek: HTMLElement,
+    card: HTMLElement,
+    getTrackIndex: () => number,
+    canUse: () => boolean
+  ) => {
+    const finish = (event: PointerEvent, commit: boolean) => {
+      if (!isDragging || event.pointerId !== seekPointerId) return;
+      const trackIndex = getTrackIndex();
+      const ratio = ratioFromPointer(event, seek);
+      const valid = commit && canUse();
+      isDragging = false;
+      seekPointerId = -1;
+      delete seek.dataset.dragging;
+      try {
+        if (seek.hasPointerCapture?.(event.pointerId)) {
+          seek.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        /* capture may already be released */
+      }
+
+      if (valid) seekToTrackRatio(trackIndex, ratio);
+      else restoreSeekPreview(card, trackIndex);
+    };
+
+    seek.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || isDragging) return;
+      if (!canUse()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      isDragging = true;
+      seekPointerId = event.pointerId;
+      seek.dataset.dragging = "true";
+      try {
+        seek.setPointerCapture?.(event.pointerId);
+      } catch {
+        /* pointer may already be gone on a very fast tap */
+      }
+      const trackIndex = getTrackIndex();
+      const ratio = ratioFromPointer(event, seek);
+      if (trackIndex === playbackIndex) {
+        paintProgress(ratio * durationMs);
+      } else {
+        paintSeekPreview(card, trackIndex, ratio);
+      }
+    });
+
+    seek.addEventListener("pointermove", event => {
+      if (!isDragging || event.pointerId !== seekPointerId || !canUse()) {
+        return;
+      }
+      const trackIndex = getTrackIndex();
+      const ratio = ratioFromPointer(event, seek);
+      if (trackIndex === playbackIndex) {
+        paintProgress(ratio * durationMs);
+      } else {
+        paintSeekPreview(card, trackIndex, ratio);
+      }
+    });
+
+    seek.addEventListener("pointerup", event => finish(event, true));
+    seek.addEventListener("pointercancel", event => finish(event, false));
+    seek.addEventListener("lostpointercapture", event => {
+      if (isDragging && event.pointerId === seekPointerId) {
+        finish(event, false);
+      }
+    });
+    seek.addEventListener("keydown", event => {
+      if (!canUse()) return;
+      const trackIndex = getTrackIndex();
+      const isCurrent = trackIndex === playbackIndex;
+      const totalMs = isCurrent
+        ? durationMs
+        : (tracks[trackIndex]?.duration ?? 0) * 1000;
+      let next = isCurrent ? positionMs / 1000 : 0;
+      if (event.key === "ArrowRight") next += 5;
+      else if (event.key === "ArrowLeft") next -= 5;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = totalMs / 1000;
+      else return;
+
+      event.preventDefault();
+      const nextMs = clamp(next * 1000, 0, Math.max(totalMs, 0));
+      if (isCurrent) seekToSeconds(nextMs / 1000);
+      else seekToTrackRatio(trackIndex, totalMs > 0 ? nextMs / totalMs : 0);
+    });
+  };
+
   // ── Per-card controls ─────────────────────────────────────────
   const wireCard = (card: HTMLElement) => {
     const body = getBody(card);
@@ -2397,8 +2908,6 @@ const initNowPlaying = () => {
     const seek = body.querySelector<HTMLElement>("[data-np-seek]");
 
     const cardIndex = () => cardTrackIndex(card);
-    const isPlaybackCard = () => cardIndex() === playbackIndex;
-
     toggle?.addEventListener("click", () => {
       if (card !== activeCard) return;
       togglePlayback(cardIndex());
@@ -2423,46 +2932,7 @@ const initNowPlaying = () => {
     });
 
     if (seek) {
-      seek.addEventListener("pointerdown", event => {
-        if (event.button !== 0) return;
-        if (card !== activeCard || !isPlaybackCard()) return;
-        isDragging = true;
-        seek.dataset.dragging = "true";
-        seek.setPointerCapture?.(event.pointerId);
-        paintProgress(ratioFromPointer(event, seek) * durationMs);
-      });
-
-      seek.addEventListener("pointermove", event => {
-        if (card !== activeCard || !isDragging || !isPlaybackCard()) return;
-        paintProgress(ratioFromPointer(event, seek) * durationMs);
-      });
-
-      const endSeek = (event: PointerEvent) => {
-        if (!isDragging) return;
-        const wasPlaybackCard = card === activeCard && isPlaybackCard();
-        isDragging = false;
-        delete seek.dataset.dragging;
-        if (wasPlaybackCard) seekToRatio(ratioFromPointer(event, seek));
-
-        if (seek.hasPointerCapture?.(event.pointerId)) {
-          seek.releasePointerCapture(event.pointerId);
-        }
-      };
-
-      seek.addEventListener("pointerup", endSeek);
-      seek.addEventListener("pointercancel", endSeek);
-      seek.addEventListener("keydown", event => {
-        if (card !== activeCard || !isPlaybackCard()) return;
-        let next = positionMs / 1000;
-        if (event.key === "ArrowRight") next += 5;
-        else if (event.key === "ArrowLeft") next -= 5;
-        else if (event.key === "Home") next = 0;
-        else if (event.key === "End") next = durationMs / 1000;
-        else return;
-
-        event.preventDefault();
-        seekToSeconds(next);
-      });
+      bindSeekControl(seek, card, cardIndex, () => card === activeCard);
     }
   };
 
@@ -2483,7 +2953,6 @@ const initNowPlaying = () => {
   let expandedStep = 70;
   let expandedBelowSteps: number[] = [];
   let expandedWheelShift = 0;
-  let expandedOpenTimer = 0;
   let expandedCloseTimer = 0;
   let expandedReturnFocus: HTMLElement | null = null;
   let expandedPreviousOverflow = "";
@@ -2493,6 +2962,7 @@ const initNowPlaying = () => {
   let expandedFly: HTMLElement | null = null;
   let expandedInteractionReady = false;
   let expandedRevealTimers: number[] = [];
+  let expandedRevealAnimations: Animation[] = [];
   let expandedSuppressClickUntil = 0;
   let expandedSuppressOpeningClick = false;
   let expandedOpeningClickTimer = 0;
@@ -2516,13 +2986,15 @@ const initNowPlaying = () => {
   }> = [];
 
   const settleDeck = () => {
+    killDeckTween();
     draggingDeck = false;
     dragPointerId = -1;
+    deckDragPending = false;
     restorePreparedPreviousCard();
     deckOffset = 0;
     deckTarget = 0;
-    deckVelocity = 0;
     springing = false;
+    deckProxy.offset = 0;
     pendingMoves.length = 0;
     renderDeck();
   };
@@ -2723,6 +3195,25 @@ const initNowPlaying = () => {
       event.preventDefault();
       if (!expandedClosing) closeExpanded();
     });
+    dialog.addEventListener(
+      "pointerdown",
+      event => {
+        if (!expandedOpen || !expandedClosing || event.button !== 0) return;
+        const within = (rect: DOMRect) =>
+          event.clientX >= rect.left &&
+          event.clientX <= rect.right &&
+          event.clientY >= rect.top &&
+          event.clientY <= rect.bottom;
+        const flyRect = expandedFly?.getBoundingClientRect();
+        const cardRect = activeCard.getBoundingClientRect();
+        if ((flyRect && within(flyRect)) || within(cardRect)) {
+          event.preventDefault();
+          event.stopPropagation();
+          openExpanded();
+        }
+      },
+      { capture: true, signal: lifecycle.signal }
+    );
     dialog.addEventListener("keydown", event => {
       if (!expandedOpen || expandedClosing || !expandedInteractionReady) return;
 
@@ -2855,8 +3346,6 @@ const initNowPlaying = () => {
         !expandedClosing &&
         expandedInteractionReady &&
         Number(el.dataset.npExpandOffset || "0") === 0;
-      const isPlaybackCenter = () =>
-        isCenter() && expandedCenter === playbackIndex;
 
       const wireButton = (selector: string, action: () => void) => {
         const button = body?.querySelector<HTMLButtonElement>(selector);
@@ -2883,44 +3372,7 @@ const initNowPlaying = () => {
 
       const expandedSeek = body?.querySelector<HTMLElement>("[data-np-seek]");
       if (expandedSeek) {
-        expandedSeek.addEventListener("pointerdown", event => {
-          if (event.button !== 0) return;
-          if (!isPlaybackCenter()) return;
-          event.preventDefault();
-          event.stopPropagation();
-          isDragging = true;
-          expandedSeek.dataset.dragging = "true";
-          expandedSeek.setPointerCapture?.(event.pointerId);
-          paintProgress(ratioFromPointer(event, expandedSeek) * durationMs);
-        });
-        expandedSeek.addEventListener("pointermove", event => {
-          if (!isPlaybackCenter() || !isDragging) return;
-          paintProgress(ratioFromPointer(event, expandedSeek) * durationMs);
-        });
-        const endExpandedSeek = (event: PointerEvent) => {
-          if (!isDragging) return;
-          const wasPlaybackCenter = isPlaybackCenter();
-          isDragging = false;
-          delete expandedSeek.dataset.dragging;
-          if (wasPlaybackCenter)
-            seekToRatio(ratioFromPointer(event, expandedSeek));
-          if (expandedSeek.hasPointerCapture?.(event.pointerId)) {
-            expandedSeek.releasePointerCapture(event.pointerId);
-          }
-        };
-        expandedSeek.addEventListener("pointerup", endExpandedSeek);
-        expandedSeek.addEventListener("pointercancel", endExpandedSeek);
-        expandedSeek.addEventListener("keydown", event => {
-          if (!isCenter()) return;
-          let next = positionMs / 1000;
-          if (event.key === "ArrowRight") next += 5;
-          else if (event.key === "ArrowLeft") next -= 5;
-          else if (event.key === "Home") next = 0;
-          else if (event.key === "End") next = durationMs / 1000;
-          else return;
-          event.preventDefault();
-          seekToSeconds(next);
-        });
+        bindSeekControl(expandedSeek, el, () => trackIndex, isCenter);
       }
 
       el.addEventListener("click", () => {
@@ -3188,6 +3640,10 @@ const initNowPlaying = () => {
       }
 
       el.hidden = false;
+      if (abs === 0 || expandedInteractionReady) {
+        el.style.visibility = "visible";
+        el.removeAttribute("aria-hidden");
+      }
       const sign = Math.sign(offset);
       const scale = scaleFactors[abs]!;
       const angle = sign * abs * 7;
@@ -3245,6 +3701,7 @@ const initNowPlaying = () => {
     });
 
     expandedWheel?.setAttribute("aria-valuenow", String(expandedCenter));
+    captureExpandedFinals();
   };
 
   type ExpandedFinalStyle = {
@@ -3324,7 +3781,7 @@ const initNowPlaying = () => {
       el.removeAttribute("aria-hidden");
 
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        el.animate(
+        const revealAnimation = el.animate(
           [
             {
               transform: centerTransform,
@@ -3343,14 +3800,20 @@ const initNowPlaying = () => {
             fill: "backwards",
           }
         );
+        expandedRevealAnimations.push(revealAnimation);
       }
     });
   };
 
-  const clearExpandedTimers = () => {
+  const cancelExpandedRevealEffects = () => {
     expandedRevealTimers.forEach(timer => window.clearTimeout(timer));
     expandedRevealTimers = [];
-    window.clearTimeout(expandedOpenTimer);
+    expandedRevealAnimations.forEach(animation => animation.cancel());
+    expandedRevealAnimations = [];
+  };
+
+  const clearExpandedTimers = () => {
+    cancelExpandedRevealEffects();
     window.clearTimeout(expandedCloseTimer);
     window.clearTimeout(expandedOpeningClickTimer);
     window.clearTimeout(deckSyncTimer);
@@ -3362,6 +3825,7 @@ const initNowPlaying = () => {
     expandedInteractionReady = true;
     setExpandedCenterInteractive(true);
     expandedDialog?.setAttribute("data-ready", "true");
+    expandedDialog?.classList.remove("is-opening");
     expandedDialog?.classList.add("is-wheel-ready", "is-ui-ready");
   };
 
@@ -3402,6 +3866,7 @@ const initNowPlaying = () => {
     expandedCenter = next;
     playGearSwitch();
     shiftExpandedWheel(delta);
+    cancelExpandedRevealEffects();
     setDeckWindow(next);
     renderExpanded();
     scheduleDeckWindowSync();
@@ -3421,45 +3886,154 @@ const initNowPlaying = () => {
     paintAllCards();
   };
 
-  // Closing and reopening in quick succession used to leave the dialog stuck
-  // in its finished-close state. Rolling the close transition back before
-  // starting a new opening keeps both directions interruptible.
-  const cancelExpandedClose = () => {
-    if (!expandedClosing) return;
+  let expandedFlight: gsap.core.Timeline | null = null;
 
+  const killExpandedFlight = () => {
+    if (!expandedFlight) return;
+    expandedFlight.kill();
+    expandedFlight = null;
+  };
+
+  const positionFly = (
+    fly: HTMLElement,
+    rect: { left: number; top: number; width: number }
+  ) => {
+    const width = expandedBaseW || rect.width || 1;
+    fly.style.left = `${rect.left}px`;
+    fly.style.top = `${rect.top}px`;
+    fly.style.width = `${width}px`;
+    gsap.set(fly, {
+      x: 0,
+      y: 0,
+      scale: rect.width / width,
+    });
+  };
+
+  const animateExpandedFly = (
+    fly: HTMLElement,
+    targetRect: { left: number; top: number; width: number },
+    onComplete: () => void,
+    options?: { fadeIn?: boolean; duration?: number }
+  ) => {
+    killExpandedFlight();
+    const baseLeft = Number.parseFloat(fly.style.left) || 0;
+    const baseTop = Number.parseFloat(fly.style.top) || 0;
+    const width = expandedBaseW || 1;
+    const x = targetRect.left - baseLeft;
+    const y = targetRect.top - baseTop;
+    const scale = targetRect.width / width;
+    const currentX = Number(gsap.getProperty(fly, "x")) || 0;
+    const currentY = Number(gsap.getProperty(fly, "y")) || 0;
+    const currentScale = Number(gsap.getProperty(fly, "scale")) || 1;
+    const travel = Math.hypot(
+      x - currentX,
+      y - currentY,
+      (scale - currentScale) * width
+    );
+    const reduce = prefersReducedMotion();
+    const duration =
+      options?.duration ??
+      (reduce ? 0 : Math.max(0.2, Math.min(0.44, 0.2 + travel / 1300)));
+
+    const flight: gsap.core.Timeline = gsap.timeline({
+      onComplete: () => {
+        if (expandedFlight !== flight) return;
+        expandedFlight = null;
+        onComplete();
+      },
+    });
+    if (reduce || duration === 0) {
+      flight.set(fly, { x, y, scale, opacity: 1, duration: 0 });
+    } else {
+      if (options?.fadeIn) {
+        flight.to(fly, { opacity: 1, duration: 0.18, ease: "power1.out" }, 0);
+      }
+      flight.to(fly, { x, y, scale, duration, ease: "power3.out" }, 0);
+    }
+    expandedFlight = flight;
+  };
+
+  const finishExpandedOpen = (fly: HTMLElement) => {
+    const dialog = expandedDialog;
+    if (!dialog || expandedFly !== fly) return;
+    const centerCard = expandedCards.find(
+      item => item.trackIndex === expandedCenter
+    )?.el;
+    if (centerCard) centerCard.style.transition = "none";
+    showExpandedCenter();
+    dialog.classList.add("is-open");
+    window.requestAnimationFrame(() => {
+      if (expandedFly !== fly || !expandedOpen || expandedClosing) {
+        centerCard?.style.removeProperty("transition");
+        return;
+      }
+      fly.remove();
+      expandedFly = null;
+      dialog.classList.remove("is-opening");
+      finishExpandedReveal();
+      if (centerCard) {
+        window.requestAnimationFrame(() => {
+          centerCard.style.removeProperty("transition");
+        });
+      }
+      expandedRevealTimers.push(
+        window.setTimeout(() => revealExpandedRing(), 20)
+      );
+    });
+  };
+
+  // Pressing the returning card while it closes reverses the active flight
+  // from its current presentation value instead of creating a second card at
+  // the centre or footer.
+  const resumeExpandedOpen = () => {
+    const dialog = expandedDialog;
+    if (!dialog || !expandedOpen || !expandedClosing) return;
     expandedClosing = false;
     clearExpandedTimers();
     expandedSuppressOpeningClick = false;
-
-    if (expandedFly) {
-      expandedFly.remove();
-      expandedFly = null;
-    }
-
-    expandedCards.forEach(({ el }) => {
-      if (el.style.visibility === "hidden") el.style.visibility = "";
-    });
-
     deckReturnFinals.forEach(entry => {
       entry.card.style.opacity = entry.opacity;
       entry.card.style.filter = entry.filter;
     });
     deckReturnFinals = [];
-
     delete root!.dataset.npReturning;
-    deckSuspended = false;
-    expandedOpen = false;
-    expandedInteractionReady = false;
-    document.body.style.overflow = expandedPreviousOverflow;
-    document.documentElement.style.overflow = expandedPreviousRootOverflow;
-    document.documentElement.style.width = expandedPreviousRootWidth;
-    document.documentElement.style.scrollbarGutter =
-      expandedPreviousScrollbarGutter;
-    expandedDialog?.classList.remove("is-closing");
+    dialog.classList.remove("is-closing");
+
+    if (expandedCompactQuery.matches) {
+      expandedCards.forEach(({ el }) => {
+        if (el.hidden) return;
+        el.style.visibility = "visible";
+        el.removeAttribute("aria-hidden");
+      });
+      showExpandedCenter();
+      finishExpandedReveal();
+      dialog.classList.add("is-open");
+      return;
+    }
+
+    const fly = expandedFly;
+    if (!fly) {
+      expandedOpen = false;
+      expandedClosing = false;
+      openExpanded();
+      return;
+    }
+
+    const center = expandedCards.find(
+      item => item.trackIndex === expandedCenter
+    );
+    const target = center
+      ? center.el.getBoundingClientRect()
+      : expandedTargetRect();
+    dialog.classList.add("is-opening", "is-open");
+    animateExpandedFly(fly, target, () => finishExpandedOpen(fly));
   };
 
   function openExpanded() {
-    if (expandedClosing) cancelExpandedClose();
+    if (expandedOpen && expandedClosing) {
+      resumeExpandedOpen();
+      return;
+    }
     if (expandedOpen) return;
     warmExpandedCovers();
     void prefetchAllLyrics();
@@ -3516,9 +4090,11 @@ const initNowPlaying = () => {
     expandedDialog.classList.remove(
       "is-open",
       "is-closing",
+      "is-opening",
       "is-wheel-ready",
       "is-ui-ready"
     );
+    expandedDialog.classList.add("is-opening");
     expandedDialog.classList.toggle("is-playing", isPlaying);
     expandedDialog.removeAttribute("data-ready");
     const hint = expandedDialog.querySelector<HTMLElement>(".np-expand-hint");
@@ -3563,6 +4139,7 @@ const initNowPlaying = () => {
       finishExpandedReveal();
       window.setTimeout(() => {
         if (expandedOpen && !expandedClosing) {
+          dialog.classList.remove("is-opening");
           dialog.classList.add("is-open");
         }
       }, 16);
@@ -3585,6 +4162,7 @@ const initNowPlaying = () => {
       expandedDialog.setAttribute("data-ready", "true");
       expandedInteractionReady = true;
       setExpandedCenterInteractive(true);
+      expandedDialog.classList.remove("is-opening");
       expandedDialog.classList.add("is-wheel-ready", "is-ui-ready");
       return;
     }
@@ -3597,68 +4175,20 @@ const initNowPlaying = () => {
       ? centerCard.getBoundingClientRect()
       : expandedTargetRect();
     const fly = makeFlyCard(index);
-    fly.style.width = `${expandedBaseW}px`;
-    fly.style.left = `${source.left}px`;
-    fly.style.top = `${source.top}px`;
-    fly.style.opacity = "0";
-    fly.style.transform = `scale(${source.width / expandedBaseW})`;
+    positionFly(fly, source);
+    gsap.set(fly, { opacity: 0 });
 
     expandedDialog.appendChild(fly);
     expandedFly = fly;
 
     requestAnimationFrame(() => {
+      if (expandedFly !== fly || !expandedOpen || expandedClosing) return;
       expandedDialog?.classList.add("is-open");
-      expandedRevealTimers.push(
-        window.setTimeout(() => {
-          if (expandedFly !== fly) return;
-          fly.style.opacity = "1";
-          fly.style.transform = `translate(${
-            target.left - source.left
-          }px, ${target.top - source.top}px) scale(${
-            target.width / expandedBaseW
-          })`;
-        }, 45)
-      );
-    });
-
-    let finishingOpen = false;
-    const finishOpen = () => {
-      window.clearTimeout(expandedOpenTimer);
-      if (finishingOpen || expandedFly !== fly) return;
-      finishingOpen = true;
-
-      // Paint the real centre card underneath the fly card first. Removing the
-      // fly in the same frame can expose a temporarily un-rasterized layer and
-      // appears as a second render after the card has reached the centre.
-      const centerCard = expandedCards.find(
-        item => item.trackIndex === expandedCenter
-      )?.el;
-      if (centerCard) centerCard.style.transition = "none";
-      showExpandedCenter();
-      expandedDialog?.classList.add("is-open");
-      window.requestAnimationFrame(() => {
-        if (expandedFly !== fly) {
-          centerCard?.style.removeProperty("transition");
-          return;
-        }
-        fly.remove();
-        expandedFly = null;
-        finishExpandedReveal();
-        if (centerCard) {
-          window.requestAnimationFrame(() => {
-            centerCard.style.removeProperty("transition");
-          });
-        }
-        expandedRevealTimers.push(
-          window.setTimeout(() => revealExpandedRing(), 20)
-        );
+      animateExpandedFly(fly, target, () => finishExpandedOpen(fly), {
+        fadeIn: true,
+        duration: 0.44,
       });
-    };
-
-    fly.addEventListener("transitionend", event => {
-      if (event.propertyName === "transform") finishOpen();
     });
-    expandedOpenTimer = window.setTimeout(finishOpen, 560);
   }
 
   function closeExpanded() {
@@ -3675,11 +4205,8 @@ const initNowPlaying = () => {
     expandedMobileAxis = "pending";
     expandedMobilePointer = -1;
     expandedMobileVelocity = 0;
-
-    if (expandedFly) {
-      expandedFly.remove();
-      expandedFly = null;
-    }
+    expandedDialog?.classList.remove("is-opening");
+    killExpandedFlight();
 
     const dialog = expandedDialog;
     if (!dialog) {
@@ -3714,12 +4241,14 @@ const initNowPlaying = () => {
 
     const finishClose = () => {
       window.clearTimeout(expandedCloseTimer);
+      killExpandedFlight();
       expandedFly?.remove();
       expandedFly = null;
       if (dialog.open) dialog.close();
       dialog.classList.remove(
         "is-open",
         "is-closing",
+        "is-opening",
         "is-wheel-ready",
         "is-ui-ready"
       );
@@ -3750,6 +4279,10 @@ const initNowPlaying = () => {
 
     const compact = expandedCompactQuery.matches;
     if (compact) {
+      if (expandedFly) {
+        expandedFly.remove();
+        expandedFly = null;
+      }
       dialog.classList.remove("is-open");
       dialog.classList.add("is-closing");
       if (reduce) {
@@ -3757,7 +4290,7 @@ const initNowPlaying = () => {
       } else {
         expandedCloseTimer = window.setTimeout(() => {
           if (expandedClosing) finishClose();
-        }, 280);
+        }, 300);
       }
       return;
     }
@@ -3781,45 +4314,40 @@ const initNowPlaying = () => {
       ? center.el.getBoundingClientRect()
       : expandedTargetRect();
     const target = activeCard.getBoundingClientRect();
-    const fly = makeFlyCard(expandedCenter);
-    fly.style.width = `${expandedBaseW}px`;
-    fly.style.left = `${source.left}px`;
-    fly.style.top = `${source.top}px`;
-    fly.style.transform = `scale(${source.width / expandedBaseW})`;
-    fly.style.transitionDuration = "0.34s, 0.18s";
-
-    if (center) center.el.style.visibility = "hidden";
-
-    dialog.appendChild(fly);
-    expandedFly = fly;
+    let fly = expandedFly;
+    const reusedFly = Boolean(fly);
+    if (!fly) {
+      fly = makeFlyCard(expandedCenter);
+      positionFly(fly, source);
+      if (center) center.el.style.visibility = "hidden";
+      dialog.appendChild(fly);
+      expandedFly = fly;
+    } else {
+      gsap.set(fly, { opacity: 1 });
+      if (center) center.el.style.visibility = "hidden";
+    }
     dialog.classList.remove("is-open");
     dialog.classList.add("is-closing");
 
-    const finishFlyClose = () => {
-      if (expandedFly !== fly) return;
-      finishClose();
-    };
-
     if (reduce) {
-      finishFlyClose();
+      finishClose();
       return;
     }
 
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        fly.classList.add("is-returning");
-        fly.style.transform = `translate(${
-          target.left - source.left
-        }px, ${target.top - source.top}px) scale(${
-          target.width / expandedBaseW
-        })`;
-      });
-    });
-
-    fly.addEventListener("transitionend", event => {
-      if (event.propertyName === "transform") finishFlyClose();
-    });
-    expandedCloseTimer = window.setTimeout(finishFlyClose, 460);
+    const startReturn = () => {
+      if (expandedFly !== fly || !expandedClosing) return;
+      fly.classList.add("is-returning");
+      animateExpandedFly(
+        fly,
+        target,
+        () => {
+          if (expandedFly === fly) finishClose();
+        },
+        reusedFly ? undefined : { duration: 0.34 }
+      );
+    };
+    if (reusedFly) startReturn();
+    else requestAnimationFrame(startReturn);
   }
 
   window.addEventListener(
@@ -4021,20 +4549,20 @@ const initNowPlaying = () => {
       }
 
       clearExpandedTimers();
-      if (deckFrame) {
-        cancelAnimationFrame(deckFrame);
-        deckFrame = 0;
-      }
+      killDeckTween();
+      stopLocalProgressLoop();
       restorePreparedPreviousCard();
       window.clearTimeout(wheelTimer);
       window.clearTimeout(wheelUnlockTimer);
       wheelTimer = 0;
       wheelUnlockTimer = 0;
+      deckDragPending = false;
       pendingMoves.length = 0;
       stageObserver?.disconnect();
       stageObserver = null;
       warmObserver?.disconnect();
       warmObserver = null;
+      killExpandedFlight();
       if (expandedFly) {
         expandedFly.remove();
         expandedFly = null;
