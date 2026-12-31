@@ -174,7 +174,7 @@ const getGlobalMusicPlayer = (): GlobalMusicPlayer => {
   };
   if (!holder.__devosferaMusicPlayer) {
     const audio = new Audio();
-    audio.preload = "metadata";
+    audio.preload = "auto";
     holder.__devosferaMusicPlayer = {
       audio,
       trackIndex: 0,
@@ -557,6 +557,7 @@ const initNowPlaying = () => {
   let source: "local" | "spotify" = "local";
   let isPlaying = false;
   let isDragging = false;
+  let pendingSeekMs: number | null = null;
   let positionMs = 0;
   let durationMs = tracks[initialTrackIndex]!.duration * 1000;
   let actualPlaybackDurationMs = 0;
@@ -609,6 +610,88 @@ const initNowPlaying = () => {
     restoreWantsPlayback = storedState.playing;
     isPlaying = false;
   }
+
+  // Keep the next likely local track warm so the first tap does not have to
+  // wait for a fresh HTTP range request and media decode.
+  let preloadAudio: HTMLAudioElement | null = null;
+  let preloadSrc = "";
+  let preloadTimer = 0;
+
+  const stopLocalPreload = () => {
+    if (preloadTimer) {
+      window.clearTimeout(preloadTimer);
+      preloadTimer = 0;
+    }
+    if (preloadAudio) {
+      const loader = preloadAudio;
+      preloadAudio = null;
+      loader.pause();
+      loader.removeAttribute("src");
+      loader.load();
+    }
+    preloadSrc = "";
+  };
+
+  const localPreloadTarget = (): number | null => {
+    if (source !== "local") return null;
+    if (index !== playbackIndex) {
+      return tracks[index]?.isLocal ? index : null;
+    }
+    if (isPlaying && playMode === "order") {
+      const next = playbackIndex + 1;
+      return next < tracks.length && tracks[next]?.isLocal ? next : null;
+    }
+    return null;
+  };
+
+  const syncLocalPreload = (delay = 180) => {
+    if (preloadTimer) {
+      window.clearTimeout(preloadTimer);
+      preloadTimer = 0;
+    }
+
+    const resolveSrc = () => {
+      const targetIndex = localPreloadTarget();
+      return targetIndex === null ? "" : (tracks[targetIndex]?.src ?? "");
+    };
+    const targetSrc = resolveSrc();
+
+    if (!targetSrc) {
+      stopLocalPreload();
+      return;
+    }
+    if (targetSrc === preloadSrc) return;
+
+    const load = () => {
+      preloadTimer = 0;
+      const nextSrc = resolveSrc();
+      if (!nextSrc) {
+        stopLocalPreload();
+        return;
+      }
+      if (nextSrc === preloadSrc) return;
+
+      if (preloadAudio) {
+        preloadAudio.pause();
+        preloadAudio.removeAttribute("src");
+        preloadAudio.load();
+      }
+
+      const loader = new Audio();
+      loader.preload = "auto";
+      loader.muted = true;
+      loader.src = nextSrc;
+      preloadAudio = loader;
+      preloadSrc = nextSrc;
+      loader.load();
+    };
+
+    if (delay > 0) {
+      preloadTimer = window.setTimeout(load, delay);
+    } else {
+      load();
+    }
+  };
 
   const cardTrackIndex = (card: HTMLElement) =>
     Number(card.dataset.npTrackIndex) || 0;
@@ -982,7 +1065,9 @@ const initNowPlaying = () => {
     globalPlayer.source = source;
     globalPlayer.started = true;
     globalPlayer.positionMs =
-      source === "local" && Number.isFinite(audio.currentTime)
+      source === "local" &&
+      pendingSeekMs === null &&
+      Number.isFinite(audio.currentTime)
         ? audio.currentTime * 1000
         : positionMs;
 
@@ -1025,6 +1110,7 @@ const initNowPlaying = () => {
     paintPlaybackCards();
     saveMusicState();
     emitState();
+    if (playing) syncLocalPreload(650);
   };
 
   const paintDuration = () => {
@@ -1034,6 +1120,28 @@ const initNowPlaying = () => {
   const paintProgress = (ms: number) => {
     positionMs = clamp(ms, 0, Math.max(durationMs, 0));
     paintPlaybackCards();
+  };
+
+  const applyQueuedLocalSeek = () => {
+    if (source !== "local" || pendingSeekMs === null || audio.readyState < 1) {
+      return false;
+    }
+
+    const limitMs = Number.isFinite(audio.duration)
+      ? audio.duration * 1000
+      : durationMs;
+    const targetMs = clamp(pendingSeekMs, 0, Math.max(limitMs, 0));
+    pendingSeekMs = targetMs;
+    paintProgress(targetMs);
+
+    try {
+      audio.currentTime = targetMs / 1000;
+    } catch {
+      return false;
+    }
+
+    if (!audio.seeking) pendingSeekMs = null;
+    return true;
   };
 
   const stopLocalAudio = () => {
@@ -1289,6 +1397,7 @@ const initNowPlaying = () => {
     playbackIndex = targetIndex;
     localPlayToken += 1;
     actualPlaybackDurationMs = 0;
+    pendingSeekMs = null;
     // `endedHandled` intentionally survives a Spotify end-of-preview handoff:
     // stale playback updates from the previous URI must not skip a track.
     // The next update below the end threshold clears it again.
@@ -1305,8 +1414,8 @@ const initNowPlaying = () => {
       source = "local";
       pauseSpotify();
       audio.pause();
+      audio.preload = "auto";
       audio.src = track.src;
-      audio.currentTime = 0;
       audio.load();
       root.dataset.npSource = "local";
 
@@ -1316,11 +1425,13 @@ const initNowPlaying = () => {
       } else {
         setPlaying(false);
       }
+      syncLocalPreload(autoplay ? 650 : 180);
       emitState();
       return;
     }
 
     source = "spotify";
+    stopLocalPreload();
     stopLocalAudio();
     root.dataset.npSource = "spotify";
     if (spotifyController) {
@@ -1339,6 +1450,7 @@ const initNowPlaying = () => {
     localPlayToken += 1;
     if (source === "local") audio.pause();
     else spotifyController?.pause();
+    syncLocalPreload(160);
   };
 
   const getCardHeight = () => serverCard.offsetHeight || 0;
@@ -1582,6 +1694,7 @@ const initNowPlaying = () => {
     paintAllCards();
     syncStageHeight();
     saveMusicState();
+    syncLocalPreload(180);
     return true;
   };
 
@@ -1746,6 +1859,7 @@ const initNowPlaying = () => {
     paintAllCards();
     syncStageHeight();
     saveMusicState();
+    syncLocalPreload(180);
   }
 
   const skipTarget = (direction: 1 | -1, fromIndex: number): number | null => {
@@ -1820,6 +1934,7 @@ const initNowPlaying = () => {
       loadPlaybackTrack(target, true);
     } else {
       setPlaying(false);
+      syncLocalPreload(160);
     }
   };
 
@@ -1843,6 +1958,7 @@ const initNowPlaying = () => {
       button.setAttribute("aria-label", `${labels.mode}: ${label}`);
     });
     saveMusicState();
+    syncLocalPreload(120);
   };
 
   const togglePlayback = (targetIndex = index) => {
@@ -1859,6 +1975,8 @@ const initNowPlaying = () => {
         if (track) playLocal(track);
       } else {
         audio.pause();
+        setPlaying(false);
+        syncLocalPreload(160);
       }
       return;
     }
@@ -1909,12 +2027,12 @@ const initNowPlaying = () => {
     paintProgress(ms);
 
     if (source === "local") {
-      if (Number.isFinite(audio.duration)) {
-        audio.currentTime = Math.min(seconds, audio.duration);
-      }
+      pendingSeekMs = ms;
+      applyQueuedLocalSeek();
       return;
     }
 
+    pendingSeekMs = null;
     spotifyController?.seek(seconds);
   };
 
@@ -1967,7 +2085,11 @@ const initNowPlaying = () => {
         durationMs = audio.duration * 1000;
         paintDuration();
       }
-      if (restorePending) {
+      if (pendingSeekMs !== null) {
+        restorePending = false;
+        applyQueuedLocalSeek();
+        paintAllCards();
+      } else if (restorePending) {
         restorePending = false;
         const target = clamp(
           restorePositionMs / 1000,
@@ -1979,19 +2101,40 @@ const initNowPlaying = () => {
         audio.currentTime = target;
         positionMs = target * 1000;
         paintAllCards();
-        if (restoreWantsPlayback) {
-          restoreWantsPlayback = false;
-          resumePlayback();
-        }
       }
+      if (restoreWantsPlayback) {
+        restoreWantsPlayback = false;
+        resumePlayback();
+      }
+    },
+    audioEventOptions
+  );
+  audio.addEventListener(
+    "seeking",
+    () => {
+      if (source === "local" && pendingSeekMs !== null) {
+        paintProgress(pendingSeekMs);
+      }
+    },
+    audioEventOptions
+  );
+  audio.addEventListener(
+    "seeked",
+    () => {
+      if (source !== "local") return;
+      pendingSeekMs = null;
+      if (!isDragging) paintProgress(audio.currentTime * 1000);
+      saveMusicState();
     },
     audioEventOptions
   );
   audio.addEventListener(
     "timeupdate",
     () => {
-      if (!isDragging) paintProgress(audio.currentTime * 1000);
-      saveMusicState();
+      if (!isDragging && pendingSeekMs === null) {
+        paintProgress(audio.currentTime * 1000);
+        saveMusicState();
+      }
     },
     audioEventOptions
   );
@@ -2001,6 +2144,8 @@ const initNowPlaying = () => {
       if (source !== "local") return;
       localFailed = true;
       source = "spotify";
+      pendingSeekMs = null;
+      stopLocalPreload();
       const track = tracks[playbackIndex];
       if (track) void connectSpotify(track, isPlaying);
     },
@@ -2339,6 +2484,7 @@ const initNowPlaying = () => {
     setActiveCard(frontDeckCard());
     deckCards.forEach(paintCard);
     syncStageHeight();
+    syncLocalPreload(180);
   };
 
   const scheduleDeckWindowSync = () => {
@@ -3842,6 +3988,7 @@ const initNowPlaying = () => {
       document.documentElement.style.width = expandedPreviousRootWidth;
       document.documentElement.style.scrollbarGutter =
         expandedPreviousScrollbarGutter;
+      stopLocalPreload();
       // Stop any in-flight embed boot or delayed seek owned by this page.
       lifecycle.abort();
     },
@@ -3888,6 +4035,7 @@ const initNowPlaying = () => {
         warmObserver = null;
         const track = tracks[index];
         if (track && !track.isLocal) void connectSpotify(track, false);
+        else syncLocalPreload(0);
         void prefetchAllLyrics();
 
         // Decode covers before the user browses, so switching cards does not
